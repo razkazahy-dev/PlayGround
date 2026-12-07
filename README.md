@@ -16,3 +16,19 @@
 - 👤 [Explore the creator's projects](https://go.ondev.store/razkazahy-dev).
 - 🌍 [Create with OMGithub](https://go.ondev.store/).
 <!-- omgithub:readme:end -->
+
+## LIFEVERSE — Real Life Simulator
+
+A complete single-file life sim in `index.html`. Create a character, live one year at a time, and shape a whole life through education, work, money, relationships, family, and chance.
+
+### Play
+
+Open `index.html` in any modern browser. No build step or server is required.
+
+- **8 actions per year** — study, exercise, hobbies, socialize, career, education, finances, relationships.
+- **32 branching events** — choices change stats, money, bonds, careers, and the story.
+- **Full life loop** — university and graduate school, 22 careers with requirements, promotions, business, loans, homes, love, marriage, children, retirement, death, and legacy.
+- **Autosave** — progress is stored locally and resumes when you return.
+- **Responsive** — desktop dashboard and a mobile layout with a fixed age-up control.
+- **Life story export** — download a text summary of the life you built.
+
