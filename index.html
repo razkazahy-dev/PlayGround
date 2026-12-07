@@ -133,6 +133,8 @@ h1,h2,h3,h4{font-family:'Manrope',system-ui,sans-serif}
 .pill b{color:#d4e4d7}
 .section-title{display:flex;align-items:center;justify-content:space-between;gap:10px;font:800 14px 'Manrope';margin:0 0 14px}
 .section-title small{font:800 8px 'DM Sans';letter-spacing:1.5px;color:#748a7d;text-transform:uppercase}
+.section-action{border:0;background:none;color:var(--aqua);font:800 8px 'DM Sans';letter-spacing:1.2px;text-transform:uppercase;padding:4px 0;transition:.15s}
+.section-action:hover{color:var(--lime)}
 .actions-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
 .action-tile{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-height:112px;padding:13px;border-radius:15px;border:1px solid var(--line);background:linear-gradient(160deg,rgba(255,255,255,.055),rgba(255,255,255,.018));color:var(--ink);text-align:left;transition:.18s}
 .action-tile:hover:not(:disabled){transform:translateY(-2px);border-color:rgba(200,245,106,.35);box-shadow:0 12px 28px rgba(0,0,0,.24)}
@@ -187,6 +189,7 @@ h1,h2,h3,h4{font-family:'Manrope',system-ui,sans-serif}
 .milestone{border-radius:99px;border:1px solid rgba(200,245,106,.16);background:rgba(200,245,106,.065);color:#dcf4b6;padding:5px 8px;font-size:9px;font-weight:700}
 .milestone.empty{border-color:var(--line);background:rgba(255,255,255,.03);color:#718779}
 .timeline{display:grid;max-height:300px;overflow:auto;padding-right:3px;scrollbar-width:thin}
+.timeline.full{max-height:52vh}
 .timeline-row{display:grid;grid-template-columns:35px 22px 1fr;gap:6px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.05);align-items:start}
 .timeline-row:last-child{border:0}
 .timeline-year{font-size:8px;color:#708678;padding-top:3px;font-weight:700}
@@ -493,7 +496,7 @@ function relationshipLabel(l = life) {
 function addHistory(icon, title, detail) {
   if (!life) return;
   life.history.unshift({icon, title, detail, year: life.year, age: life.age});
-  life.history = life.history.slice(0, 40);
+  life.history = life.history.slice(0, 300);
 }
 function addMilestone(key) {
   if (!life || life.milestones.includes(key)) return;
@@ -686,7 +689,7 @@ function render() {
           <div class="milestones">${milestonesHTML()}</div>
         </article>
         <article class="card">
-          <h2 class="section-title">Life so far <small>RECENT MOMENTS</small></h2>
+          <h2 class="section-title">Life so far <button class="section-action" type="button" onclick="showHistory()">ALL MOMENTS →</button></h2>
           <div class="timeline">${timelineHTML()}</div>
         </article>
       </aside>
@@ -722,9 +725,15 @@ function milestonesHTML() {
     return '<span class="milestone">' + m[0] + ' ' + m[1] + '</span>';
   }).join('');
 }
-function timelineHTML() {
+function timelineHTML(limit = 9) {
   if (!life.history.length) return '<div class="quiet">Every year will leave a mark here.</div>';
-  return life.history.slice(0, 9).map(h => '<div class="timeline-row"><span class="timeline-year">' + h.year + '</span><span class="timeline-dot">' + h.icon + '</span><span class="timeline-copy"><strong>' + esc(h.title) + '</strong><small>' + esc(h.detail) + '</small></span></div>').join('');
+  return life.history.slice(0, limit).map(h => '<div class="timeline-row"><span class="timeline-year">' + h.year + '</span><span class="timeline-dot">' + h.icon + '</span><span class="timeline-copy"><strong>' + esc(h.title) + '</strong><small>' + esc(h.detail) + '</small></span></div>').join('');
+}
+function showHistory() {
+  if (!life) return;
+  const total = life.history.length;
+  modal('The full story', '<p>' + total + ' moment' + (total === 1 ? '' : 's') + ' from the life of <b>' + esc(life.name) + '</b>, newest first. Every birthday, choice, job, and turning point is kept here.</p><div class="timeline full">' + timelineHTML(300) + '</div>',
+    '<button class="ghost" type="button" onclick="downloadStory()">⬇ Save story</button><button class="primary" type="button" onclick="closeModal()">Close</button>', true);
 }
 function renderEvent() {
   if (!life.alive) {
@@ -735,7 +744,10 @@ function renderEvent() {
     const choices = e.choices.map((c, i) => '<button class="choice" type="button" onclick="choose(' + i + ')"><span class="choice-letter">' + String.fromCharCode(65 + i) + '</span><span class="choice-copy"><strong>' + esc(c.label) + '</strong><small>' + esc(c.hint || '') + '</small></span><span class="choice-arrow">→</span></button>').join('');
     return '<div class="event-kicker">✦ This year\'s moment</div><div class="event-head"><div class="event-icon">' + e.icon + '</div><div><h2>' + esc(e.title) + '</h2><p>' + esc(typeof e.text === 'function' ? e.text() : e.text) + '</p></div></div><div class="choices">' + choices + '</div>';
   }
-  return '<div class="event-idle"><div class="event-orb">🌿</div><h3>This year is yours.</h3><p>Spend your actions, then live the year to see what finds you.</p><button class="text-link" type="button" onclick="ageUp()">Live the year →</button></div>';
+  return '<div class="event-idle"><div class="event-orb">' + (life.age < 3 ? '🌱' : availableActions() ? '🌿' : '✨') + '</div><h3>' + (life.age < 3 ? 'The world is still new.' : availableActions() ? 'This year is yours.' : 'You made this year count.') + '</h3><p>' + (life.age < 3 ? 'You are too young for most choices. Live the year and grow.' : availableActions() ? 'Spend your actions, then live the year to see what finds you.' : 'There is nothing left to do but live it. See what the year brings.') + '</p><button class="text-link" type="button" onclick="ageUp()">Live the year →</button></div>';
+}
+function availableActions() {
+  return ACTIONS.filter(a => life.age >= a.min && !life.used.includes(a.key)).length;
 }
 
 function getPendingEvent() {
@@ -833,8 +845,8 @@ function showOverview() {
     <div class="subhead">Milestones</div>
     <div class="milestones">${milestonesHTML()}</div>
     <div class="subhead">Life so far</div>
-    <div class="timeline">${timelineHTML()}</div>`;
-  modal('Life overview', body, '<button class="ghost" type="button" onclick="downloadStory()">⬇ Save story</button><button class="primary" type="button" onclick="closeModal()">Close</button>', true);
+    <div class="timeline">${timelineHTML(12)}</div>`;
+  modal('Life overview', body, '<button class="ghost" type="button" onclick="showHistory()">Full story</button><button class="ghost" type="button" onclick="downloadStory()">⬇ Save story</button><button class="primary" type="button" onclick="closeModal()">Close</button>', true);
 }
 function lifeStory() {
   const l = life;
@@ -930,6 +942,7 @@ function ageUp() {
     addMilestone('adult');
     addHistory('🎒', 'Finished high school', 'Final grades: ' + Math.round(l.grade) + '%');
   }
+  if (l.age === 100) addMilestone('survivor');
 
   if (hasJob()) {
     const takeHome = Math.round(l.career.salary * (l.age < 25 ? 0.68 : 0.74));
@@ -938,6 +951,11 @@ function ageUp() {
     l.career.years = (l.career.years || 0) + 1;
     if (l.career.years % 3 === 0 && l.career.level < 8) {
       l.career.salary = Math.round(l.career.salary * 1.03);
+    }
+    if (l.career.title === 'Entrepreneur') {
+      const grew = Math.random() < 0.62;
+      l.career.salary = Math.max(14000, Math.round(l.career.salary * (grew ? 1.045 : 0.955)));
+      if (Math.random() < 0.22) addHistory('📊', grew ? 'The business gained ground' : 'A tougher year for the business', grew ? 'Revenue rose as word spread' : 'Costs rose faster than sales');
     }
   } else if (l.retired) {
     l.balance += 16000;
@@ -1040,7 +1058,7 @@ function showLegacy() {
       <div class="ms"><small>Relationship</small><b>${esc(relationshipLabel())}</b></div>
     </div>
     <p style="text-align:center;margin-top:14px">No two lives leave the same shape behind. What will your next one become?</p>`,
-    '<button class="ghost" type="button" onclick="closeModal()">Look back</button><button class="primary" type="button" onclick="startOver()">Begin another life →</button>', true);
+    '<button class="ghost" type="button" onclick="showHistory()">Full story</button><button class="ghost" type="button" onclick="closeModal()">Look back</button><button class="primary" type="button" onclick="startOver()">Begin another life →</button>', true);
 }
 
 function confirmNew() {
