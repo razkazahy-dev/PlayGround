@@ -175,7 +175,7 @@ h1,h2,h3,h4{font-family:'Manrope',system-ui,sans-serif}
 .age-btn:hover:not(:disabled){filter:brightness(1.06);transform:translateY(-1px)}
 .age-btn:disabled{opacity:.42;cursor:not-allowed;box-shadow:none}
 .age-meta{display:flex;justify-content:space-between;gap:8px;margin-top:11px;font-size:9px;color:#90a596;font-weight:600}
-.people{display:grid}
+.people{display:grid;max-height:400px;overflow:auto;scrollbar-width:thin}
 .person{display:grid;grid-template-columns:34px 1fr auto;gap:9px;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.055)}
 .person:last-child{border-bottom:0}
 .avatar-sm{width:33px;height:33px;border-radius:10px;background:rgba(255,255,255,.055);display:grid;place-items:center;font-size:16px}
@@ -304,6 +304,128 @@ h1,h2,h3,h4{font-family:'Manrope',system-ui,sans-serif}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
+<style id="lifeverse-expansion-styles">
+/* ── LIFEVERSE EXPANSION ───────────────────────────────────────────── */
+.only-mobile{display:none}
+.only-desktop{display:inline-flex}
+button.net-worth{background:none;border:0;color:inherit;font:inherit;cursor:pointer;border-radius:12px;transition:.16s}
+button.net-worth:hover{background:rgba(255,255,255,.04)}
+.vip-badge{display:inline-flex;align-items:center;gap:5px;font-size:8px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:#2a1d04;background:linear-gradient(110deg,var(--gold),#fff0b8);border-radius:99px;padding:4px 8px;box-shadow:0 0 18px rgba(255,212,121,.25)}
+.profile-card.vip{border-color:rgba(255,212,121,.38);background:linear-gradient(150deg,rgba(60,48,22,.58),rgba(16,28,43,.84) 48%,rgba(11,20,32,.8))}
+.profile-card.vip:before{background:radial-gradient(circle,rgba(255,212,121,.18),transparent 70%)}
+.tool-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tool{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-height:66px;padding:10px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.035);color:var(--ink);text-align:left;transition:.15s}
+.tool:hover{transform:translateY(-1px);border-color:rgba(200,245,106,.3);background:rgba(200,245,106,.055)}
+.tool .ti{font-size:17px;line-height:1}
+.tool strong{font-size:10.5px;font-weight:800}
+.tool small{font-size:8px;color:#7e9385;line-height:1.35}
+.tool.vip-tool{border-color:rgba(255,212,121,.25);background:rgba(255,212,121,.05)}
+.tool.vip-tool strong{color:var(--gold)}
+.person-button{border:0;background:none;color:inherit;font:inherit;text-align:left;width:100%;cursor:pointer;border-radius:10px;padding:8px 6px;border-bottom:1px solid rgba(255,255,255,.055)}
+.person-button:hover{background:rgba(255,255,255,.045)}
+.person-button:last-child{border-bottom:0}
+.person-traits{font-size:8px;color:#8ea396;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mood-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--aqua);margin-right:4px}
+.vip-banner{display:flex;gap:12px;align-items:center;padding:14px;border-radius:14px;border:1px solid rgba(255,212,121,.3);background:linear-gradient(120deg,rgba(255,212,121,.15),rgba(185,164,255,.07));margin-bottom:14px}
+.vip-banner .vorb{width:46px;height:46px;flex:0 0 auto;border-radius:14px;display:grid;place-items:center;font-size:23px;background:rgba(255,212,121,.14);border:1px solid rgba(255,212,121,.3)}
+.vip-banner strong{display:block;font:800 14px 'Manrope';color:#ffe6a4}
+.vip-banner small{display:block;font-size:9.5px;color:#a99c7c;margin-top:2px;line-height:1.45}
+.perk-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.perk{display:flex;gap:8px;padding:9px 10px;border:1px solid rgba(255,212,121,.16);border-radius:11px;background:rgba(255,212,121,.045);font-size:10px;color:#cdbd96;line-height:1.4}
+.perk span{font-size:15px;flex:0 0 auto}
+.god-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 15px;position:sticky;top:-23px;background:linear-gradient(165deg,#132434,#0b1624);padding:8px 0;z-index:2}
+.god-tab{border:1px solid var(--line);border-radius:99px;background:rgba(255,255,255,.04);color:#9eb2a4;font-size:9px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;padding:7px 10px}
+.god-tab.active{color:#07120d;background:linear-gradient(110deg,var(--lime),var(--aqua));border-color:transparent}
+.god-section{display:none}
+.god-section.active{display:block}
+.god-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.god-grid .field{min-width:0}
+.god-note{font-size:9px;color:#809587;margin:2px 0 12px;line-height:1.5}
+.god-range{display:grid;grid-template-columns:1fr 38px;gap:8px;align-items:center;margin-top:5px}
+.god-range input{width:100%;accent-color:var(--lime)}
+.god-range b{font:800 11px 'Manrope';text-align:right;color:var(--lime)}
+.god-check{display:flex;align-items:center;gap:7px;font-size:10px;color:#b5c7ba;margin:8px 0}
+.god-check input{accent-color:var(--lime);width:16px;height:16px}
+.ledger{display:grid;max-height:330px;overflow:auto;border:1px solid var(--line);border-radius:12px;scrollbar-width:thin}
+.ledger-row{display:grid;grid-template-columns:42px 1fr auto;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.05);font-size:9.5px}
+.ledger-row:last-child{border-bottom:0}
+.ledger-row .ly{font-size:8px;color:#748a7d;font-weight:700}
+.ledger-row strong{display:block;font-size:9.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ledger-row small{display:block;font-size:8px;color:#788e80;margin-top:1px}
+.amount{font-weight:800;white-space:nowrap;font-size:9.5px;text-align:right}
+.amount.pos{color:var(--lime)}
+.amount.neg{color:var(--coral)}
+.breakdown{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:10px 0}
+.breakdown div{padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.03)}
+.breakdown small{display:block;font-size:7.5px;letter-spacing:.7px;text-transform:uppercase;color:#748a7c;font-weight:800}
+.breakdown b{display:block;font:800 12px 'Manrope';margin-top:1px}
+.spark{display:flex;align-items:flex-end;gap:3px;height:48px;padding:6px 8px;border:1px solid var(--line);border-radius:11px;background:rgba(255,255,255,.025);overflow:hidden}
+.spark i{flex:1;min-width:2px;border-radius:3px 3px 0 0;background:linear-gradient(to top,var(--aqua),var(--lime));opacity:.8}
+.snapshot{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.03);margin-bottom:7px}
+.snapshot strong{display:block;font-size:10.5px}
+.snapshot small{display:block;font-size:8.5px;color:#819688;margin-top:2px}
+.snapshot-actions{display:flex;gap:5px}
+.mini-btn{border:1px solid var(--line2);border-radius:8px;background:rgba(255,255,255,.045);color:var(--ink);font-size:8.5px;font-weight:800;padding:6px 8px}
+.mini-btn:hover{background:rgba(200,245,106,.08);border-color:rgba(200,245,106,.3)}
+.mini-btn.danger:hover{background:rgba(255,150,120,.1);border-color:rgba(255,150,120,.35);color:var(--coral)}
+.decision-row{display:grid;grid-template-columns:36px 1fr;gap:8px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.05);align-items:start}
+.decision-row:last-child{border:0}
+.decision-icon{width:32px;height:32px;border-radius:9px;background:rgba(255,255,255,.045);display:grid;place-items:center;font-size:15px}
+.decision-row strong{display:block;font-size:10px}
+.decision-row small{display:block;font-size:8.5px;color:#7e9385;line-height:1.4;margin-top:2px}
+.decision-row em{display:inline-block;font-style:normal;font-size:7px;letter-spacing:.6px;text-transform:uppercase;color:var(--aqua);font-weight:800;margin-top:3px}
+.heir-card{display:flex;gap:10px;align-items:center;padding:10px;border:1px solid rgba(200,245,106,.18);border-radius:12px;background:rgba(200,245,106,.05);margin:6px 0}
+.heir-card .ha{font-size:24px}
+.heir-card strong{display:block;font-size:11px}
+.heir-card small{display:block;font-size:8.5px;color:#8da294;margin-top:1px}
+.heir-card button{margin-left:auto}
+.dynasty-tree{position:relative;padding-left:15px;margin:9px 0}
+.dynasty-tree:before{content:'';position:absolute;left:4px;top:5px;bottom:5px;width:1px;background:rgba(200,245,106,.22)}
+.ancestor{position:relative;padding:6px 0 10px}
+.ancestor:before{content:'';position:absolute;left:-15px;top:12px;width:8px;height:8px;border-radius:50%;background:var(--lime);box-shadow:0 0 8px rgba(200,245,106,.4)}
+.ancestor strong{display:block;font-size:10px}
+.ancestor small{display:block;font-size:8px;color:#809587;line-height:1.45}
+.ancestor .gen{font-size:7px;color:var(--aqua);font-weight:800;letter-spacing:.8px;text-transform:uppercase}
+.mobile-dock{display:none}
+.vip-only-note{font-size:8px;color:#a99565;background:rgba(255,212,121,.08);border:1px solid rgba(255,212,121,.18);border-radius:6px;padding:2px 5px;font-weight:800;letter-spacing:.4px}
+@media(max-width:720px){
+  .only-mobile{display:inline-flex}
+  .only-desktop{display:none!important}
+  .mobile-dock{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:10px;right:10px;bottom:calc(9px + env(safe-area-inset-bottom));z-index:40;border:1px solid rgba(255,255,255,.14);border-radius:17px;background:rgba(10,19,31,.96);backdrop-filter:blur(18px);box-shadow:0 18px 50px rgba(0,0,0,.55);padding:4px;gap:2px}
+  .mobile-dock button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:50px;border:0;border-radius:12px;background:none;color:#91a698;font-size:17px;line-height:1;padding:5px 2px}
+  .mobile-dock button span{font-size:8px;font-weight:800;letter-spacing:.3px}
+  .mobile-dock button:hover,.mobile-dock button:active{background:rgba(255,255,255,.06);color:var(--ink)}
+  .mobile-dock .dock-age{background:linear-gradient(110deg,var(--lime),var(--aqua));color:#07120d;box-shadow:0 4px 16px rgba(101,230,196,.22)}
+  .mobile-dock .dock-age span{font-size:7.5px}
+  .mobile-dock .dock-age:disabled{opacity:.45}
+  #app{padding-bottom:calc(106px + env(safe-area-inset-bottom))!important}
+  .overlay{padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+  .mobile-age{display:none!important}
+  .stat-head{font-size:11px}
+  .stat-head b{font-size:19px}
+  .stat{padding:12px}
+  .action-tile strong{font-size:13px}
+  .action-tile small{font-size:10px}
+  .action-tile{min-height:108px}
+  .person-main strong{font-size:12px}
+  .person-main small{font-size:9.5px}
+  .timeline-copy strong{font-size:11px}
+  .timeline-copy small{font-size:9px}
+  .tool-grid{grid-template-columns:1fr 1fr}
+  .perk-grid,.breakdown{grid-template-columns:1fr}
+  .god-grid{grid-template-columns:1fr}
+  .god-tabs{top:-18px}
+  .modal.wide{width:100%}
+  .game-head .chip-row{gap:5px}
+  .profile-foot .pill{font-size:9.5px}
+  .ledger-row{grid-template-columns:34px 1fr auto}
+  .modal{max-height:92dvh;-webkit-overflow-scrolling:touch}
+}
+@media(max-width:380px){
+  .tool-grid{grid-template-columns:1fr}
+  .mobile-dock button span{font-size:7px}
+}
+</style>
 </head>
 <body>
 <div class="ambient" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
@@ -327,8 +449,15 @@ const clamp = (n, min = 0, max = 100) => Math.max(min, Math.min(max, Math.round(
 const money = n => (n < 0 ? '-$' : '$') + Math.abs(Math.round(n || 0)).toLocaleString();
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const SAVE_KEY = 'lifeverse-save-v2';
+const SNAPSHOT_KEY = 'lifeverse-snapshots-v1';
+const VIP_KEY = 'lifeverse-vip-v1';
+const DYNASTY_KEY = 'lifeverse-dynasty-v1';
+const LIFE_VERSION = 3;
 let life = null;
 let toastTimer = null;
+let financeBaseline = null;
+let financeContext = null;
+let godTabState = 'identity';
 
 const COUNTRIES = [
   {name:'United States', city:'Austin'}, {name:'United Kingdom', city:'Bristol'},
@@ -381,7 +510,9 @@ const MILESTONES = {
   adult: ['🎂','Adulthood'], firstFriend: ['🫶','First friend'], talent: ['✨','Talent found'],
   degree: ['🎓','Degree earned'], firstJob: ['💼','First job'], promotion: ['📈','Promoted'],
   home: ['🔑','Homeowner'], married: ['💍','Married'], parent: ['🍼','Parent'],
-  business: ['🚀','Founder'], retired: ['🌅','Retired'], survivor: ['🕊️','A full life']
+  business: ['🚀','Founder'], retired: ['🌅','Retired'], survivor: ['🕊️','A full life'],
+  mentor: ['🧠','Mentored'], vip: ['👑','VIP member'], heir: ['🌱','Heir apparent'],
+  dynasty: ['🌳','Dynasty continued'], godmode: ['⚡','Reality shaper']
 };
 
 const ACTIONS = [
@@ -392,8 +523,158 @@ const ACTIONS = [
   {key:'career', icon:'💼', title:'Career', desc:'Jobs & raises', min:16},
   {key:'education', icon:'🎓', title:'Education', desc:'Choose a path', min:4},
   {key:'finance', icon:'💰', title:'Finances', desc:'Save & invest', min:16},
-  {key:'relationships', icon:'💞', title:'Relationships', desc:'Love & family', min:6}
+  {key:'relationships', icon:'💞', title:'Relationships', desc:'Love & family', min:6},
+  {key:'vipMentor', icon:'🧠', title:'VIP Mentor', desc:'Elite private coaching', min:16, vip:true},
+  {key:'vipNetwork', icon:'🥂', title:'VIP Network', desc:'The exclusive circle', min:18, vip:true}
 ];
+
+const PERSONALITIES = {
+  warm: {
+    label:'Warm', emoji:'🌞', desc:'Leads with kindness, remembers the small things, and makes ordinary days feel safe.',
+    likes:['Empathetic','Generous','Patient','Witty'], support:'comfort', bondBias:1, moodBias:2,
+    quips:['left a kind note where you would find it','made your favorite meal without being asked','asked how you were really doing']
+  },
+  ambitious: {
+    label:'Ambitious', emoji:'🚀', desc:'Driven and future-focused. Respects effort, dislikes drift, and celebrates every win loudly.',
+    likes:['Ambitious','Focused','Practical','Resilient'], support:'career', bondBias:0, moodBias:-1,
+    quips:['talked through your next career move','celebrated a small professional win','pushed you to ask for more']
+  },
+  adventurous: {
+    label:'Adventurous', emoji:'🧭', desc:'Says yes first and figures out the details later. Brings spontaneity, and occasionally an unexpected bill.',
+    likes:['Adventurous','Creative','Witty','Curious'], support:'adventure', bondBias:1, moodBias:1,
+    quips:['suggested a spontaneous weekend away','found a strange little place worth exploring','made an ordinary evening feel like a trip']
+  },
+  homebody: {
+    label:'Homebody', emoji:'🏡', desc:'Finds contentment in quiet routines, familiar food, and a well-arranged evening at home.',
+    likes:['Patient','Practical','Generous','Focused'], support:'calm', bondBias:1, moodBias:2,
+    quips:['made the home feel calmer','planned a slow, unhurried evening','noticed you needed rest before you did']
+  },
+  intellectual: {
+    label:'Intellectual', emoji:'📖', desc:'Curious, precise, and happiest in a good conversation. Asks questions that stay with you.',
+    likes:['Curious','Focused','Patient','Creative'], support:'wisdom', bondBias:1, moodBias:0,
+    quips:['shared an idea that changed your perspective','recommended something genuinely worth your time','asked a question you kept thinking about']
+  },
+  playful: {
+    label:'Playful', emoji:'🎈', desc:'Light on their feet and quick to laugh. Turns dull moments into stories you retell later.',
+    likes:['Witty','Creative','Adventurous','Charismatic'], support:'fun', bondBias:1, moodBias:2,
+    quips:['turned a boring errand into a game','made you laugh until your sides hurt','planned a silly surprise']
+  },
+  sensitive: {
+    label:'Sensitive', emoji:'🌧️', desc:'Feels deeply and notices everything. Needs honesty and reassurance, and gives both generously.',
+    likes:['Empathetic','Creative','Patient','Generous'], support:'care', bondBias:2, moodBias:-2,
+    quips:['checked in on how you were feeling','shared something vulnerable and trusted you with it','needed a little reassurance and got it']
+  },
+  practical: {
+    label:'Practical', emoji:'🧰', desc:'Steady, prepared, and allergic to wasted money. Shows love by solving problems before they grow.',
+    likes:['Practical','Focused','Resilient','Patient'], support:'money', bondBias:0, moodBias:1,
+    quips:['fixed something you had been putting off','found a way to trim the household budget','made a sensible plan for the week']
+  }
+};
+const PERSONALITY_KEYS = Object.keys(PERSONALITIES);
+const VIP_BONUS_ACTIONS = 2;
+
+function vipActive() { return !!(life && life.vip && life.vip.active); }
+function activeActions() { return ACTIONS.filter(a => !a.vip || vipActive()); }
+function actionCapacity() { return activeActions().length; }
+function personalityFor(key) { return PERSONALITIES[key] || PERSONALITIES.warm; }
+function makeNPC(base = {}) {
+  const key = PERSONALITIES[base.personality] ? base.personality : pick(PERSONALITY_KEYS);
+  return Object.assign({ personality: key, mood: pick([58,66,74,82]), compatibility: 58, lastGiftYear: -1, lastAdviceYear: -1 }, base, { personality: key });
+}
+function npcDef(npc) { return personalityFor(npc && npc.personality); }
+function npcBond(npc) {
+  if (!npc) return 0;
+  if (life && life.relationship && life.relationship.partner === npc) return life.relationship.bond || 0;
+  return Number(npc.rel || npc.bond || 0);
+}
+function setNPCBond(npc, value) {
+  if (!npc) return;
+  if (life && life.relationship && life.relationship.partner === npc) life.relationship.bond = clamp(value);
+  else if (npc.bond != null) npc.bond = clamp(value);
+  else npc.rel = clamp(value);
+}
+function calcCompatibility(npc) {
+  const def = npcDef(npc);
+  let score = 48;
+  const traits = (life && life.traits) || [];
+  def.likes.forEach(t => { if (traits.includes(t)) score += 8; });
+  score += Math.round((npcBond(npc) - 50) / 9);
+  score += Math.round(((npc.mood || 65) - 55) / 12);
+  if (npc.personality === 'sensitive' && (life.stats.stress || 0) > 68) score -= 5;
+  if (npc.personality === 'ambitious' && (life.stats.discipline || 0) > 70) score += 4;
+  return clamp(score, 18, 99);
+}
+function refreshNPC(npc) {
+  if (!npc) return npc;
+  if (!PERSONALITIES[npc.personality]) npc.personality = pick(PERSONALITY_KEYS);
+  npc.mood = clamp(npc.mood == null ? 66 : npc.mood);
+  npc.compatibility = calcCompatibility(npc);
+  npc.lastGiftYear = Number(npc.lastGiftYear) || -1;
+  npc.lastAdviceYear = Number(npc.lastAdviceYear) || -1;
+  return npc;
+}
+function refreshAllNPCs() {
+  if (!life) return;
+  (life.family || []).forEach(refreshNPC);
+  (life.friends || []).forEach(refreshNPC);
+  (life.kids || []).forEach(refreshNPC);
+  if (life.relationship && life.relationship.partner) refreshNPC(life.relationship.partner);
+}
+function npcMoodLabel(mood) {
+  if (mood >= 82) return 'glowing';
+  if (mood >= 68) return 'content';
+  if (mood >= 52) return 'steady';
+  if (mood >= 36) return 'withdrawn';
+  return 'hurt';
+}
+function npcBondLabel(bond) {
+  if (bond >= 85) return 'inseparable';
+  if (bond >= 70) return 'close';
+  if (bond >= 50) return 'warm';
+  if (bond >= 30) return 'distant';
+  return 'strained';
+}
+
+function makeId(prefix) {
+  return prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+}
+function deepClone(value) {
+  try { return JSON.parse(JSON.stringify(value)); } catch (e) { return value; }
+}
+function readVipFlag() {
+  try { return localStorage.getItem(VIP_KEY) === '1'; } catch (e) { return false; }
+}
+function writeVipFlag(on) {
+  try { if (on) localStorage.setItem(VIP_KEY, '1'); else localStorage.removeItem(VIP_KEY); } catch (e) {}
+}
+function defaultVip() {
+  const active = readVipFlag();
+  return {active, tier: active ? 'founding' : 'free', since: active ? 2026 : null, claimedYears: [], fundYears: []};
+}
+function newDynasty(name, opts = {}) {
+  const surname = opts.surname || ((String(name || '').trim().split(/\s+/).pop()) || 'Bennett');
+  const mottos = ['We build what we can and share what we have.', 'Every generation leaves a light on.', 'Small choices become a family story.', 'We keep going, together.', 'Work quietly. Leave something behind.'];
+  return {
+    id: opts.id || makeId('dyn'),
+    surname,
+    name: surname + ' family',
+    generation: Number(opts.generation) || 1,
+    foundedYear: Number(opts.foundedYear) || 2026,
+    legacyPoints: Number(opts.legacyPoints) || 0,
+    motto: opts.motto || pick(mottos),
+    ancestors: Array.isArray(opts.ancestors) ? opts.ancestors : []
+  };
+}
+function normalizeDynasty(dyn, l) {
+  const base = newDynasty(l && l.name, dyn || {});
+  const out = Object.assign({}, base, dyn || {});
+  out.generation = Math.max(1, Number(out.generation) || 1);
+  out.legacyPoints = Math.max(0, Number(out.legacyPoints) || 0);
+  out.ancestors = Array.isArray(out.ancestors) ? out.ancestors : [];
+  out.surname = out.surname || ((String((l && l.name) || '').trim().split(/\s+/).pop()) || 'Bennett');
+  out.name = out.name || (out.surname + ' family');
+  return out;
+}
 
 function newLife(opts = {}) {
   const country = COUNTRIES.find(c => c.name === opts.country) || pick(COUNTRIES);
@@ -403,15 +684,17 @@ function newLife(opts = {}) {
   const firstName = pick(FIRSTS);
   const name = (opts.name || '').trim() || (firstName + ' ' + pick(LASTS));
   const traits = shuffled(TRAITS).slice(0, 2);
-  const parentA = {name: pick(FIRSTS) + ' ' + pick(LASTS), role: pick(['Mother','Parent']), job: pick(PARENT_JOBS), rel: pick([62,70,77,84]), emoji:'👩'};
-  const parentB = {name: pick(FIRSTS) + ' ' + pick(LASTS), role: pick(['Father','Parent']), job: pick(PARENT_JOBS), rel: pick([58,67,75,82]), emoji:'👨'};
+  const parentA = makeNPC({name: pick(FIRSTS) + ' ' + pick(LASTS), role: pick(['Mother','Parent']), job: pick(PARENT_JOBS), rel: pick([62,70,77,84]), emoji:'👩'});
+  const parentB = makeNPC({name: pick(FIRSTS) + ' ' + pick(LASTS), role: pick(['Father','Parent']), job: pick(PARENT_JOBS), rel: pick([58,67,75,82]), emoji:'👨'});
   const family = [parentA, parentB];
-  if (Math.random() < 0.55) family.push({name: pick(FIRSTS) + ' ' + pick(LASTS), role: pick(['Sister','Brother','Sibling']), job:'Student', rel: pick([55,68,76,88]), emoji:'🧑'});
+  if (Math.random() < 0.55) family.push(makeNPC({name: pick(FIRSTS) + ' ' + pick(LASTS), role: pick(['Sister','Brother','Sibling']), job:'Student', rel: pick([55,68,76,88]), emoji:'🧑'}));
+  const startAge = Math.max(0, Number(opts.age) || 0);
+  const startYear = Number(opts.year) || 2026;
 
   life = {
-    version: 2, name, gender, country: country.name, city: country.city,
-    birthYear: 2026, year: 2026, age: 0,
-    balance: w.cash, assets: w.assets, houseValue: 0, debt: 0, home: 'Family home',
+    version: LIFE_VERSION, id: makeId('life'), name, gender, country: country.name, city: country.city,
+    birthYear: opts.birthYear || (startYear - startAge), year: startYear, age: startAge,
+    balance: w.cash, assets: w.assets, houseValue: 0, businessValue: 0, debt: 0, home: startAge >= 18 ? 'Renting' : 'Family home',
     stats: {
       happiness: pick([68,73,77,81]), health: pick([86,90,94]), intelligence: pick([48,56,63,70]),
       appearance: pick([46,54,62,70]), discipline: pick([38,49,61,69]), stress: pick([8,13,18,23])
@@ -422,41 +705,192 @@ function newLife(opts = {}) {
     relationship: {status:'Single', partner:null, bond:0},
     kids: [], familyWealth: w.label, family, friends: [],
     traits, talent: pick(TALENTS), weakness: pick(WEAKNESSES), talentXp: 0,
-    used: [], pending: null, eventHistory: [], history: [], milestones: [],
-    alive: true, retired: false, totalEarned: 0
+    used: [], pending: null, eventHistory: [], history: [], decisions: [], milestones: [],
+    alive: true, retired: false, totalEarned: 0,
+    vip: opts.vip || defaultVip(),
+    finance: {transactions: [], creditScore: pick([620,650,680,700]), yearly: [], startingNetWorth: 0},
+    timeTravel: {restores: 0, snapshots: 0},
+    godMode: {edits: 0, used: false},
+    dynasty: normalizeDynasty(opts.dynasty || newDynasty(name), {name}),
+    inherited: opts.inherited || null
   };
+  life.dynasty.generation = Math.max(life.dynasty.generation, 1);
+  if (startAge >= 18) addMilestone('adult');
+  refreshAllNPCs();
+  syncFinanceBaseline();
   addHistory('🌱', 'A new life begins', 'Born in ' + life.city + ', ' + life.country);
+  if (opts.inherited) addHistory('🌳', 'A legacy continues', 'Born into generation ' + life.dynasty.generation + ' of the ' + life.dynasty.surname + ' family');
+  life.finance.startingNetWorth = netWorth();
+  if (!opts.skipSnapshot) takeSnapshot('A new life begins');
   return life;
 }
 
 function normalizeLife(l) {
+  l.version = LIFE_VERSION;
+  l.id = l.id || makeId('life');
   l.stats = Object.assign({happiness:70,health:90,intelligence:60,appearance:60,discipline:50,stress:15}, l.stats || {});
   l.education = Object.assign({status:'none',level:'',major:'Undecided',years:0,completedYears:0}, l.education || {});
   l.career = Object.assign({title:'Unemployed',salary:0,level:0,years:0}, l.career || {});
   l.relationship = Object.assign({status:'Single',partner:null,bond:0}, l.relationship || {});
-  ['kids','family','friends','traits','used','eventHistory','history','milestones'].forEach(k => { if (!Array.isArray(l[k])) l[k] = []; });
+  ['kids','family','friends','traits','used','eventHistory','history','milestones','decisions'].forEach(k => { if (!Array.isArray(l[k])) l[k] = []; });
   l.balance = Number(l.balance) || 0;
   l.assets = Number(l.assets) || 0;
   l.houseValue = Number(l.houseValue) || 0;
+  l.businessValue = Number(l.businessValue) || 0;
   l.debt = Number(l.debt) || 0;
   l.children = l.kids.length;
   l.talentXp = Number(l.talentXp) || 0;
   l.totalEarned = Number(l.totalEarned) || 0;
+  l.home = l.home || 'Family home';
+  l.vip = Object.assign({active:false, tier:'free', since:null, claimedYears:[], fundYears:[]}, l.vip || {});
+  if (!l.vip.active && readVipFlag()) { l.vip.active = true; l.vip.tier = 'founding'; l.vip.since = l.vip.since || 2026; }
+  if (!Array.isArray(l.vip.claimedYears)) l.vip.claimedYears = [];
+  if (!Array.isArray(l.vip.fundYears)) l.vip.fundYears = [];
+  l.finance = Object.assign({transactions:[], creditScore:650, yearly:[], startingNetWorth:0}, l.finance || {});
+  if (!Array.isArray(l.finance.transactions)) l.finance.transactions = [];
+  if (!Array.isArray(l.finance.yearly)) l.finance.yearly = [];
+  l.finance.creditScore = clamp(Number(l.finance.creditScore) || 650, 300, 850);
+  l.timeTravel = Object.assign({restores:0, snapshots:0}, l.timeTravel || {});
+  l.godMode = Object.assign({edits:0, used:false}, l.godMode || {});
+  l.dynasty = normalizeDynasty(l.dynasty || newDynasty(l.name), l);
+  l.inherited = l.inherited || null;
+  (l.family || []).forEach(n => { if (!n.personality) Object.assign(n, makeNPC(n)); });
+  (l.friends || []).forEach(n => { if (!n.personality) Object.assign(n, makeNPC(n)); });
+  (l.kids || []).forEach(n => { if (!n.personality) Object.assign(n, makeNPC({name:n.name, emoji:n.emoji, age:n.age, rel:92})); });
+  if (l.relationship.partner && !l.relationship.partner.personality) Object.assign(l.relationship.partner, makeNPC(l.relationship.partner));
+  if (!l.finance.startingNetWorth) l.finance.startingNetWorth = (l.balance || 0) + (l.assets || 0) + (l.houseValue || 0) + (l.businessValue || 0) - (l.debt || 0);
   return l;
 }
 
 function save() {
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify({life})); } catch (e) {}
+  try {
+    if (life) {
+      if (!financeBaseline) syncFinanceBaseline();
+      const label = financeContext || (life.history && life.history[0] && life.history[0].title) || 'Life changes';
+      auditFinance(label);
+      financeContext = null;
+      syncFinanceBaseline();
+    }
+    localStorage.setItem(SAVE_KEY, JSON.stringify({life, savedAt: Date.now()}));
+  } catch (e) {}
 }
 function load() {
   try {
     const data = JSON.parse(localStorage.getItem(SAVE_KEY));
-    if (data && data.life && data.life.name) { life = normalizeLife(data.life); }
+    if (data && data.life && data.life.name) {
+      life = normalizeLife(data.life);
+      refreshAllNPCs();
+      syncFinanceBaseline();
+    }
   } catch (e) { life = null; }
 }
 
+function financeSnapshot(l = life) {
+  if (!l) return {balance:0, assets:0, houseValue:0, businessValue:0, debt:0};
+  return {
+    balance: Number(l.balance) || 0,
+    assets: Number(l.assets) || 0,
+    houseValue: Number(l.houseValue) || 0,
+    businessValue: Number(l.businessValue) || 0,
+    debt: Number(l.debt) || 0
+  };
+}
+function syncFinanceBaseline() {
+  financeBaseline = financeSnapshot();
+}
+function addFinanceTransaction(label, amount, category) {
+  if (!life || Math.abs(Number(amount) || 0) < 0.5) return;
+  if (!life.finance) life.finance = {transactions:[], creditScore:650, yearly:[]};
+  if (!Array.isArray(life.finance.transactions)) life.finance.transactions = [];
+  life.finance.transactions.unshift({
+    label: String(label || 'Life changes').slice(0, 120),
+    amount: Math.round(Number(amount) || 0),
+    category: category || 'Cash',
+    age: life.age,
+    year: life.year,
+    at: Date.now()
+  });
+  life.finance.transactions = life.finance.transactions.slice(0, 500);
+}
+function auditFinance(label) {
+  if (!life) return;
+  if (!financeBaseline) { syncFinanceBaseline(); return; }
+  const before = financeBaseline;
+  const after = financeSnapshot();
+  const cash = after.balance - before.balance;
+  const assets = after.assets - before.assets;
+  const property = after.houseValue - before.houseValue;
+  const business = after.businessValue - before.businessValue;
+  const debt = -(after.debt - before.debt);
+  if (cash) addFinanceTransaction(label, cash, cash >= 0 ? 'Income' : 'Expense');
+  if (assets) addFinanceTransaction(label + ' · investments', assets, 'Investments');
+  if (property) addFinanceTransaction(label + ' · property', property, 'Property');
+  if (business) addFinanceTransaction(label + ' · business equity', business, 'Business');
+  if (debt) addFinanceTransaction(label + ' · debt change', debt, 'Debt');
+  syncFinanceBaseline();
+}
+function creditLabel(score) {
+  if (score >= 780) return 'Excellent';
+  if (score >= 720) return 'Very good';
+  if (score >= 660) return 'Good';
+  if (score >= 600) return 'Fair';
+  return 'Rebuilding';
+}
+function recordYearlyFinance() {
+  if (!life || !life.finance) return;
+  if (!Array.isArray(life.finance.yearly)) life.finance.yearly = [];
+  life.finance.yearly.push({
+    age: life.age, year: life.year, netWorth: netWorth(), cash: Math.round(life.balance || 0),
+    assets: Math.round(life.assets || 0), houseValue: Math.round(life.houseValue || 0),
+    businessValue: Math.round(life.businessValue || 0), debt: Math.round(life.debt || 0)
+  });
+  life.finance.yearly = life.finance.yearly.slice(-125);
+}
+function financeTotals(l = life) {
+  const tx = (l && l.finance && l.finance.transactions) || [];
+  const yearTx = tx.filter(t => t.year === (l && l.year));
+  const income = yearTx.filter(t => t.amount > 0).reduce((s, t) => s + t.amount, 0);
+  const spending = yearTx.filter(t => t.amount < 0).reduce((s, t) => s + Math.abs(t.amount), 0);
+  return {income, spending, net: income - spending, count: yearTx.length};
+}
+
+function readSnapshots() {
+  try {
+    const arr = JSON.parse(localStorage.getItem(SNAPSHOT_KEY));
+    return Array.isArray(arr) ? arr : [];
+  } catch (e) { return []; }
+}
+function writeSnapshots(snaps) {
+  try { localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(snaps.slice(0, 30))); } catch (e) {}
+}
+function snapshotLimit() { return vipActive() ? 24 : 12; }
+function takeSnapshot(label) {
+  if (!life) return null;
+  const clone = deepClone(life);
+  clone.history = (clone.history || []).slice(0, 160);
+  clone.decisions = (clone.decisions || []).slice(0, 160);
+  if (clone.finance && Array.isArray(clone.finance.transactions)) clone.finance.transactions = clone.finance.transactions.slice(0, 140);
+  const snap = {
+    id: makeId('snap'),
+    label: label || ('Age ' + life.age + ' · year ' + life.year),
+    lifeName: life.name,
+    generation: (life.dynasty && life.dynasty.generation) || 1,
+    age: life.age, year: life.year, netWorth: netWorth(),
+    createdAt: new Date().toISOString(),
+    life: clone
+  };
+  const snaps = readSnapshots();
+  snaps.unshift(snap);
+  writeSnapshots(snaps.slice(0, Math.max(snapshotLimit(), 12)));
+  life.timeTravel = life.timeTravel || {restores:0, snapshots:0};
+  life.timeTravel.snapshots = (life.timeTravel.snapshots || 0) + 1;
+  return snap;
+}
 function hasJob() { return !!life && !life.retired && life.career && life.career.title !== 'Unemployed' && life.career.title !== 'Retired'; }
-function netWorth() { return (life.balance || 0) + (life.assets || 0) + (life.houseValue || 0) - (life.debt || 0); }
+function netWorth(l = life) {
+  if (!l) return 0;
+  return (Number(l.balance) || 0) + (Number(l.assets) || 0) + (Number(l.houseValue) || 0) + (Number(l.businessValue) || 0) - (Number(l.debt) || 0);
+}
 function stageName(age) {
   if (age < 3) return 'Early years';
   if (age < 13) return 'Childhood';
@@ -498,36 +932,93 @@ function addHistory(icon, title, detail) {
   life.history.unshift({icon, title, detail, year: life.year, age: life.age});
   life.history = life.history.slice(0, 300);
 }
+function addDecision(icon, title, detail, kind = 'choice') {
+  if (!life) return;
+  if (!Array.isArray(life.decisions)) life.decisions = [];
+  life.decisions.unshift({icon, title, detail, kind, year: life.year, age: life.age, at: Date.now()});
+  life.decisions = life.decisions.slice(0, 500);
+}
 function addMilestone(key) {
   if (!life || life.milestones.includes(key)) return;
   life.milestones.push(key);
 }
 function addRel(amount) {
-  life.family.forEach(p => { p.rel = clamp(p.rel + amount); });
+  if (!life) return;
+  life.family.forEach(p => { p.rel = clamp((p.rel || 50) + amount); p.mood = clamp((p.mood || 65) + Math.round(amount / 3)); });
 }
 function addFriend(name) {
   if (!life) return;
   if (life.friends.length >= 8) life.friends.pop();
-  life.friends.unshift({name: name || (pick(FIRSTS) + ' ' + pick(LASTS)), rel: 58 + Math.floor(Math.random() * 26)});
+  const npc = makeNPC({name: name || (pick(FIRSTS) + ' ' + pick(LASTS)), rel: 58 + Math.floor(Math.random() * 26)});
+  life.friends.unshift(refreshNPC(npc));
   if (life.friends.length === 1) addMilestone('firstFriend');
+  return npc;
 }
 function createPartner() {
-  return {name: pick(FIRSTS) + ' ' + pick(LASTS), traits: [pick(TRAITS), pick(TRAITS)], bond: 58};
+  return refreshNPC(makeNPC({name: pick(FIRSTS) + ' ' + pick(LASTS), traits: [pick(TRAITS), pick(TRAITS)], bond: 58}));
 }
 function ensurePartner() {
   if (!life.relationship.partner) {
     life.relationship.partner = createPartner();
     life.relationship.status = 'Dating';
     life.relationship.bond = Math.max(55, life.relationship.bond || 0);
+    refreshNPC(life.relationship.partner);
   }
   return life.relationship.partner;
 }
 function addChild() {
   if (life.kids.length >= 4) return false;
-  life.kids.push({name: pick(FIRSTS), age: 0, emoji: '👶'});
+  const kid = refreshNPC(makeNPC({name: pick(FIRSTS), age: 0, emoji: '👶', gender: pick(['Woman','Man','Non-binary']), rel: 92}));
+  life.kids.push(kid);
   life.children = life.kids.length;
   addMilestone('parent');
   return true;
+}
+function evolveRelationships() {
+  if (!life) return;
+  const spentTime = !!life._relationshipFocused || life.used.includes('relationships');
+  const socialized = !!life._socialFocused || life.used.includes('social');
+  if (life.relationship.partner) {
+    const p = refreshNPC(life.relationship.partner);
+    const def = npcDef(p);
+    let drift = def.bondBias;
+    if (p.compatibility >= 72) drift += 1;
+    else if (p.compatibility < 45) drift -= 2;
+    if (spentTime) drift += 2;
+    if (socialized) drift += 1;
+    if (p.personality === 'sensitive' && life.stats.stress > 68) drift -= 2;
+    if (p.personality === 'ambitious' && life.career.level >= 3) drift += 1;
+    drift += Math.random() < 0.55 ? 1 : -1;
+    life.relationship.bond = clamp(life.relationship.bond + drift);
+    p.mood = clamp((p.mood || 66) + (life.relationship.bond >= 70 ? 2 : -1) + rand(-2, 2));
+    if (p.personality === 'warm') fx({happiness:1, stress:-1});
+    if (p.personality === 'ambitious') { if (hasJob()) fx({happiness:1}); else fx({stress:1}); }
+    if (p.personality === 'adventurous' && Math.random() < 0.22 && life.balance > 400) {
+      const cost = Math.round(rand(120, 380));
+      life.balance -= cost;
+      fx({happiness:4, stress:-2});
+      addHistory('🧭', 'A spontaneous detour', p.name + ' planned a small adventure. It cost ' + money(cost) + ' and was worth it.');
+    }
+    if (p.personality === 'homebody') fx({stress:-2});
+    if (p.personality === 'intellectual') fx({intelligence:1});
+    if (p.personality === 'playful') fx({happiness:2, stress:-1});
+    if (p.personality === 'sensitive' && life.relationship.bond < 50) fx({stress:2});
+    if (p.personality === 'practical') fx({discipline:1});
+    if (Math.random() < 0.3) addHistory('💞', 'A moment with ' + p.name, p.name + ' ' + pick(def.quips));
+    if (life.relationship.bond < 24) addHistory('🫥', 'Distance is growing', 'You and ' + p.name + ' have been drifting apart.');
+  }
+  life.family.forEach(p => {
+    p.rel = clamp((p.rel || 50) + (spentTime ? 2 : 0) + (p.compatibility >= 65 ? 0 : -1) + (Math.random() < 0.6 ? 1 : -1));
+    p.mood = clamp((p.mood || 65) + (p.rel > 70 ? 1 : -1) + rand(-2, 2));
+    p.compatibility = calcCompatibility(p);
+  });
+  life.friends.forEach(f => {
+    const drift = (socialized || spentTime ? 2 : -1) + (f.compatibility >= 65 ? 1 : 0) + (Math.random() < 0.55 ? 1 : -1);
+    f.rel = clamp((f.rel || 50) + drift);
+    f.mood = clamp((f.mood || 65) + (f.rel > 65 ? 1 : -1) + rand(-2, 2));
+    f.compatibility = calcCompatibility(f);
+  });
+  life.kids.forEach(k => { k.mood = clamp((k.mood || 70) + (spentTime ? 2 : -1)); k.compatibility = calcCompatibility(k); });
 }
 function fx(changes = {}) {
   if (!life) return;
@@ -536,11 +1027,21 @@ function fx(changes = {}) {
     else if (key === 'grade') life.grade = clamp(life.grade + value);
     else if (key === 'balance') life.balance += value;
     else if (key === 'assets') life.assets += value;
+    else if (key === 'houseValue') life.houseValue = Math.max(0, life.houseValue + value);
+    else if (key === 'businessValue') life.businessValue = Math.max(0, life.businessValue + value);
+    else if (key === 'debt') life.debt = Math.max(0, life.debt + value);
     else if (key === 'bond' && life.relationship.partner) life.relationship.bond = clamp(life.relationship.bond + value);
   });
 }
 function useAction(key) {
-  if (!life.used.includes(key)) life.used.push(key);
+  if (!life) return false;
+  if (life.used.includes(key)) {
+    const action = ACTIONS.find(a => a.key === key);
+    toast('You already used your ' + (action ? action.title : key) + ' action this year.');
+    return false;
+  }
+  life.used.push(key);
+  return true;
 }
 function markAdult() {
   if (life.age === 18) addMilestone('adult');
@@ -552,7 +1053,7 @@ function brandHTML() {
 function topbarHTML(playing) {
   return '<header class="topbar">' + brandHTML() + '<div class="top-actions">' +
     (playing
-      ? '<button class="ghost hide-mobile" type="button" onclick="showHowTo()">How it works</button><button class="ghost" type="button" onclick="showOverview()">Life overview</button><button class="new-btn" type="button" onclick="confirmNew()">＋ New life</button>'
+      ? '<button class="ghost hide-mobile" type="button" onclick="showHowTo()">How it works</button><button class="ghost hide-mobile" type="button" onclick="showOverview()">Life overview</button><button class="ghost hide-mobile" type="button" onclick="showGameMenu()">✦ More</button><button class="new-btn" type="button" onclick="confirmNew()">＋ New life</button><button class="icon-btn only-mobile" type="button" onclick="showGameMenu()" aria-label="Open game menu">☰</button>'
       : '<button class="ghost" type="button" onclick="showHowTo()">How it works</button>') +
     '</div></header>';
 }
@@ -569,7 +1070,7 @@ function renderStart() {
       <div class="hero-copy">
         <div class="eyebrow">A LIFE SIMULATOR WITH CONSEQUENCES</div>
         <h1>Live a whole life.<br><em>Make it yours.</em></h1>
-        <p>One character. Eight ways to spend each year. A lifetime of small decisions that quietly become the story of who you are.</p>
+        <p>One character. Up to ten ways to spend each year. 110+ branching moments, a living family tree, and a lifetime of small decisions that quietly become the story of who you are.</p>
         <div class="hero-cta">
           <button class="primary" type="button" onclick="showCreator()">Begin a new life →</button>
           <button class="ghost" type="button" onclick="quickStart()">🎲 Surprise me</button>
@@ -577,8 +1078,10 @@ function renderStart() {
         </div>
         <div class="hero-meta">
           <span class="meta-pill">🎂 Age year by year</span>
-          <span class="meta-pill">🎓 Degrees & careers</span>
-          <span class="meta-pill">💞 Love & family</span>
+          <span class="meta-pill">🎲 110+ life events</span>
+          <span class="meta-pill">👑 VIP packs</span>
+          <span class="meta-pill">⏳ Time machine</span>
+          <span class="meta-pill">🌳 Family legacy</span>
           <span class="meta-pill">💾 Autosaves locally</span>
         </div>
       </div>
@@ -604,7 +1107,7 @@ function renderStart() {
       </div>
     </div>
     <div class="feature-grid">
-      <div class="feature"><span>🎲</span><div><h3>Every choice echoes</h3><p>Thirty-plus life events, each with real trade-offs. Your personality, money, and relationships all shift.</p></div></div>
+      <div class="feature"><span>🎲</span><div><h3>Every choice echoes</h3><p>110+ life events across every age group, each with real trade-offs. Your personality, money, and relationships all shift.</p></div></div>
       <div class="feature"><span>🏗️</span><div><h3>Build a whole life</h3><p>Study for a degree, climb a career, start a business, buy a home, fall in love, and raise a family.</p></div></div>
       <div class="feature"><span>♻️</span><div><h3>One more life</h3><p>Reach the end, read your legacy, then begin again with a completely different character and fate.</p></div></div>
     </div>
@@ -619,35 +1122,47 @@ function render() {
   const net = netWorth();
   const age = l.age;
   const nextAge = age + 1;
-  const left = Math.max(0, ACTIONS.length - l.used.length);
-  const actionHTML = ACTIONS.map(a => {
+  const actions = activeActions();
+  const capacity = actions.length;
+  const left = Math.max(0, capacity - l.used.length);
+  const vip = vipActive();
+  const actionHTML = actions.map(a => {
     const used = l.used.includes(a.key);
     const locked = age < a.min;
     const blocked = !l.alive || !!l.pending;
     const disabled = used || locked || blocked;
     const corner = used ? '✓ DONE' : locked ? 'AGE ' + a.min + '+' : blocked ? 'WAIT' : '→';
-    return '<button class="action-tile ' + (used ? 'used' : '') + '" type="button" onclick="action(\'' + a.key + '\')" ' + (disabled ? 'disabled' : '') + '>' +
+    const vipStyle = a.vip ? ' style="border-color:rgba(255,212,121,.28);background:linear-gradient(160deg,rgba(255,212,121,.075),rgba(255,255,255,.018))"' : '';
+    return '<button class="action-tile ' + (used ? 'used ' : '') + (a.vip ? 'vip-action' : '') + '" type="button" onclick="action(\'' + a.key + '\')" ' + (disabled ? 'disabled' : '') + vipStyle + '>' +
       '<span class="action-icon">' + a.icon + '</span><strong>' + a.title + '</strong><small>' + a.desc + '</small><span class="action-corner">' + corner + '</span></button>';
   }).join('');
   const ageNote = !l.alive ? 'This life is complete.' : l.pending ? 'Choose your moment above to continue.' : left + ' action' + (left === 1 ? '' : 's') + ' left this year';
   const ageButton = '<button class="age-btn" type="button" onclick="ageUp()" ' + (!l.alive || l.pending ? 'disabled' : '') + '>Live to age ' + nextAge + ' <span>→</span></button>';
-  const mobileAge = '<button class="mobile-age" type="button" onclick="ageUp()" ' + (!l.alive || l.pending ? 'disabled' : '') + '>' + (l.pending ? 'Resolve this year\'s moment' : 'Age up to ' + nextAge + ' →') + '</button>';
+  const progressDeg = capacity ? Math.round(l.used.length / capacity * 360) : 0;
+  const displayIncome = hasJob() ? l.career.salary : l.retired ? 16000 : 0;
+  const mobileDock = '<nav class="mobile-dock" aria-label="Game navigation">' +
+    '<button type="button" onclick="mobileJump(\'profileCard\')">🏠<span>Life</span></button>' +
+    '<button type="button" onclick="mobileJump(\'actionsCard\')">🎯<span>Actions</span></button>' +
+    '<button type="button" onclick="mobileJump(\'peopleCard\')">🫂<span>People</span></button>' +
+    '<button type="button" onclick="openFinance()">💰<span>Money</span></button>' +
+    '<button class="dock-age" type="button" onclick="ageUp()" ' + (!l.alive || l.pending ? 'disabled' : '') + '>🌅<span>' + (l.pending ? 'Resolve' : l.alive ? 'Age ' + nextAge : 'Complete') + '</span></button>' +
+    '</nav>';
 
   $('#app').innerHTML = topbarHTML(true) + `
   <section class="game">
     <div class="game-head">
-      <div><div class="game-sub">${esc(stageName(age))} · YEAR ${l.year}</div><h1 class="game-title">Your life, in motion.</h1></div>
-      <div class="chip-row"><span class="chip live">● ${l.alive ? 'LIVING' : 'LIFE COMPLETE'}</span><span class="chip">AGE ${age}</span><span class="chip">${l.used.length}/${ACTIONS.length} ACTIONS</span></div>
+      <div><div class="game-sub">${esc(stageName(age))} · YEAR ${l.year} · GEN ${l.dynasty.generation}</div><h1 class="game-title">Your life, in motion.</h1></div>
+      <div class="chip-row"><span class="chip live">● ${l.alive ? 'LIVING' : 'LIFE COMPLETE'}</span><span class="chip">AGE ${age}</span><span class="chip">${l.used.length}/${capacity} ACTIONS</span>${vip ? '<span class="chip" style="color:#ffe6a4;border-color:rgba(255,212,121,.3);background:rgba(255,212,121,.08)">👑 VIP</span>' : ''}</div>
     </div>
     <div class="game-grid">
       <div class="stack">
-        <article class="card profile-card">
+        <article class="card profile-card ${vip ? 'vip' : ''}" id="profileCard">
           <div class="profile-head">
             <div class="avatar-wrap"><div class="avatar">${avatarFor(l)}</div><span class="age-badge">${age}</span></div>
             <div class="identity"><div class="eyebrow">${esc(stageName(age))} · ${esc(l.city)}, ${esc(l.country)}</div><h1>${esc(l.name)}</h1><div class="meta">${esc(educationLabel())} · ${esc(jobLabel())}</div>
-              <div class="tag-row"><span class="tag">${esc(relationshipLabel())}</span><span class="tag">${esc(l.familyWealth)} background</span>${l.retired ? '<span class="tag">Retired</span>' : ''}</div>
+              <div class="tag-row"><span class="tag">${esc(relationshipLabel())}</span><span class="tag">${esc(l.familyWealth)} background</span>${l.retired ? '<span class="tag">Retired</span>' : ''}${vip ? '<span class="vip-badge">👑 VIP</span>' : ''}</div>
             </div>
-            <div class="net-worth"><small>NET WORTH</small><strong>${money(net)}</strong><span>${money(l.balance)} cash</span></div>
+            <button class="net-worth" type="button" onclick="openFinance()" title="Open finance report"><small>NET WORTH</small><strong>${money(net)}</strong><span>${money(l.balance)} cash · ${creditLabel(l.finance.creditScore)} credit</span></button>
           </div>
           <div class="stat-grid">
             ${statHTML('Happiness', l.stats.happiness, '☀', 'var(--gold)')}
@@ -658,37 +1173,49 @@ function render() {
             ${statHTML('Stress', l.stats.stress, '〰', 'var(--coral)')}
           </div>
           <div class="profile-foot">
-            <span class="pill">💼 <b>${esc(jobLabel())}</b>${hasJob() ? ' · ' + money(l.career.salary) + '/yr' : ''}</span>
+            <span class="pill">💼 <b>${esc(jobLabel())}</b>${hasJob() ? ' · ' + money(displayIncome) + '/yr' : ''}</span>
             <span class="pill">🎓 <b>${esc(educationLabel())}</b></span>
             <span class="pill">🏠 <b>${esc(l.home)}</b></span>
+            <span class="pill">🌳 <b>Gen ${l.dynasty.generation}</b> · ${esc(l.dynasty.surname)}</span>
             ${l.debt ? '<span class="pill">🧾 <b>Debt ' + money(l.debt) + '</b></span>' : ''}
             ${l.kids.length ? '<span class="pill">👶 <b>' + l.kids.length + (l.kids.length === 1 ? ' child' : ' children') + '</b></span>' : ''}
           </div>
         </article>
 
-        <article class="card">
-          <h2 class="section-title">Your move this year <small>${left} of ${ACTIONS.length} available</small></h2>
+        <article class="card" id="actionsCard">
+          <h2 class="section-title">Your move this year <small>${left} of ${capacity} available</small></h2>
           <div class="actions-grid">${actionHTML}</div>
         </article>
 
-        <article class="card event-card">${renderEvent()}</article>
+        <article class="card event-card" id="eventCard">${renderEvent()}</article>
       </div>
 
       <aside class="side-col stack">
         <article class="card age-card">
-          <div class="age-top"><div><small>NEXT CHAPTER</small><h3>Age ${nextAge}</h3></div><div class="age-orb" style="background:conic-gradient(var(--lime) ${Math.round(l.used.length / ACTIONS.length * 360)}deg,rgba(255,255,255,.08) 0)">${l.alive ? '🌅' : '🕊️'}</div></div>
+          <div class="age-top"><div><small>NEXT CHAPTER</small><h3>Age ${nextAge}</h3></div><div class="age-orb" style="background:conic-gradient(var(--lime) ${progressDeg}deg,rgba(255,255,255,.08) 0)">${l.alive ? '🌅' : '🕊️'}</div></div>
           ${ageButton}
           <div class="age-meta"><span>${ageNote}</span><span>${l.alive ? '🎂 +1 year' : '—'}</span></div>
         </article>
-        <article class="card">
-          <h2 class="section-title">Your circle <small>${l.kids.length} ${l.kids.length === 1 ? 'CHILD' : 'CHILDREN'}</small></h2>
+        <article class="card" id="peopleCard">
+          <h2 class="section-title">Your circle <small>${l.kids.length} ${l.kids.length === 1 ? 'CHILD' : 'CHILDREN'} · ${l.family.length + l.friends.length + (l.relationship.partner ? 1 : 0)} PEOPLE</small></h2>
           <div class="people">${peopleHTML()}</div>
+        </article>
+        <article class="card" id="toolsCard">
+          <h2 class="section-title">Play deeper <small>TOOLS & EXTRAS</small></h2>
+          <div class="tool-grid">
+            <button class="tool vip-tool" type="button" onclick="showVIP()"><span class="ti">👑</span><strong>VIP Pack</strong><small>${vip ? 'Active · perks ready' : 'Exclusive actions & events'}</small></button>
+            <button class="tool" type="button" onclick="showGodMode()"><span class="ti">⚡</span><strong>God Mode</strong><small>Total life customization</small></button>
+            <button class="tool" type="button" onclick="showTimeMachine()"><span class="ti">⏳</span><strong>Time Machine</strong><small>Restore earlier states</small></button>
+            <button class="tool" type="button" onclick="showDynasty()"><span class="ti">🌳</span><strong>Family Legacy</strong><small>Generation ${l.dynasty.generation} tree</small></button>
+            <button class="tool" type="button" onclick="showFinanceReport()"><span class="ti">📊</span><strong>Finance Report</strong><small>Ledger & net worth</small></button>
+            <button class="tool" type="button" onclick="showDecisions()"><span class="ti">🧭</span><strong>Decision Log</strong><small>${l.decisions.length} recorded</small></button>
+          </div>
         </article>
         <article class="card">
           <h2 class="section-title">Milestones <small>${l.milestones.length} EARNED</small></h2>
           <div class="milestones">${milestonesHTML()}</div>
         </article>
-        <article class="card">
+        <article class="card" id="historyCard">
           <h2 class="section-title">Life so far <button class="section-action" type="button" onclick="showHistory()">ALL MOMENTS →</button></h2>
           <div class="timeline">${timelineHTML()}</div>
         </article>
@@ -696,25 +1223,29 @@ function render() {
     </div>
     <div class="life-foot">LIFEVERSE · A life is made of moments, not milestones.</div>
   </section>
-  ${mobileAge}`;
+  ${mobileDock}`;
 }
 
 function statHTML(label, value, icon, color) {
   return '<div class="stat" style="--c:' + color + '"><div class="stat-head"><span>' + icon + ' ' + label + '</span><b>' + value + '</b></div><div class="track"><i style="width:' + clamp(value) + '%"></i></div></div>';
 }
-function personHTML(name, detail, rel, emoji) {
-  return '<div class="person"><div class="avatar-sm">' + emoji + '</div><div class="person-main"><strong>' + esc(name) + '</strong><small>' + esc(detail) + '</small><div class="mini-track"><i style="width:' + clamp(rel) + '%"></i></div></div><span class="person-score">' + clamp(rel) + '%</span></div>';
+function personHTML(name, detail, rel, emoji, kind = '', index = 0, npc = null) {
+  const def = npc ? npcDef(npc) : null;
+  const traits = def ? '<div class="person-traits"><span class="mood-dot"></span>' + def.emoji + ' ' + def.label + ' · ' + npcMoodLabel(npc.mood) + (npc.compatibility != null ? ' · ' + npc.compatibility + '% match' : '') + '</div>' : '';
+  const inner = '<div class="avatar-sm">' + emoji + '</div><div class="person-main"><strong>' + esc(name) + '</strong><small>' + esc(detail) + '</small>' + traits + '<div class="mini-track"><i style="width:' + clamp(rel) + '%"></i></div></div><span class="person-score">' + clamp(rel) + '%</span>';
+  if (kind) return '<button class="person person-button" type="button" onclick="showNPC(\'' + kind + '\',' + index + ')">' + inner + '</button>';
+  return '<div class="person">' + inner + '</div>';
 }
 function peopleHTML() {
   const rows = [];
-  life.family.forEach(p => rows.push(personHTML(p.name, p.role + ' · ' + p.job, p.rel, p.emoji)));
+  life.family.forEach((p, i) => rows.push(personHTML(p.name, p.role + ' · ' + p.job, p.rel, p.emoji, 'family', i, p)));
   if (life.relationship.partner) {
     const p = life.relationship.partner;
-    rows.push(personHTML(p.name, life.relationship.status + ' · bond ' + life.relationship.bond + '%', life.relationship.bond, '💛'));
+    rows.push(personHTML(p.name, life.relationship.status + ' · ' + npcDef(p).label, life.relationship.bond, '💛', 'partner', 0, p));
   }
-  life.friends.slice(0, 3).forEach(f => rows.push(personHTML(f.name, 'Friend', f.rel, '🧑')));
+  life.friends.forEach((f, i) => rows.push(personHTML(f.name, 'Friend · ' + npcDef(f).label, f.rel, '🧑', 'friend', i, f)));
   if (life.kids.length) {
-    life.kids.slice(0, 3).forEach(k => rows.push(personHTML(k.name, 'Child · age ' + k.age, 92, k.age < 3 ? '👶' : '🧒')));
+    life.kids.slice(0, 4).forEach((k, i) => rows.push(personHTML(k.name, 'Child · age ' + k.age + ' · ' + npcDef(k).label, 92, k.age < 3 ? '👶' : '🧒', 'kid', i, k)));
   }
   return rows.length ? rows.join('') : '<div class="quiet">Your story is just beginning.</div>';
 }
@@ -729,25 +1260,29 @@ function timelineHTML(limit = 9) {
   if (!life.history.length) return '<div class="quiet">Every year will leave a mark here.</div>';
   return life.history.slice(0, limit).map(h => '<div class="timeline-row"><span class="timeline-year">' + h.year + '</span><span class="timeline-dot">' + h.icon + '</span><span class="timeline-copy"><strong>' + esc(h.title) + '</strong><small>' + esc(h.detail) + '</small></span></div>').join('');
 }
+function decisionHTML(limit = 60) {
+  if (!life.decisions || !life.decisions.length) return '<div class="quiet">Your choices will appear here as you make them.</div>';
+  return life.decisions.slice(0, limit).map(d => '<div class="decision-row"><span class="decision-icon">' + d.icon + '</span><div><strong>' + esc(d.title) + '</strong><small>' + esc(d.detail) + '</small><em>' + d.year + ' · age ' + d.age + ' · ' + esc(d.kind) + '</em></div></div>').join('');
+}
 function showHistory() {
   if (!life) return;
   const total = life.history.length;
-  modal('The full story', '<p>' + total + ' moment' + (total === 1 ? '' : 's') + ' from the life of <b>' + esc(life.name) + '</b>, newest first. Every birthday, choice, job, and turning point is kept here.</p><div class="timeline full">' + timelineHTML(300) + '</div>',
+  modal('The full story', '<p>' + total + ' moment' + (total === 1 ? '' : 's') + ' and ' + life.decisions.length + ' recorded decision' + (life.decisions.length === 1 ? '' : 's') + ' from the life of <b>' + esc(life.name) + '</b>, newest first.</p><div class="subhead">Life moments</div><div class="timeline full">' + timelineHTML(300) + '</div><div class="subhead">Decision log</div><div class="timeline full">' + decisionHTML(120) + '</div>',
     '<button class="ghost" type="button" onclick="downloadStory()">⬇ Save story</button><button class="primary" type="button" onclick="closeModal()">Close</button>', true);
 }
 function renderEvent() {
   if (!life.alive) {
-    return '<div class="event-idle"><div class="event-orb">🕊️</div><h3>Your life story is complete.</h3><p>Look back on the life you built, then start a new one.</p><button class="primary" type="button" onclick="showLegacy()">See your legacy →</button></div>';
+    return '<div class="event-idle"><div class="event-orb">🕊️</div><h3>Your life story is complete.</h3><p>Look back on the life you built, then continue through your descendants or start a new family.</p><button class="primary" type="button" onclick="showLegacy()">See your legacy →</button></div>';
   }
   const e = getPendingEvent();
   if (e) {
     const choices = e.choices.map((c, i) => '<button class="choice" type="button" onclick="choose(' + i + ')"><span class="choice-letter">' + String.fromCharCode(65 + i) + '</span><span class="choice-copy"><strong>' + esc(c.label) + '</strong><small>' + esc(c.hint || '') + '</small></span><span class="choice-arrow">→</span></button>').join('');
-    return '<div class="event-kicker">✦ This year\'s moment</div><div class="event-head"><div class="event-icon">' + e.icon + '</div><div><h2>' + esc(e.title) + '</h2><p>' + esc(typeof e.text === 'function' ? e.text() : e.text) + '</p></div></div><div class="choices">' + choices + '</div>';
+    return '<div class="event-kicker">' + (e.vip ? '👑 VIP exclusive moment' : '✦ This year\'s moment') + '</div><div class="event-head"><div class="event-icon">' + e.icon + '</div><div><h2>' + esc(e.title) + '</h2><p>' + esc(typeof e.text === 'function' ? e.text() : e.text) + '</p></div></div><div class="choices">' + choices + '</div>';
   }
   return '<div class="event-idle"><div class="event-orb">' + (life.age < 3 ? '🌱' : availableActions() ? '🌿' : '✨') + '</div><h3>' + (life.age < 3 ? 'The world is still new.' : availableActions() ? 'This year is yours.' : 'You made this year count.') + '</h3><p>' + (life.age < 3 ? 'You are too young for most choices. Live the year and grow.' : availableActions() ? 'Spend your actions, then live the year to see what finds you.' : 'There is nothing left to do but live it. See what the year brings.') + '</p><button class="text-link" type="button" onclick="ageUp()">Live the year →</button></div>';
 }
 function availableActions() {
-  return ACTIONS.filter(a => life.age >= a.min && !life.used.includes(a.key)).length;
+  return activeActions().filter(a => life.age >= a.min && !life.used.includes(a.key)).length;
 }
 
 function getPendingEvent() {
@@ -768,11 +1303,15 @@ function confirmModal(title, text, label, code) {
 
 function showHowTo() {
   modal('How a life works', `
-    <p>LIFEVERSE is played one year at a time. You have <b>eight actions</b> each year, and each action can be used once. Use them to study, work, invest, connect, or take care of yourself.</p>
+    <p>LIFEVERSE is played one year at a time. You have <b>eight core actions</b> each year — ten with the VIP Pack — and each action can be used once. Use them to study, work, invest, connect, or take care of yourself.</p>
     <div class="option-list">
       <div class="option"><span class="oi">🎂</span><span class="option-main"><strong>Live the year</strong><small>When you are ready, age up. Income, expenses, health, and relationships change.</small></span></div>
-      <div class="option"><span class="oi">✦</span><span class="option-main"><strong>Face the moment</strong><small>Most years bring an event. Your choice changes the course of your life.</small></span></div>
+      <div class="option"><span class="oi">✦</span><span class="option-main"><strong>Face the moment</strong><small>Most years bring one of 110+ events. Your choice changes the course of your life.</small></span></div>
       <div class="option"><span class="oi">🎓</span><span class="option-main"><strong>Build a path</strong><small>Education unlocks careers. Careers unlock money, promotions, and businesses.</small></span></div>
+      <div class="option"><span class="oi">💞</span><span class="option-main"><strong>People have personalities</strong><small>Every NPC has a personality, mood, and compatibility score. Tap anyone in your circle to spend time, give a gift, or ask their perspective.</small></span></div>
+      <div class="option"><span class="oi">📊</span><span class="option-main"><strong>Money is tracked</strong><small>Every cash, investment, property, business, and debt change lands in a persistent ledger. Net worth is always live.</small></span></div>
+      <div class="option"><span class="oi">⏳</span><span class="option-main"><strong>Nothing is final</strong><small>Automatic restore points are saved before every birthday. The Time Machine can return to any of them.</small></span></div>
+      <div class="option"><span class="oi">🌳</span><span class="option-main"><strong>Families continue</strong><small>When a life ends, play as a child. Inheritance, legacy points, and family history carry into the next generation.</small></span></div>
       <div class="option"><span class="oi">💾</span><span class="option-main"><strong>Nothing is lost</strong><small>Every action autosaves in this browser. You can close the tab and come back.</small></span></div>
     </div>
     <p style="margin-top:14px">There is no perfect life. There is only the one you choose.</p>`,
@@ -826,9 +1365,10 @@ function showOverview() {
   const blocks = [
     ['Education', educationLabel(), l.education.completedYears ? l.education.completedYears + ' years completed' : 'No degree yet'],
     ['Career', jobLabel(), hasJob() ? money(l.career.salary) + ' per year · level ' + l.career.level : l.retired ? 'Enjoying retirement' : 'Looking for work'],
-    ['Finances', money(netWorth()) + ' net worth', money(l.balance) + ' cash · ' + money(l.assets) + ' invested'],
+    ['Finances', money(netWorth()) + ' net worth', money(l.balance) + ' cash · ' + money(l.assets) + ' invested · ' + money(l.businessValue || 0) + ' business · ' + (l.debt ? money(l.debt) + ' debt' : 'no debt')],
     ['Relationships', relationshipLabel(), l.kids.length ? l.kids.length + (l.kids.length === 1 ? ' child' : ' children') : 'No children yet'],
     ['Home', l.home, l.houseValue ? 'Valued at ' + money(l.houseValue) : 'No property owned'],
+    ['Legacy', 'Generation ' + l.dynasty.generation + ' · ' + l.dynasty.legacyPoints + ' points', l.dynasty.ancestors.length + ' recorded ancestor' + (l.dynasty.ancestors.length === 1 ? '' : 's') + ' · ' + l.decisions.length + ' decisions logged'],
     ['Character', l.traits.join(' · '), 'Gifted in ' + l.talent + ' · challenged by ' + l.weakness]
   ];
   const body = `
@@ -865,9 +1405,19 @@ function lifeStory() {
     'Children: ' + l.kids.length,
     'Home: ' + l.home,
     'Net worth: ' + money(netWorth()),
+    '  Cash: ' + money(l.balance) + ' · Investments: ' + money(l.assets) + ' · Home: ' + money(l.houseValue) + ' · Business: ' + money(l.businessValue || 0) + ' · Debt: ' + money(l.debt),
+    'Credit: ' + l.finance.creditScore + ' (' + creditLabel(l.finance.creditScore) + ')',
+    'Family: Generation ' + l.dynasty.generation + ' of the ' + l.dynasty.surname + ' family · ' + l.dynasty.legacyPoints + ' legacy points',
+    'VIP: ' + (vipActive() ? 'Active (' + l.vip.tier + ')' : 'Not active'),
     '',
     '— LIFE SO FAR —',
-    ...l.history.slice().reverse().map(h => h.year + ' · ' + h.title + ' — ' + h.detail)
+    ...l.history.slice().reverse().map(h => h.year + ' · ' + h.title + ' — ' + h.detail),
+    '',
+    '— DECISION LOG —',
+    ...l.decisions.slice().reverse().map(d => d.year + ' · age ' + d.age + ' · ' + d.title + ' — ' + d.detail),
+    '',
+    '— FINANCIAL LEDGER —',
+    ...l.finance.transactions.slice().reverse().map(t => t.year + ' · age ' + t.age + ' · ' + t.label + ' [' + t.category + '] ' + (t.amount >= 0 ? '+' : '') + money(t.amount))
   ];
   return lines.join('\n');
 }
@@ -891,6 +1441,7 @@ function action(type) {
   if (life.pending) return toast('Resolve this year\'s moment first.');
   const a = ACTIONS.find(x => x.key === type);
   if (!a) return;
+  if (a.vip && !vipActive()) return toast('This is a VIP Pack action.');
   if (life.age < a.min) return toast('Available from age ' + a.min + '.');
   if (life.used.includes(type)) return toast('You already focused on that this year.');
   if (type === 'career') return openCareer();
@@ -898,29 +1449,65 @@ function action(type) {
   if (type === 'finance') return openFinance();
   if (type === 'relationships') return openRelationships();
 
-  useAction(type);
+  if (!useAction(type)) return;
+  let decisionTitle = a.title;
+  let decisionDetail = a.desc;
   if (type === 'study') {
     fx({intelligence:4, discipline:2, stress:3});
     if (life.age <= 17) fx({grade:4});
-    addHistory('📚', 'Focused on studying', life.age <= 17 ? 'Grades and intelligence improved' : 'Sharpened knowledge and discipline');
+    decisionTitle = 'Focused on studying';
+    decisionDetail = life.age <= 17 ? 'Improved grades and intelligence' : 'Sharpened knowledge and discipline';
+    addHistory('📚', decisionTitle, life.age <= 17 ? 'Grades and intelligence improved' : 'Sharpened knowledge and discipline');
     toast(life.age <= 17 ? 'A little effort goes a long way' : 'You made time to learn');
   } else if (type === 'exercise') {
     fx({health:5, stress:-5, discipline:2, happiness:2});
+    decisionTitle = 'Exercised deliberately';
+    decisionDetail = 'Health improved and stress eased';
     addHistory('🏃', 'Moved your body', 'Health improved and stress eased');
     toast('You feel refreshed');
   } else if (type === 'hobby') {
     fx({happiness:6, stress:-4});
     life.talentXp++;
     if (life.talentXp === 3) addMilestone('talent');
+    decisionTitle = 'Made time for a hobby';
+    decisionDetail = life.talentXp >= 3 ? 'Your ' + life.talent + ' talent is growing' : 'A little joy and creativity';
     addHistory('🎨', 'Made time for a hobby', life.talentXp >= 3 ? 'Your ' + life.talent + ' talent is growing' : 'A little joy and creativity');
     toast(life.talentXp >= 3 ? 'You are getting genuinely good at this' : 'You tried something you enjoy');
   } else if (type === 'social') {
-    addFriend();
+    const friend = addFriend();
     fx({happiness:5, stress:-3});
     addRel(1);
+    decisionTitle = 'Spent time with people';
+    decisionDetail = 'New connection: ' + (friend ? friend.name : 'your circle');
     addHistory('🤝', 'Spent time with people', 'New and old connections grew');
     toast('Your circle got a little bigger');
+  } else if (type === 'vipMentor') {
+    fx({intelligence:5, discipline:4, stress:-3, happiness:2});
+    if (hasJob()) {
+      life.career.salary = Math.round(life.career.salary * 1.025);
+      addMilestone('mentor');
+    }
+    decisionTitle = 'Private VIP mentor session';
+    decisionDetail = hasJob() ? 'Career strategy and a small salary bump' : 'Elite coaching sharpened your mind';
+    addHistory('🧠', 'Learned from a VIP mentor', decisionDetail);
+    toast('Your mentor saw potential and sharpened it.');
+  } else if (type === 'vipNetwork') {
+    const friend = addFriend();
+    fx({happiness:5, stress:-2});
+    let networkNote = friend ? 'New connection: ' + friend.name : 'Your network widened';
+    if (!hasJob() && life.age >= 18 && Math.random() < 0.42) {
+      const hired = hireFromPool();
+      if (hired) { networkNote += ' · Introduced to a role as ' + hired; addHistory('💼', 'A VIP introduction paid off', 'Hired as a ' + hired); }
+    } else if (hasJob() && Math.random() < 0.45) {
+      life.career.salary = Math.round(life.career.salary * 1.02);
+      networkNote += ' · A contact opened a small raise';
+    }
+    decisionTitle = 'Worked the VIP network';
+    decisionDetail = networkNote;
+    addHistory('🥂', 'Moved through the VIP circle', networkNote);
+    toast('You spent the evening with people who open doors.');
   }
+  addDecision(a.icon, decisionTitle, decisionDetail, 'action');
   save();
   render();
 }
@@ -930,9 +1517,15 @@ function ageUp() {
   if (!life.alive) return toast('This life is complete. Start a new one.');
   if (life.pending) return toast('Make your choice first.');
   const l = life;
+  takeSnapshot('Before turning ' + (l.age + 1));
+  const relationshipFocused = l.used.includes('relationships');
+  const socialFocused = l.used.includes('social');
+  financeContext = 'Year ' + (l.year + 1) + ' · income & living costs';
   l.age++;
   l.year++;
   l.used = [];
+  l._relationshipFocused = relationshipFocused;
+  l._socialFocused = socialFocused;
   l.stats.stress = clamp(l.stats.stress - 2);
 
   if (l.age >= 5 && l.age <= 17) {
@@ -955,6 +1548,8 @@ function ageUp() {
     if (l.career.title === 'Entrepreneur') {
       const grew = Math.random() < 0.62;
       l.career.salary = Math.max(14000, Math.round(l.career.salary * (grew ? 1.045 : 0.955)));
+      if (!l.businessValue) l.businessValue = 5000;
+      l.businessValue = Math.max(0, Math.round(l.businessValue * (grew ? 1.06 : 0.955)));
       if (Math.random() < 0.22) addHistory('📊', grew ? 'The business gained ground' : 'A tougher year for the business', grew ? 'Revenue rose as word spread' : 'Costs rose faster than sales');
     }
   } else if (l.retired) {
@@ -983,19 +1578,22 @@ function ageUp() {
     else { l.debt += shortfall - l.assets; l.assets = 0; fx({stress:6}); }
     addHistory('🧾', 'Money got tight', 'Savings covered the shortfall');
   }
+  if (l.finance) {
+    if (l.debt > 0) l.finance.creditScore = clamp(l.finance.creditScore - 3, 300, 850);
+    else if (l.balance > 5000) l.finance.creditScore = clamp(l.finance.creditScore + 1, 300, 850);
+  }
 
   if (l.age > 45) l.stats.health = clamp(l.stats.health - ((l.age - 45) * 0.035 + rand(0, 1.2)));
   if (l.stats.stress > 74) fx({health:-1, happiness:-2});
   l.stats.happiness = clamp(l.stats.happiness + (l.stats.health < 35 ? -2 : 1));
 
-  if (l.relationship.partner) {
-    l.relationship.bond = clamp(l.relationship.bond + (Math.random() < 0.64 ? 1 : -2));
-  }
-  l.family.forEach(p => { p.rel = clamp(p.rel + (Math.random() < 0.7 ? 1 : -1)); });
-  l.friends.forEach(f => { f.rel = clamp(f.rel + (Math.random() < 0.6 ? 1 : -1)); });
+  evolveRelationships();
   l.kids.forEach(k => { k.age++; });
+  delete l._relationshipFocused;
+  delete l._socialFocused;
 
   addHistory('🎂', 'Turned ' + l.age, jobLabel() + ' · ' + educationLabel());
+  recordYearlyFinance();
 
   const risk = (l.age - 72) / 55 + (100 - l.stats.health) / 500 + (l.stats.stress > 82 ? 0.05 : 0);
   if (l.stats.health <= 0 || l.age >= 105 || (l.age >= 72 && Math.random() < risk)) return die();
@@ -1026,9 +1624,12 @@ function choose(i) {
   if (!e) return;
   const choice = e.choices[i];
   if (!choice) return;
+  financeContext = e.title + ' · ' + choice.label;
   try { choice.fx(); } catch (err) { console.error(err); }
-  if (choice.milestone) addMilestone(choice.milestone);
-  addHistory(e.icon, e.title, typeof choice.log === 'function' ? choice.log() : (choice.log || choice.label));
+  if (choice.milestone) (Array.isArray(choice.milestone) ? choice.milestone : [choice.milestone]).forEach(addMilestone);
+  const detail = typeof choice.log === 'function' ? choice.log() : (choice.log || choice.label + (choice.hint ? ' · ' + choice.hint : ''));
+  addHistory(e.icon, e.title, detail);
+  addDecision(e.icon, e.title, choice.label + (choice.hint ? ' · ' + choice.hint : ''), 'event');
   life.pending = null;
   save();
   render();
@@ -1039,26 +1640,129 @@ function die() {
   if (!life) return;
   life.alive = false;
   life.pending = null;
+  life.deathYear = life.year;
   addHistory('🕊️', 'A life well lived', 'The story of ' + life.name + ' reached its final chapter at age ' + life.age);
+  addDecision('🕊️', 'A life complete', 'Died at age ' + life.age + ' · net worth ' + money(netWorth()), 'life');
+  financeContext = 'Final year of life';
   save();
   render();
   setTimeout(() => { if (life && !life.alive) showLegacy(); }, 350);
 }
+function heirCandidates() {
+  if (!life) return [];
+  return (life.kids || []).map((kid, index) => ({kid, index}));
+}
+function heirBlockHTML() {
+  const candidates = heirCandidates();
+  if (candidates.length) {
+    return candidates.map(({kid, index}) =>
+      '<div class="heir-card"><span class="ha">' + (kid.age < 3 ? '👶' : '🧑') + '</span><div><strong>' + esc(kid.name) + '</strong><small>Child · age ' + kid.age + ' · ' + npcDef(kid).label + '</small></div><button class="mini-btn" type="button" onclick="beginHeir(' + index + ')">Play as ' + esc(kid.name.split(' ')[0]) + ' →</button></div>'
+    ).join('');
+  }
+  return '<div class="heir-card"><span class="ha">🌱</span><div><strong>A distant descendant</strong><small>No direct children. The family line continues through a cousin.</small></div><button class="mini-btn" type="button" onclick="beginHeir(-1)">Continue family →</button></div>';
+}
 function showLegacy() {
   if (!life) return;
   const net = netWorth();
-  modal('A life well lived', `
-    <div class="legacy"><div class="legacy-orb">🕊️</div><h3>${esc(life.name)}</h3><p>Age ${life.age} · ${esc(life.city)}, ${esc(life.country)}</p></div>
+  const generation = (life.dynasty && life.dynasty.generation) || 1;
+  const body = `
+    <div class="legacy"><div class="legacy-orb">🕊️</div><h3>${esc(life.name)}</h3><p>Age ${life.age} · ${esc(life.city)}, ${esc(life.country)} · Generation ${generation}</p></div>
     <div class="modal-stats">
       <div class="ms"><small>Net worth</small><b>${money(net)}</b></div>
       <div class="ms"><small>Milestones</small><b>${life.milestones.length}</b></div>
       <div class="ms"><small>Children</small><b>${life.kids.length}</b></div>
       <div class="ms"><small>Career</small><b>${esc(jobLabel())}</b></div>
-      <div class="ms"><small>Education</small><b>${esc(educationLabel())}</b></div>
-      <div class="ms"><small>Relationship</small><b>${esc(relationshipLabel())}</b></div>
+      <div class="ms"><small>Decisions</small><b>${life.decisions.length}</b></div>
+      <div class="ms"><small>Legacy points</small><b>${life.dynasty.legacyPoints}</b></div>
     </div>
-    <p style="text-align:center;margin-top:14px">No two lives leave the same shape behind. What will your next one become?</p>`,
-    '<button class="ghost" type="button" onclick="showHistory()">Full story</button><button class="ghost" type="button" onclick="closeModal()">Look back</button><button class="primary" type="button" onclick="startOver()">Begin another life →</button>', true);
+    <div class="subhead">Continue the ${esc(life.dynasty.surname)} family</div>
+    <p>Choose an heir. They begin at 18 with part of the estate, inherited advantages, and the family name. The story does not end here.</p>
+    ${heirBlockHTML()}
+    <p style="text-align:center;margin-top:14px">No two lives leave the same shape behind. What will the next generation become?</p>`;
+  modal('A life well lived', body,
+    '<button class="ghost" type="button" onclick="showDynasty()">🌳 Family tree</button><button class="ghost" type="button" onclick="showHistory()">Full story</button><button class="ghost" type="button" onclick="closeModal()">Look back</button><button class="ghost" type="button" onclick="startOver()">New family</button>', true);
+}
+function beginHeir(index) {
+  if (!life) return;
+  const old = life;
+  const candidate = index >= 0 && old.kids[index] ? old.kids[index] : null;
+  const dynasty = deepClone(old.dynasty || newDynasty(old.name));
+  const priorGeneration = Math.max(1, dynasty.generation || 1);
+  dynasty.generation = priorGeneration + 1;
+  const estate = Math.max(0, netWorth(old));
+  const inheritance = Math.round(Math.min(250000, estate * (candidate ? 0.6 : 0.25)));
+  dynasty.legacyPoints = Math.round((dynasty.legacyPoints || 0) + old.milestones.length * 2 + Math.min(40, estate / 25000) + (old.vip && old.vip.active ? 5 : 0));
+  dynasty.ancestors.unshift({
+    name: old.name, generation: priorGeneration, age: old.age, year: old.year,
+    netWorth: estate, career: jobLabel(old), education: educationLabel(old),
+    milestones: old.milestones.slice(), city: old.city, country: old.country,
+    motto: dynasty.motto
+  });
+  dynasty.ancestors = dynasty.ancestors.slice(0, 30);
+  const surname = dynasty.surname || old.name.split(' ').pop();
+  const rawName = candidate ? candidate.name : (pick(FIRSTS) + ' ' + surname);
+  const heirName = rawName.includes(' ') ? rawName : rawName + ' ' + surname;
+  const survivor = old.relationship && old.relationship.partner ? old.relationship.partner : null;
+  const siblings = (old.kids || []).filter((k, i) => i !== index);
+  const vip = old.vip && old.vip.active ? {active:true, tier:old.vip.tier || 'founding', since:old.vip.since || old.year, claimedYears:[], fundYears:[]} : defaultVip();
+  if (vip.active) writeVipFlag(true);
+  newLife({
+    name: heirName,
+    country: old.country,
+    gender: candidate && candidate.gender ? candidate.gender : pick(['Woman','Man','Non-binary']),
+    wealth: estate > 120000 ? 'affluent' : estate > 30000 ? 'comfortable' : estate > 5000 ? 'working' : 'modest',
+    age: 18, year: old.year, birthYear: old.year - 18,
+    dynasty, vip, inherited: {from: old.name, amount: inheritance, generation: dynasty.generation},
+    skipSnapshot: true
+  });
+  life.family = [];
+  if (survivor) {
+    life.family.push(refreshNPC(makeNPC({
+      name: survivor.name, role:'Parent', job:'Retired', rel:74, emoji:'💛',
+      personality: survivor.personality, mood: survivor.mood, compatibility: survivor.compatibility
+    })));
+  }
+  siblings.forEach(sib => {
+    life.family.push(refreshNPC(makeNPC({
+      name: sib.name + (sib.name.includes(' ') ? '' : ' ' + surname), role:'Sibling', job: sib.age >= 18 ? 'Working' : 'Student', rel: 70, emoji:'🧑',
+      personality: sib.personality, mood: sib.mood
+    })));
+  });
+  if (!life.family.length) {
+    life.family.push(refreshNPC(makeNPC({name: pick(FIRSTS) + ' ' + surname, role:'Cousin', job: pick(PARENT_JOBS), rel: 64, emoji:'🧑'})));
+  }
+  life.family.unshift(refreshNPC(makeNPC({name: old.name, role:'Ancestor', job:'Remembered', rel:100, emoji:'🌳', personality: old.personality || 'warm', mood:95})));
+  const legacyBonus = clamp(Math.floor(dynasty.legacyPoints / 8), 0, 18);
+  life.stats.intelligence = clamp(life.stats.intelligence + legacyBonus);
+  life.stats.discipline = clamp(life.stats.discipline + Math.round(legacyBonus / 2));
+  life.stats.happiness = clamp(life.stats.happiness + Math.round(legacyBonus / 2));
+  life.balance += inheritance;
+  if (vip.active) life.balance += 15000;
+  life.home = 'Renting';
+  life.familyWealth = estate > 120000 ? 'affluent' : estate > 30000 ? 'comfortable' : estate > 5000 ? 'working class' : 'modest';
+  life.finance.startingNetWorth = netWorth();
+  addMilestone('heir');
+  addMilestone('dynasty');
+  addHistory('🌳', 'A new generation begins', heirName + ' inherited ' + money(inheritance) + ' from ' + old.name);
+  addDecision('🌳', 'Continued the family line', 'Became generation ' + dynasty.generation + ' of the ' + dynasty.surname + ' family', 'legacy');
+  takeSnapshot('Generation ' + dynasty.generation + ' begins');
+  save();
+  closeModal();
+  render();
+  window.scrollTo(0, 0);
+  toast('Generation ' + dynasty.generation + ' begins. The family story continues.');
+}
+function showDynasty() {
+  if (!life) return;
+  const dyn = life.dynasty;
+  const ancestorRows = dyn.ancestors.length
+    ? '<div class="dynasty-tree">' + dyn.ancestors.map(a => '<div class="ancestor"><span class="gen">Generation ' + a.generation + ' · ' + a.year + '</span><strong>' + esc(a.name) + '</strong><small>Age ' + a.age + ' · ' + esc(a.career) + ' · net worth ' + money(a.netWorth) + '</small>' + (a.milestones && a.milestones.length ? '<small>' + a.milestones.length + ' milestones carried forward</small>' : '') + '</div>').join('') + '</div>'
+    : '<div class="quiet">You are the first generation. Future lives will be recorded here.</div>';
+  const body = '<div class="vip-banner" style="border-color:rgba(200,245,106,.28);background:linear-gradient(120deg,rgba(200,245,106,.1),rgba(101,230,196,.05))"><div class="vorb">🌳</div><div><strong>' + esc(dyn.name) + '</strong><small>Generation ' + dyn.generation + ' · ' + esc(dyn.motto) + '</small></div></div>' +
+    '<div class="modal-stats"><div class="ms"><small>Generation</small><b>' + dyn.generation + '</b></div><div class="ms"><small>Legacy points</small><b>' + dyn.legacyPoints + '</b></div><div class="ms"><small>Ancestors</small><b>' + dyn.ancestors.length + '</b></div><div class="ms"><small>Current heir</small><b>' + esc(life.name.split(' ')[0]) + '</b></div><div class="ms"><small>Family surname</small><b>' + esc(dyn.surname) + '</b></div><div class="ms"><small>Founded</small><b>' + dyn.foundedYear + '</b></div></div>' +
+    '<div class="subhead">Ancestor records</div>' + ancestorRows +
+    (life.alive ? '<div class="creator-note"><span>🌱</span><div><strong>The tree is still growing.</strong><small>When this life ends, you can continue as a child at age 18. Legacy points improve each heir\'s starting stats and inheritance.</small></div></div>' : '<div class="subhead">Choose the next chapter</div>' + heirBlockHTML());
+  modal('Family legacy', body, '<button class="ghost" type="button" onclick="closeModal()">Close</button>' + (life.alive ? '' : '<button class="primary" type="button" onclick="showLegacy()">Continue the line →</button>'), true);
 }
 
 function confirmNew() {
@@ -1073,6 +1777,524 @@ function startOver() {
   render();
   window.scrollTo(0, 0);
   showCreator();
+}
+
+function mobileJump(id) {
+  const el = document.getElementById(id);
+  if (el) el.scrollIntoView({behavior:'smooth', block:'start'});
+}
+function showGameMenu() {
+  if (!life) { showHowTo(); return; }
+  const vip = vipActive();
+  const body = '<p>Every system in one place. Your life keeps running underneath all of it.</p>' +
+    '<div class="subhead">Deep systems</div><div class="tool-grid">' +
+    '<button class="tool vip-tool" type="button" onclick="showVIP()"><span class="ti">👑</span><strong>VIP Pack</strong><small>' + (vip ? 'Active · perks available' : 'Exclusive actions and events') + '</small></button>' +
+    '<button class="tool" type="button" onclick="showGodMode()"><span class="ti">⚡</span><strong>God Mode</strong><small>Edit every part of this life</small></button>' +
+    '<button class="tool" type="button" onclick="showTimeMachine()"><span class="ti">⏳</span><strong>Time Machine</strong><small>Restore an earlier state</small></button>' +
+    '<button class="tool" type="button" onclick="showDynasty()"><span class="ti">🌳</span><strong>Family Legacy</strong><small>Generation ' + life.dynasty.generation + ' tree</small></button>' +
+    '<button class="tool" type="button" onclick="showFinanceReport()"><span class="ti">📊</span><strong>Finance Report</strong><small>Ledger, net worth, credit</small></button>' +
+    '<button class="tool" type="button" onclick="showDecisions()"><span class="ti">🧭</span><strong>Decision Log</strong><small>' + life.decisions.length + ' choices recorded</small></button>' +
+    '</div>' +
+    '<div class="subhead">Life tools</div><div class="option-list">' +
+    '<button class="option" type="button" onclick="showOverview()"><span class="oi">🧬</span><span class="option-main"><strong>Life overview</strong><small>The whole shape of this character</small></span><span class="option-side">open</span></button>' +
+    '<button class="option" type="button" onclick="showHistory()"><span class="oi">📜</span><span class="option-main"><strong>Full story</strong><small>Every moment and decision</small></span><span class="option-side">open</span></button>' +
+    '<button class="option" type="button" onclick="showHowTo()"><span class="oi">❓</span><span class="option-main"><strong>How it works</strong><small>Actions, aging, events, and consequences</small></span><span class="option-side">open</span></button>' +
+    '<button class="option" type="button" onclick="downloadStory()"><span class="oi">⬇</span><span class="option-main"><strong>Save story</strong><small>Download a text record of this life</small></span><span class="option-side">.txt</span></button>' +
+    '</div>' +
+    '<div class="subhead">System</div><div class="option-list">' +
+    '<button class="option" type="button" onclick="confirmNew()"><span class="oi">＋</span><span class="option-main"><strong>New life</strong><small>Replace this save and start a fresh family</small></span><span class="option-side">reset</span></button>' +
+    '</div>';
+  modal('Game menu', body, '<button class="primary" type="button" onclick="closeModal()">Back to my life</button>', true);
+}
+
+function npcByRef(kind, index) {
+  if (!life) return null;
+  if (kind === 'partner') return life.relationship.partner;
+  if (kind === 'family') return life.family[index] || null;
+  if (kind === 'friend') return life.friends[index] || null;
+  if (kind === 'kid') return life.kids[index] || null;
+  return null;
+}
+function npcRoleLabel(kind, npc) {
+  if (kind === 'partner') return life.relationship.status + ' · partner';
+  if (kind === 'friend') return 'Friend';
+  if (kind === 'kid') return 'Child · age ' + npc.age;
+  return (npc.role || 'Family') + ' · ' + (npc.job || '');
+}
+function showNPC(kind, index) {
+  if (!life) return;
+  const npc = npcByRef(kind, index);
+  if (!npc) return toast('That person is no longer in your circle.');
+  refreshNPC(npc);
+  const def = npcDef(npc);
+  const bond = npcBond(npc);
+  const canSpend = !life.used.includes('relationships') && life.alive && !life.pending;
+  const canGift = life.balance >= 150 && npc.lastGiftYear !== life.year && life.alive;
+  const canAdvice = npc.lastAdviceYear !== life.year && life.alive;
+  const personalityTip = {
+    comfort:'Gives reassurance and emotional steadiness.',
+    career:'Respects ambition and can sharpen your professional edge.',
+    adventure:'Brings spontaneity, new experiences, and the occasional expense.',
+    calm:'Creates calm, lowers stress, and values quiet consistency.',
+    wisdom:'Shares perspective and builds intelligence.',
+    fun:'Raises happiness and makes hard weeks lighter.',
+    care:'Needs honesty and gives deep emotional support.',
+    money:'Practical about spending, saving, and long-term plans.'
+  }[def.support] || '';
+  const body =
+    '<div class="vip-banner" style="border-color:rgba(101,230,196,.25);background:linear-gradient(120deg,rgba(101,230,196,.1),rgba(185,164,255,.05))"><div class="vorb">' + def.emoji + '</div><div><strong>' + esc(npc.name) + '</strong><small>' + esc(npcRoleLabel(kind, npc)) + ' · ' + esc(def.label) + ' personality</small></div></div>' +
+    '<div class="modal-stats"><div class="ms"><small>Mood</small><b>' + npcMoodLabel(npc.mood) + '</b></div><div class="ms"><small>Bond</small><b>' + Math.round(bond) + '%</b></div><div class="ms"><small>Compatibility</small><b>' + Math.round(npc.compatibility || 50) + '%</b></div><div class="ms"><small>Relationship</small><b>' + esc(npcBondLabel(bond)) + '</b></div></div>' +
+    '<p>' + esc(def.desc) + ' <span style="color:#7f9586">' + esc(personalityTip) + '</span></p>' +
+    '<div class="subhead">How to connect</div><div class="option-list">' +
+    '<button class="option" type="button" onclick="npcTime(\'' + kind + '\',' + index + ')" ' + (!canSpend ? 'disabled' : '') + '><span class="oi">🫶</span><span class="option-main"><strong>Spend quality time</strong><small>Uses your relationships action this year · bond and mood up</small></span><span class="option-side">' + (canSpend ? '＋ bond' : 'used') + '</span></button>' +
+    '<button class="option" type="button" onclick="npcGift(\'' + kind + '\',' + index + ')" ' + (!canGift ? 'disabled' : '') + '><span class="oi">🎁</span><span class="option-main"><strong>Send a thoughtful gift</strong><small>$150 · once per person each year</small></span><span class="option-side">' + (npc.lastGiftYear === life.year ? 'gifted' : '$150') + '</span></button>' +
+    '<button class="option" type="button" onclick="npcAdvice(\'' + kind + '\',' + index + ')" ' + (!canAdvice ? 'disabled' : '') + '><span class="oi">💬</span><span class="option-main"><strong>Ask for their perspective</strong><small>Once per person each year · a personality-based lift</small></span><span class="option-side">' + (canAdvice ? 'talk' : 'talked') + '</span></button>' +
+    (kind === 'partner' ? '<button class="option" type="button" onclick="openRelationships()"><span class="oi">💞</span><span class="option-main"><strong>Open relationship menu</strong><small>Dates, marriage, children, and separation</small></span><span class="option-side">open</span></button>' : '') +
+    '</div>';
+  modal('Your relationship with ' + esc(npc.name.split(' ')[0]), body, '<button class="ghost" type="button" onclick="closeModal()">Close</button>', true);
+}
+function npcTime(kind, index) {
+  if (!life || !life.alive) return toast('This life is complete.');
+  const npc = npcByRef(kind, index);
+  if (!npc) return;
+  if (life.pending) return toast('Resolve this year\'s moment first.');
+  if (life.used.includes('relationships')) return toast('You already focused on relationships this year.');
+  if (!useAction('relationships')) return;
+  const def = npcDef(npc);
+  const gain = 8 + (npc.compatibility >= 70 ? 3 : 0) + (def.support === 'care' ? 2 : 0);
+  setNPCBond(npc, npcBond(npc) + gain);
+  npc.mood = clamp((npc.mood || 65) + 12);
+  fx({happiness:4, stress:-2});
+  const detail = 'Spent unhurried time with ' + npc.name + ' · bond +' + gain;
+  addHistory('🫶', 'Made time for ' + npc.name, detail);
+  addDecision('🫶', 'Chose ' + npc.name, detail, 'relationship');
+  save(); render(); showNPC(kind, index);
+  toast('The time together mattered.');
+}
+function npcGift(kind, index) {
+  if (!life || !life.alive) return toast('This life is complete.');
+  const npc = npcByRef(kind, index);
+  if (!npc) return;
+  if (life.balance < 150) return toast('A thoughtful gift costs $150.');
+  if (npc.lastGiftYear === life.year) return toast('You already gave a gift this year.');
+  npc.lastGiftYear = life.year;
+  financeContext = 'Gift for ' + npc.name;
+  life.balance -= 150;
+  setNPCBond(npc, npcBond(npc) + 10);
+  npc.mood = clamp((npc.mood || 65) + 8);
+  fx({happiness:2});
+  const detail = 'Gave ' + npc.name + ' a gift they genuinely appreciated';
+  addHistory('🎁', 'A thoughtful gift', detail);
+  addDecision('🎁', 'Gave a gift to ' + npc.name, detail, 'relationship');
+  save(); render(); showNPC(kind, index);
+  toast('The gesture landed well.');
+}
+function npcAdvice(kind, index) {
+  if (!life || !life.alive) return toast('This life is complete.');
+  const npc = npcByRef(kind, index);
+  if (!npc) return;
+  if (npc.lastAdviceYear === life.year) return toast('You already had a long talk this year.');
+  npc.lastAdviceYear = life.year;
+  const def = npcDef(npc);
+  let detail = 'Talked things through with ' + npc.name;
+  if (def.support === 'comfort') { fx({stress:-7, happiness:3}); detail += ' and felt steadier'; }
+  else if (def.support === 'career') { if (hasJob()) life.career.salary = Math.round(life.career.salary * 1.01); fx({intelligence:2, stress:-2}); detail += ' about work and ambition'; }
+  else if (def.support === 'adventure') { fx({happiness:5, stress:-4}); detail += ' about taking a little more risk'; }
+  else if (def.support === 'calm') { fx({stress:-8, happiness:1}); detail += ' and found some calm'; }
+  else if (def.support === 'wisdom') { fx({intelligence:3, stress:-2}); detail += ' and learned something useful'; }
+  else if (def.support === 'fun') { fx({happiness:7, stress:-3}); detail += ' and laughed more than expected'; }
+  else if (def.support === 'care') { fx({happiness:4, stress:-5}); detail += ' and felt understood'; }
+  else { fx({discipline:3, stress:-2}); detail += ' about practical next steps'; }
+  npc.mood = clamp((npc.mood || 65) + 5);
+  addHistory('💬', 'A long conversation with ' + npc.name, detail);
+  addDecision('💬', 'Asked ' + npc.name + ' for perspective', detail, 'relationship');
+  save(); render(); showNPC(kind, index);
+  toast('Some conversations change the week.');
+}
+
+function activateVIP() {
+  if (!life) return;
+  life.vip = life.vip || defaultVip();
+  life.vip.active = true;
+  life.vip.tier = 'founding';
+  life.vip.since = life.year;
+  writeVipFlag(true);
+  addMilestone('vip');
+  addHistory('👑', 'Activated the VIP Pack', 'Two exclusive actions, private events, dividends, and a larger time machine');
+  addDecision('👑', 'Activated VIP Pack', 'Unlocked the founding member experience', 'system');
+  save(); render(); showVIP();
+  toast('VIP Pack active. Two extra actions are on your board.');
+}
+function deactivateVIP() {
+  confirmModal('Turn off VIP?', 'You will lose the two VIP actions, exclusive events, annual dividend, and the larger Time Machine. Your save and family legacy stay intact.', 'Turn off VIP', 'deactivateVIPNow()');
+}
+function deactivateVIPNow() {
+  if (!life) return;
+  life.vip.active = false;
+  life.vip.tier = 'free';
+  writeVipFlag(false);
+  addHistory('👑', 'Turned off the VIP Pack', 'Returned to the standard action board');
+  addDecision('👑', 'Turned off VIP', 'VIP perks removed from this life', 'system');
+  save(); render(); showVIP();
+  toast('VIP Pack turned off.');
+}
+function claimVipDividend() {
+  if (!life || !vipActive()) return;
+  if (life.vip.claimedYears.includes(life.year)) return toast('The VIP dividend is already claimed this year.');
+  life.vip.claimedYears.push(life.year);
+  financeContext = 'VIP annual dividend';
+  life.balance += 2500;
+  addHistory('💸', 'Claimed the VIP dividend', '$2,500 deposited for the year');
+  addDecision('💸', 'Claimed VIP dividend', '+$2,500 annual member distribution', 'vip');
+  save(); render(); showVIP();
+  toast('$2,500 VIP dividend deposited.');
+}
+function vipFoundersFund() {
+  if (!life || !vipActive()) return;
+  if (life.vip.fundYears.includes(life.year)) return toast('The Founders Fund is already used this year.');
+  if (life.balance < 5000) return toast('The Founders Fund requires $5,000.');
+  life.vip.fundYears.push(life.year);
+  financeContext = 'VIP Founders Fund';
+  life.balance -= 5000;
+  const roll = Math.random();
+  const returned = roll < 0.62 ? Math.round(5000 * rand(1.65, 2.4)) : roll < 0.88 ? Math.round(5000 * rand(1.05, 1.5)) : Math.round(5000 * rand(0.35, 0.9));
+  life.assets += returned;
+  addHistory('🏦', 'VIP Founders Fund closed', 'Turned $5,000 into ' + money(returned) + ' in private placements');
+  addDecision('🏦', 'Used the VIP Founders Fund', 'Invested $5,000 · returned ' + money(returned), 'vip');
+  save(); render(); showVIP();
+  toast(returned >= 5000 ? 'The private deal returned ' + money(returned) + '.' : 'The private deal returned ' + money(returned) + '. Risky year.');
+}
+function showVIP() {
+  if (!life) return;
+  const active = vipActive();
+  const perks = '<div class="perk-grid">' +
+    '<div class="perk"><span>🎯</span><div><b>Two extra actions</b><br>VIP Mentor and VIP Network join every yearly board.</div></div>' +
+    '<div class="perk"><span>✦</span><div><b>Exclusive events</b><br>Private galas, board invitations, and founder summits.</div></div>' +
+    '<div class="perk"><span>💸</span><div><b>Annual dividend</b><br>Claim $2,500 once per year, every year.</div></div>' +
+    '<div class="perk"><span>🏦</span><div><b>Founders Fund</b><br>A once-per-year private investment with a higher ceiling.</div></div>' +
+    '<div class="perk"><span>⏳</span><div><b>Double time machine</b><br>Keep 24 restore points instead of 12.</div></div>' +
+    '<div class="perk"><span>🌳</span><div><b>Legacy trust</b><br>Every descendant heir receives an extra $15,000.</div></div>' +
+    '</div>';
+  let body;
+  if (!active) {
+    body = '<div class="vip-banner"><div class="vorb">👑</div><div><strong>LIFEVERSE VIP PACK</strong><small>A founding-member layer that adds exclusive actions, events, money moves, and legacy protection without removing anything from the base game.</small></div></div>' + perks +
+      '<div class="creator-note"><span>🎁</span><div><strong>Free demo activation</strong><small>This browser unlock is free and persists across lives. It is a gameplay pack, not a payment screen.</small></div></div>';
+    modal('VIP Pack', body, '<button class="ghost" type="button" onclick="closeModal()">Not now</button><button class="primary" type="button" onclick="activateVIP()">👑 Activate VIP Pack</button>', true);
+    return;
+  }
+  const claimed = life.vip.claimedYears.includes(life.year);
+  const funded = life.vip.fundYears.includes(life.year);
+  body = '<div class="vip-banner"><div class="vorb">👑</div><div><strong>VIP ACTIVE · ' + esc(String(life.vip.tier || 'founding').toUpperCase()) + '</strong><small>Member since year ' + esc(life.vip.since || life.year) + '. Two exclusive actions are available on the board whenever you are 16+.</small></div></div>' +
+    '<div class="modal-stats"><div class="ms"><small>Year</small><b>' + life.year + '</b></div><div class="ms"><small>Dividend</small><b>' + (claimed ? 'Claimed' : '$2,500') + '</b></div><div class="ms"><small>Founders Fund</small><b>' + (funded ? 'Used' : 'Ready') + '</b></div><div class="ms"><small>Time slots</small><b>24</b></div><div class="ms"><small>Legacy trust</small><b>$15,000</b></div><div class="ms"><small>Exclusive events</small><b>Active</b></div></div>' +
+    '<div class="subhead">Member actions this year</div><div class="option-list">' +
+    '<button class="option" type="button" onclick="claimVipDividend()" ' + (claimed ? 'disabled' : '') + '><span class="oi">💸</span><span class="option-main"><strong>Claim annual VIP dividend</strong><small>Once per year · paid directly into cash</small></span><span class="option-side">' + (claimed ? 'claimed' : '+$2,500') + '</span></button>' +
+    '<button class="option" type="button" onclick="vipFoundersFund()" ' + (funded || life.balance < 5000 ? 'disabled' : '') + '><span class="oi">🏦</span><span class="option-main"><strong>Enter the Founders Fund</strong><small>Invest $5,000 · high ceiling, real risk, once per year</small></span><span class="option-side">' + (funded ? 'used' : life.balance < 5000 ? 'need $5k' : '$5,000') + '</span></button>' +
+    '<button class="option" type="button" onclick="showTimeMachine()"><span class="oi">⏳</span><span class="option-main"><strong>Open the VIP Time Machine</strong><small>24 restore points instead of 12</small></span><span class="option-side">open</span></button>' +
+    '<button class="option" type="button" onclick="showDynasty()"><span class="oi">🌳</span><span class="option-main"><strong>Review legacy trust</strong><small>Heirs receive $15,000 plus their inheritance share</small></span><span class="option-side">legacy</span></button>' +
+    '<button class="option" type="button" onclick="deactivateVIP()"><span class="oi">⏻</span><span class="option-main"><strong>Turn off VIP Pack</strong><small>Your save, family, and history remain untouched</small></span><span class="option-side">off</span></button>' +
+    '</div>' + perks;
+  modal('VIP Pack · Active', body, '<button class="primary" type="button" onclick="closeModal()">Close</button>', true);
+}
+
+function godRange(id, label, value) {
+  const v = clamp(value);
+  return '<div class="field"><label>' + label + '</label><div class="god-range"><input id="g_' + id + '" type="range" min="0" max="100" value="' + v + '" oninput="document.getElementById(\'g_' + id + '_v\').textContent=this.value"><b id="g_' + id + '_v">' + v + '</b></div></div>';
+}
+function godTab(name) {
+  godTabState = name;
+  document.querySelectorAll('#modalRoot .god-tab').forEach(el => el.classList.toggle('active', el.dataset.godTab === name));
+  document.querySelectorAll('#modalRoot .god-section').forEach(el => el.classList.toggle('active', el.dataset.godSection === name));
+}
+function showGodMode(tab) {
+  if (!life) return;
+  if (tab) godTabState = tab;
+  const l = life;
+  const tabs = [['identity','Identity'],['stats','Stats'],['money','Money'],['life','Life'],['world','World']];
+  const currentCareer = l.career.title || 'Unemployed';
+  const careerOptions = ['Unemployed','Retired'].concat(CAREERS.map(c => c.title));
+  if (!careerOptions.includes(currentCareer)) careerOptions.push(currentCareer);
+  const body =
+    '<div class="vip-banner" style="border-color:rgba(185,164,255,.28);background:linear-gradient(120deg,rgba(185,164,255,.12),rgba(101,230,196,.04))"><div class="vorb">⚡</div><div><strong>GOD MODE</strong><small>Edit the life directly. Changes are permanent, logged in the decision history, and included in finances. Existing progress is preserved unless you change it.</small></div></div>' +
+    '<div class="god-tabs">' + tabs.map(t => '<button class="god-tab ' + (godTabState === t[0] ? 'active' : '') + '" type="button" data-god-tab="' + t[0] + '" onclick="godTab(\'' + t[0] + '\')">' + t[1] + '</button>').join('') + '</div>' +
+    '<div class="god-section ' + (godTabState === 'identity' ? 'active' : '') + '" data-god-section="identity">' +
+      '<div class="subhead">Identity & world</div><div class="god-grid">' +
+      '<div class="field"><label>NAME</label><input id="g_name" maxlength="40" value="' + esc(l.name) + '"></div>' +
+      '<div class="field"><label>GENDER</label><select id="g_gender">' + ['Woman','Man','Non-binary'].map(v => '<option' + (l.gender === v ? ' selected' : '') + '>' + v + '</option>').join('') + '</select></div>' +
+      '<div class="field"><label>AGE</label><input id="g_age" type="number" min="0" max="110" value="' + l.age + '"></div>' +
+      '<div class="field"><label>YEAR</label><input id="g_year" type="number" min="1900" max="2200" value="' + l.year + '"></div>' +
+      '<div class="field"><label>COUNTRY</label><select id="g_country">' + COUNTRIES.map(c => '<option' + (l.country === c.name ? ' selected' : '') + '>' + c.name + '</option>').join('') + '</select></div>' +
+      '<div class="field"><label>CITY</label><input id="g_city" maxlength="30" value="' + esc(l.city) + '"></div>' +
+      '<div class="field"><label>TRAITS (COMMA SEPARATED)</label><input id="g_traits" value="' + esc(l.traits.join(', ')) + '"></div>' +
+      '<div class="field"><label>TALENT</label><select id="g_talent">' + TALENTS.map(v => '<option' + (l.talent === v ? ' selected' : '') + '>' + v + '</option>').join('') + '</select></div>' +
+      '<div class="field"><label>WEAKNESS</label><select id="g_weakness">' + WEAKNESSES.map(v => '<option' + (l.weakness === v ? ' selected' : '') + '>' + v + '</option>').join('') + '</select></div>' +
+      '<div class="field"><label>FAMILY BACKGROUND</label><select id="g_familyWealth">' + ['modest','working class','comfortable','affluent'].map(v => '<option' + (l.familyWealth === v ? ' selected' : '') + '>' + v + '</option>').join('') + '</select></div>' +
+      '<div class="field"><label>FAMILY SURNAME</label><input id="g_surname" maxlength="30" value="' + esc(l.dynasty.surname) + '"></div>' +
+      '<div class="field"><label>GENERATION</label><input id="g_generation" type="number" min="1" max="99" value="' + l.dynasty.generation + '"></div>' +
+      '</div><div class="god-note">Changing year and age keeps the story coherent: birth year is recalculated from both values.</div></div>' +
+    '<div class="god-section ' + (godTabState === 'stats' ? 'active' : '') + '" data-god-section="stats">' +
+      '<div class="subhead">Core statistics</div><div class="god-grid">' +
+      godRange('happiness','HAPPINESS',l.stats.happiness) + godRange('health','HEALTH',l.stats.health) +
+      godRange('intelligence','INTELLIGENCE',l.stats.intelligence) + godRange('appearance','APPEARANCE',l.stats.appearance) +
+      godRange('discipline','DISCIPLINE',l.stats.discipline) + godRange('stress','STRESS',l.stats.stress) +
+      godRange('grade','SCHOOL GRADES',l.grade) +
+      '</div><div class="subhead">Quick fills</div><div class="option-list"><button class="option" type="button" onclick="godFill(\'max\')"><span class="oi">🌟</span><span class="option-main"><strong>Max every positive stat</strong><small>Sets happiness, health, intelligence, appearance, and discipline to 100; stress to 0</small></span><span class="option-side">fill</span></button><button class="option" type="button" onclick="godFill(\'heal\')"><span class="oi">🩺</span><span class="option-main"><strong>Heal and de-stress</strong><small>Health and happiness to 100, stress to 0</small></span><span class="option-side">fill</span></button></div></div>' +
+    '<div class="god-section ' + (godTabState === 'money' ? 'active' : '') + '" data-god-section="money">' +
+      '<div class="subhead">Balance sheet</div><div class="god-grid">' +
+      '<div class="field"><label>CASH</label><input id="g_balance" type="number" step="100" value="' + Math.round(l.balance) + '"></div>' +
+      '<div class="field"><label>INVESTMENTS</label><input id="g_assets" type="number" step="100" value="' + Math.round(l.assets) + '"></div>' +
+      '<div class="field"><label>HOME VALUE</label><input id="g_house" type="number" step="1000" value="' + Math.round(l.houseValue) + '"></div>' +
+      '<div class="field"><label>BUSINESS EQUITY</label><input id="g_business" type="number" step="1000" value="' + Math.round(l.businessValue || 0) + '"></div>' +
+      '<div class="field"><label>DEBT</label><input id="g_debt" type="number" step="100" value="' + Math.round(l.debt) + '"></div>' +
+      '<div class="field"><label>CREDIT SCORE</label><input id="g_credit" type="number" min="300" max="850" value="' + l.finance.creditScore + '"></div>' +
+      '</div><div class="god-note">Net worth is calculated live as cash + investments + home + business equity − debt.</div><div class="option-list"><button class="option" type="button" onclick="godFill(\'money\')"><span class="oi">💵</span><span class="option-main"><strong>Add $10,000 to the form</strong><small>Then apply changes to commit it</small></span><span class="option-side">+$10k</span></button><button class="option" type="button" onclick="godFill(\'debt\')"><span class="oi">🧾</span><span class="option-main"><strong>Clear debt in the form</strong><small>Set debt to zero before applying</small></span><span class="option-side">$0</span></button></div></div>' +
+    '<div class="god-section ' + (godTabState === 'life' ? 'active' : '') + '" data-god-section="life">' +
+      '<div class="subhead">Career & education</div><div class="god-grid">' +
+      '<div class="field"><label>CAREER</label><select id="g_career">' + careerOptions.map(v => '<option' + (currentCareer === v ? ' selected' : '') + '>' + v + '</option>').join('') + '</select></div>' +
+      '<div class="field"><label>SALARY</label><input id="g_salary" type="number" step="1000" value="' + Math.round(l.career.salary || 0) + '"></div>' +
+      '<div class="field"><label>CAREER LEVEL</label><input id="g_level" type="number" min="0" max="8" value="' + (l.career.level || 0) + '"></div>' +
+      '<div class="field"><label>EDUCATION STATUS</label><select id="g_eduStatus">' + ['none','studying','graduated'].map(v => '<option' + (l.education.status === v ? ' selected' : '') + '>' + v + '</option>').join('') + '</select></div>' +
+      '<div class="field"><label>MAJOR</label><input id="g_major" value="' + esc(l.education.major || 'Undecided') + '"></div>' +
+      '<div class="field"><label>COMPLETED YEARS</label><input id="g_completed" type="number" min="0" max="8" value="' + (l.education.completedYears || 0) + '"></div>' +
+      '</div><div class="subhead">Relationships</div><div class="god-grid">' +
+      '<div class="field"><label>RELATIONSHIP STATUS</label><select id="g_relStatus">' + ['Single','Dating','Engaged','Married'].map(v => '<option' + (l.relationship.status === v ? ' selected' : '') + '>' + v + '</option>').join('') + '</select></div>' +
+      '<div class="field"><label>PARTNER NAME</label><input id="g_partner" value="' + esc(l.relationship.partner ? l.relationship.partner.name : '') + '"></div>' +
+      '<div class="field"><label>PARTNER PERSONALITY</label><select id="g_partnerPersonality">' + PERSONALITY_KEYS.map(k => '<option value="' + k + '"' + (l.relationship.partner && l.relationship.partner.personality === k ? ' selected' : '') + '>' + PERSONALITIES[k].label + '</option>').join('') + '</select></div>' +
+      '<div class="field"><label>BOND</label><input id="g_bond" type="number" min="0" max="100" value="' + Math.round(l.relationship.bond || 0) + '"></div>' +
+      '<div class="field"><label>NUMBER OF CHILDREN</label><input id="g_kids" type="number" min="0" max="4" value="' + l.kids.length + '"></div>' +
+      '<div class="field"><label>HOME LABEL</label><input id="g_home" value="' + esc(l.home || 'Renting') + '"></div>' +
+      '</div><div class="god-grid"><label class="god-check"><input id="g_alive" type="checkbox" ' + (l.alive ? 'checked' : '') + '> Alive</label><label class="god-check"><input id="g_retired" type="checkbox" ' + (l.retired ? 'checked' : '') + '> Retired</label><label class="god-check"><input id="g_vip" type="checkbox" ' + (vipActive() ? 'checked' : '') + '> VIP active</label></div></div>' +
+    '<div class="god-section ' + (godTabState === 'world' ? 'active' : '') + '" data-god-section="world">' +
+      '<div class="subhead">Direct reality edits</div><div class="option-list">' +
+      '<button class="option" type="button" onclick="godWorld(\'child\')"><span class="oi">👶</span><span class="option-main"><strong>Add a child</strong><small>Create a new child with a generated personality</small></span><span class="option-side">＋ child</span></button>' +
+      '<button class="option" type="button" onclick="godWorld(\'friend\')"><span class="oi">🤝</span><span class="option-main"><strong>Add a friend</strong><small>Add a generated NPC to your circle</small></span><span class="option-side">＋ friend</span></button>' +
+      '<button class="option" type="button" onclick="godWorld(\'event\')"><span class="oi">✦</span><span class="option-main"><strong>Trigger a life event</strong><small>Force an age-appropriate moment right now</small></span><span class="option-side">event</span></button>' +
+      '<button class="option" type="button" onclick="godWorld(\'milestones\')"><span class="oi">🏆</span><span class="option-main"><strong>Unlock every milestone</strong><small>Mark all current milestone types as earned</small></span><span class="option-side">unlock</span></button>' +
+      '<button class="option" type="button" onclick="godWorld(\'resurrect\')"><span class="oi">🕊️</span><span class="option-main"><strong>Resurrect this life</strong><small>Return to living with at least 60 health</small></span><span class="option-side">revive</span></button>' +
+      '<button class="option" type="button" onclick="godWorld(\'snapshot\')"><span class="oi">⏳</span><span class="option-main"><strong>Create a restore point</strong><small>Save the current state before more edits</small></span><span class="option-side">snapshot</span></button>' +
+      '</div><div class="god-note">These direct edits are permanent and recorded. Use the Time Machine if you want an undo point.</div></div>';
+  modal('God Mode', body, '<button class="ghost" type="button" onclick="closeModal()">Close without applying</button><button class="primary" type="button" onclick="applyGodMode()">⚡ Apply changes</button>', true);
+}
+function godFill(kind) {
+  const setRange = (id, value) => {
+    const el = document.getElementById('g_' + id);
+    const out = document.getElementById('g_' + id + '_v');
+    if (el) el.value = value;
+    if (out) out.textContent = value;
+  };
+  if (kind === 'max') { ['happiness','health','intelligence','appearance','discipline','grade'].forEach(id => setRange(id, 100)); setRange('stress', 0); }
+  if (kind === 'heal') { setRange('health', 100); setRange('happiness', 100); setRange('stress', 0); }
+  if (kind === 'money') { const el = document.getElementById('g_balance'); if (el) el.value = Math.round(Number(el.value) || 0) + 10000; }
+  if (kind === 'debt') { const el = document.getElementById('g_debt'); if (el) el.value = 0; }
+  toast('Form values updated. Apply changes to commit.');
+}
+function gv(id, fallback = '') {
+  const el = document.getElementById(id);
+  return el ? el.value : fallback;
+}
+function gn(id, fallback = 0) {
+  const n = Number(gv(id, fallback));
+  return Number.isFinite(n) ? n : fallback;
+}
+function gc(id) { const el = document.getElementById(id); return !!(el && el.checked); }
+function applyGodMode() {
+  if (!life) return;
+  const l = life;
+  const oldNet = netWorth();
+  l.name = (gv('g_name', l.name) || l.name).trim().slice(0, 40);
+  l.gender = gv('g_gender', l.gender);
+  l.age = clamp(gn('g_age', l.age), 0, 110);
+  l.year = clamp(gn('g_year', l.year), 1900, 2200);
+  l.birthYear = l.year - l.age;
+  l.country = gv('g_country', l.country);
+  const country = COUNTRIES.find(c => c.name === l.country);
+  l.city = (gv('g_city', l.city) || (country ? country.city : l.city)).trim().slice(0, 30);
+  const traits = String(gv('g_traits', l.traits.join(', '))).split(',').map(s => s.trim()).filter(Boolean).slice(0, 4);
+  if (traits.length) l.traits = traits;
+  l.talent = gv('g_talent', l.talent);
+  l.weakness = gv('g_weakness', l.weakness);
+  l.familyWealth = gv('g_familyWealth', l.familyWealth);
+  l.dynasty.surname = (gv('g_surname', l.dynasty.surname) || l.dynasty.surname).trim().slice(0, 30);
+  l.dynasty.name = l.dynasty.surname + ' family';
+  l.dynasty.generation = clamp(gn('g_generation', l.dynasty.generation), 1, 99);
+  l.stats.happiness = clamp(gn('g_happiness', l.stats.happiness));
+  l.stats.health = clamp(gn('g_health', l.stats.health));
+  l.stats.intelligence = clamp(gn('g_intelligence', l.stats.intelligence));
+  l.stats.appearance = clamp(gn('g_appearance', l.stats.appearance));
+  l.stats.discipline = clamp(gn('g_discipline', l.stats.discipline));
+  l.stats.stress = clamp(gn('g_stress', l.stats.stress));
+  l.grade = clamp(gn('g_grade', l.grade));
+  l.balance = Math.max(0, gn('g_balance', l.balance));
+  l.assets = Math.max(0, gn('g_assets', l.assets));
+  l.houseValue = Math.max(0, gn('g_house', l.houseValue));
+  l.businessValue = Math.max(0, gn('g_business', l.businessValue));
+  l.debt = Math.max(0, gn('g_debt', l.debt));
+  l.finance.creditScore = clamp(gn('g_credit', l.finance.creditScore), 300, 850);
+  const careerTitle = gv('g_career', l.career.title);
+  l.retired = gc('g_retired');
+  if (l.retired) {
+    l.career = {title:'Retired', salary:0, level:clamp(gn('g_level', l.career.level), 0, 8), years:l.career.years || 0};
+  } else if (careerTitle === 'Unemployed' || careerTitle === 'Retired') {
+    l.career = {title:'Unemployed', salary:0, level:0, years:0};
+  } else {
+    const job = CAREERS.find(c => c.title === careerTitle);
+    l.career = {title: careerTitle, salary: Math.max(0, gn('g_salary', job ? job.start : l.career.salary)), level: clamp(gn('g_level', l.career.level), 0, 8), years: l.career.title === careerTitle ? (l.career.years || 0) : 0};
+  }
+  l.education.status = gv('g_eduStatus', l.education.status);
+  l.education.major = (gv('g_major', l.education.major) || 'Undecided').trim().slice(0, 40);
+  l.education.completedYears = clamp(gn('g_completed', l.education.completedYears), 0, 8);
+  l.education.level = l.education.completedYears >= 4 ? 'bachelor' : l.education.level;
+  const relStatus = gv('g_relStatus', l.relationship.status);
+  if (relStatus === 'Single') {
+    l.relationship = {status:'Single', partner:null, bond:0};
+  } else {
+    if (!l.relationship.partner) l.relationship.partner = createPartner();
+    l.relationship.status = relStatus;
+    l.relationship.partner.name = (gv('g_partner', l.relationship.partner.name) || l.relationship.partner.name).trim().slice(0, 40);
+    l.relationship.partner.personality = gv('g_partnerPersonality', l.relationship.partner.personality);
+    l.relationship.bond = clamp(gn('g_bond', l.relationship.bond));
+    refreshNPC(l.relationship.partner);
+  }
+  const wantedKids = clamp(gn('g_kids', l.kids.length), 0, 4);
+  while (l.kids.length < wantedKids) addChild();
+  if (l.kids.length > wantedKids) l.kids.length = wantedKids;
+  l.children = l.kids.length;
+  l.home = (gv('g_home', l.home) || 'Renting').trim().slice(0, 30);
+  if (l.houseValue > 0 && l.home === 'Renting') l.home = 'Own home';
+  const wantAlive = gc('g_alive');
+  if (wantAlive && !l.alive) { l.alive = true; l.pending = null; l.stats.health = Math.max(l.stats.health, 60); }
+  if (!wantAlive && l.alive) { l.alive = false; l.pending = null; }
+  const wantVip = gc('g_vip');
+  if (wantVip && !vipActive()) { l.vip.active = true; l.vip.tier = 'founding'; l.vip.since = l.year; writeVipFlag(true); }
+  if (!wantVip && vipActive()) { l.vip.active = false; l.vip.tier = 'free'; writeVipFlag(false); }
+  l.godMode.edits = (l.godMode.edits || 0) + 1;
+  l.godMode.used = true;
+  addMilestone('godmode');
+  refreshAllNPCs();
+  const delta = netWorth() - oldNet;
+  addHistory('⚡', 'God Mode changed reality', 'Edited identity, stats, money, career, or relationships');
+  addDecision('⚡', 'Used God Mode', 'Applied a direct reality edit' + (Math.abs(delta) > 0 ? ' · net worth ' + (delta >= 0 ? '+' : '') + money(delta) : ''), 'god');
+  financeContext = 'God Mode reality edit';
+  closeModal();
+  save();
+  render();
+  toast('God Mode applied. The life is now what you made it.');
+}
+function godWorld(kind) {
+  if (!life) return;
+  if (kind === 'child') { if (!addChild()) return toast('The house is already full.'); addHistory('👶', 'God Mode added a child', 'A new child joined the family'); addDecision('⚡', 'God Mode: added a child', 'Family size changed', 'god'); }
+  if (kind === 'friend') { const f = addFriend(); addHistory('🤝', 'God Mode added a friend', (f ? f.name : 'A new person') + ' joined your circle'); addDecision('⚡', 'God Mode: added a friend', 'Your circle widened', 'god'); }
+  if (kind === 'event') { closeModal(); const e = pickEvent(); if (!e) return toast('No event fits this age right now.'); life.pending = e.key; life.eventHistory.push(e.key); life.eventHistory = life.eventHistory.slice(-8); addDecision('⚡', 'God Mode: forced an event', e.title, 'god'); financeContext = 'Forced event'; save(); render(); toast('A moment has been forced into the year.'); return; }
+  if (kind === 'milestones') { Object.keys(MILESTONES).forEach(addMilestone); addHistory('🏆', 'All milestones unlocked', 'God Mode marked every milestone as earned'); addDecision('⚡', 'God Mode: unlocked milestones', Object.keys(MILESTONES).length + ' milestone types', 'god'); }
+  if (kind === 'resurrect') { life.alive = true; life.pending = null; life.stats.health = Math.max(life.stats.health, 60); addHistory('🕊️', 'Returned to life', 'God Mode reopened this story'); addDecision('⚡', 'God Mode: resurrected', 'Returned to living at age ' + life.age, 'god'); }
+  if (kind === 'snapshot') { takeSnapshot('God Mode checkpoint · age ' + life.age); addHistory('⏳', 'Created a restore point', 'God Mode saved the current life state'); addDecision('⏳', 'Created a Time Machine checkpoint', 'Saved age ' + life.age + ' before further edits', 'system'); }
+  financeContext = 'God Mode edit';
+  save(); render(); showGodMode('world'); toast('God Mode action applied.');
+}
+
+function renderSnapshotList() {
+  const snaps = readSnapshots();
+  if (!snaps.length) return '<div class="quiet">No restore points yet. One is created automatically before every birthday.</div>';
+  return snaps.map(s => '<div class="snapshot"><div><strong>' + esc(s.label || 'Restore point') + '</strong><small>' + esc(s.lifeName || 'Unknown life') + ' · age ' + s.age + ' · ' + s.year + ' · net worth ' + money(s.netWorth) + '</small></div><div class="snapshot-actions"><button class="mini-btn" type="button" onclick="restoreSnapshot(\'' + s.id + '\')">Restore</button><button class="mini-btn danger" type="button" onclick="deleteSnapshot(\'' + s.id + '\')">✕</button></div></div>').join('');
+}
+function showTimeMachine() {
+  if (!life) return;
+  const snaps = readSnapshots();
+  const body = '<div class="vip-banner" style="border-color:rgba(101,230,196,.26);background:linear-gradient(120deg,rgba(101,230,196,.12),rgba(185,164,255,.05))"><div class="vorb">⏳</div><div><strong>TIME MACHINE</strong><small>Automatic restore points are captured before each birthday. You can also save a manual checkpoint. Restoring replaces the current life with that earlier state — a safety snapshot of the present is created first.</small></div></div>' +
+    '<div class="modal-stats"><div class="ms"><small>Restore points</small><b>' + snaps.length + '</b></div><div class="ms"><small>Slot limit</small><b>' + snapshotLimit() + '</b></div><div class="ms"><small>VIP slots</small><b>' + (vipActive() ? '24 active' : '24 available') + '</b></div><div class="ms"><small>Times restored</small><b>' + (life.timeTravel.restores || 0) + '</b></div></div>' +
+    '<div class="option-list"><button class="option" type="button" onclick="takeManualSnapshot()"><span class="oi">💾</span><span class="option-main"><strong>Save a manual checkpoint</strong><small>Capture this exact state for later</small></span><span class="option-side">now</span></button><button class="option" type="button" onclick="clearSnapshots()"><span class="oi">🗑️</span><span class="option-main"><strong>Clear all restore points</strong><small>This cannot be undone</small></span><span class="option-side">clear</span></button></div>' +
+    '<div class="subhead">Available states</div>' + renderSnapshotList();
+  modal('Time Machine', body, '<button class="ghost" type="button" onclick="closeModal()">Close</button>', true);
+}
+function takeManualSnapshot() {
+  if (!life) return;
+  takeSnapshot('Manual checkpoint · age ' + life.age + ' · ' + life.year);
+  addHistory('💾', 'Saved a Time Machine checkpoint', 'Captured age ' + life.age + ' for later');
+  addDecision('⏳', 'Saved a Time Machine checkpoint', 'Manual restore point at age ' + life.age, 'system');
+  save(); render(); showTimeMachine(); toast('Restore point saved.');
+}
+function restoreSnapshot(id) {
+  const snap = readSnapshots().find(s => s.id === id);
+  if (!snap) return toast('That restore point no longer exists.');
+  confirmModal('Restore this state?', 'The current life will be saved as a safety restore point, then replaced with <b>' + esc(snap.lifeName) + '</b> at age ' + snap.age + ' (' + snap.year + ').', 'Restore now', 'restoreSnapshotNow(\'' + id + '\')');
+}
+function restoreSnapshotNow(id) {
+  const snaps = readSnapshots();
+  const snap = snaps.find(s => s.id === id);
+  if (!snap || !snap.life) return toast('That restore point is unavailable.');
+  takeSnapshot('Before time travel · age ' + (life ? life.age : '?'));
+  const restored = normalizeLife(deepClone(snap.life));
+  restored.timeTravel = restored.timeTravel || {restores:0, snapshots:0};
+  restored.timeTravel.restores = (restored.timeTravel.restores || 0) + 1;
+  life = restored;
+  refreshAllNPCs();
+  life.finance.startingNetWorth = life.finance.startingNetWorth || netWorth();
+  addHistory('⏳', 'Time Machine restored a life', 'Returned to age ' + snap.age + ' · ' + snap.year);
+  addDecision('⏳', 'Restored ' + snap.lifeName, 'Traveled back to age ' + snap.age, 'system');
+  syncFinanceBaseline();
+  save(); closeModal(); render(); window.scrollTo(0, 0);
+  toast('Time Machine restored the state at age ' + snap.age + '.');
+}
+function deleteSnapshot(id) {
+  const snaps = readSnapshots().filter(s => s.id !== id);
+  writeSnapshots(snaps);
+  showTimeMachine();
+  toast('Restore point deleted.');
+}
+function clearSnapshots() {
+  confirmModal('Clear every restore point?', 'All automatic and manual Time Machine states will be deleted. This cannot be undone.', 'Clear all', 'clearSnapshotsNow()');
+}
+function clearSnapshotsNow() {
+  writeSnapshots([]);
+  if (life) { addHistory('🗑️', 'Cleared the Time Machine', 'All restore points were deleted'); addDecision('⏳', 'Cleared restore points', 'All Time Machine states removed', 'system'); save(); }
+  closeModal(); showTimeMachine(); toast('All restore points cleared.');
+}
+
+function ledgerRowsHTML(limit = 80) {
+  const tx = (life && life.finance && life.finance.transactions) || [];
+  if (!tx.length) return '<div class="quiet">Your ledger is empty. Every cash, investment, property, business, and debt change will appear here.</div>';
+  return tx.slice(0, limit).map(t => '<div class="ledger-row"><span class="ly">' + t.year + '</span><div><strong>' + esc(t.label) + '</strong><small>' + esc(t.category) + ' · age ' + t.age + '</small></div><span class="amount ' + (t.amount >= 0 ? 'pos' : 'neg') + '">' + (t.amount >= 0 ? '+' : '') + money(t.amount) + '</span></div>').join('');
+}
+function sparklineHTML() {
+  const rows = ((life && life.finance && life.finance.yearly) || []).slice(-14);
+  if (rows.length < 2) return '<div class="quiet">Net worth history will build as the years pass.</div>';
+  const values = rows.map(r => r.netWorth);
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const span = Math.max(1, max - min);
+  return '<div class="spark">' + rows.map(r => '<i title="Age ' + r.age + ': ' + money(r.netWorth) + '" style="height:' + Math.max(5, Math.round((r.netWorth - min) / span * 34) + 6) + 'px"></i>').join('') + '</div><div style="display:flex;justify-content:space-between;font-size:8px;color:#748a7d;margin-top:3px"><span>Age ' + rows[0].age + '</span><span>Age ' + rows[rows.length - 1].age + '</span></div>';
+}
+function showFinanceReport() {
+  if (!life) return;
+  const l = life;
+  const net = netWorth();
+  const totals = financeTotals();
+  const body = '<div class="vip-banner" style="border-color:rgba(200,245,106,.24);background:linear-gradient(120deg,rgba(200,245,106,.1),rgba(101,230,196,.05))"><div class="vorb">📊</div><div><strong>' + money(net) + ' net worth</strong><small>Cash + investments + home + business equity − debt. Every change is recorded in the persistent ledger.</small></div></div>' +
+    '<div class="breakdown"><div><small>Cash</small><b>' + money(l.balance) + '</b></div><div><small>Investments</small><b>' + money(l.assets) + '</b></div><div><small>Home value</small><b>' + money(l.houseValue) + '</b></div><div><small>Business equity</small><b>' + money(l.businessValue) + '</b></div><div><small>Debt</small><b>' + (l.debt ? '−' + money(l.debt) : '$0') + '</b></div><div><small>Credit score</small><b>' + l.finance.creditScore + ' · ' + creditLabel(l.finance.creditScore) + '</b></div></div>' +
+    '<div class="modal-stats"><div class="ms"><small>This year income</small><b>' + money(totals.income) + '</b></div><div class="ms"><small>This year spending</small><b>' + money(totals.spending) + '</b></div><div class="ms"><small>This year net</small><b>' + money(totals.net) + '</b></div><div class="ms"><small>Transactions</small><b>' + l.finance.transactions.length + '</b></div><div class="ms"><small>Annual salary</small><b>' + (hasJob() ? money(l.career.salary) : l.retired ? money(16000) : '$0') + '</b></div><div class="ms"><small>Starting net worth</small><b>' + money(l.finance.startingNetWorth) + '</b></div></div>' +
+    '<div class="subhead">Net worth over time</div>' + sparklineHTML() +
+    '<div class="subhead">Persistent ledger</div><div class="ledger">' + ledgerRowsHTML(120) + '</div>';
+  modal('Finance report', body, '<button class="ghost" type="button" onclick="downloadLedger()">⬇ Download ledger</button><button class="ghost" type="button" onclick="openFinance()">Money actions</button><button class="primary" type="button" onclick="closeModal()">Close</button>', true);
+}
+function downloadLedger() {
+  if (!life) return;
+  try {
+    const rows = [['Year','Age','Label','Category','Amount']].concat((life.finance.transactions || []).map(t => [t.year,t.age,t.label,t.category,t.amount]));
+    const csv = rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n');
+    const blob = new Blob([csv], {type:'text/csv'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = life.name.replace(/[^a-z0-9]+/gi, '-').toLowerCase() + '-ledger.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast('Ledger downloaded');
+  } catch (e) { toast('Your browser blocked the download'); }
+}
+function showDecisions() {
+  if (!life) return;
+  const k = life.decisions.length;
+  const body = '<p>' + k + ' major decision' + (k === 1 ? '' : 's') + ' recorded. Every event choice, action focus, career move, financial move, relationship step, system edit, and time jump is kept here.</p><div class="decision-row" style="border-bottom:1px solid rgba(255,255,255,.08)"><span class="decision-icon">🧭</span><div><strong>Decision log</strong><small>Newest first · this is the permanent record of agency in this life</small></div></div><div style="max-height:56vh;overflow:auto;scrollbar-width:thin">' + decisionHTML(300) + '</div>';
+  modal('Decision log', body, '<button class="ghost" type="button" onclick="showHistory()">Full story</button><button class="primary" type="button" onclick="closeModal()">Close</button>', true);
 }
 
 function jobRequirement(job) {
@@ -1113,18 +2335,19 @@ function applyJob(title) {
   if (life.age < job.minAge) return toast('This role starts at age ' + job.minAge + '.');
   if (life.education.completedYears < job.req) return toast('This role needs ' + job.req + ' years of education.');
   if (life.career.title === title) return toast('You already have this role.');
-  useAction('career');
+  if (!useAction('career')) return;
   life.career = {title: job.title, salary: job.start, level: 1, years: 0};
   life.retired = false;
   fx({happiness:5, stress:3});
   addHistory('💼', 'Started a new job', 'Became a ' + job.title + ' at ' + money(job.start) + '/year');
+  addDecision('💼', 'Accepted a job as ' + job.title, money(job.start) + ' per year · career level 1', 'career');
   addMilestone('firstJob');
   closeModal(); save(); render(); toast('You are hired as a ' + job.title + '.');
 }
 function promote() {
   if (!hasJob()) return toast('You need a job first.');
   if (life.career.level >= 8) return toast('You have reached the top of this ladder.');
-  useAction('career');
+  if (!useAction('career')) return;
   const chance = Math.min(0.95, 0.45 + life.stats.discipline / 350 + life.stats.intelligence / 500 + Math.min(life.career.years, 10) / 45);
   if (Math.random() < chance) {
     life.career.level++;
@@ -1134,51 +2357,59 @@ function promote() {
     fx({happiness:6, stress:4, discipline:1});
     addMilestone('promotion');
     addHistory('📈', 'Promoted', 'Rose to level ' + life.career.level + ' as a ' + life.career.title);
+    addDecision('📈', 'Accepted a promotion', 'Level ' + life.career.level + ' as a ' + life.career.title + ' · ' + money(life.career.salary) + '/yr', 'career');
     closeModal(); save(); render(); toast('Promoted. Your new salary is ' + money(life.career.salary) + '.');
   } else {
     fx({stress:4});
     addHistory('📈', 'Asked for a promotion', 'The answer was not yet — but you made your case');
+    addDecision('📈', 'Asked for a promotion', 'The request was deferred', 'career');
     closeModal(); save(); render(); toast('Not this time. Keep building your case.');
   }
 }
 function askRaise() {
   if (!hasJob()) return toast('You need a job first.');
-  useAction('career');
+  if (!useAction('career')) return;
   const chance = Math.min(0.92, 0.35 + life.stats.discipline / 300 + life.stats.intelligence / 600);
   if (Math.random() < chance) {
     life.career.salary = Math.round(life.career.salary * 1.09);
     fx({happiness:4});
     addHistory('💵', 'Negotiated a raise', 'Salary rose to ' + money(life.career.salary));
+    addDecision('💵', 'Negotiated a raise', 'Salary rose to ' + money(life.career.salary), 'career');
     closeModal(); save(); render(); toast('A raise. Your salary is now ' + money(life.career.salary) + '.');
   } else {
     fx({stress:2});
     addHistory('💵', 'Asked for a raise', 'Your manager asked for more time');
+    addDecision('💵', 'Asked for a raise', 'The request was declined for now', 'career');
     closeModal(); save(); render(); toast('No raise this year.');
   }
 }
 function sideHustle() {
-  useAction('career');
+  if (!useAction('career')) return;
   const earned = Math.round(rand(180, 760));
+  financeContext = 'Side hustle income';
   life.balance += earned;
   fx({stress:4, discipline:1});
   addHistory('🌙', 'Worked a side hustle', 'Earned ' + money(earned) + ' on the side');
+  addDecision('🌙', 'Took on a side hustle', 'Earned ' + money(earned) + ' outside your main role', 'career');
   closeModal(); save(); render(); toast('You earned ' + money(earned) + ' on the side.');
 }
 function quitJob() {
   confirmModal('Leave this role?', 'You will become unemployed, but you keep your savings. You can apply for a new role whenever you are ready.', 'Leave role', 'quitJobNow()');
 }
 function quitJobNow() {
-  useAction('career');
+  if (!useAction('career')) return;
   const old = life.career.title;
   life.career = {title:'Unemployed', salary:0, level:0, years:0};
   fx({stress:-3, happiness:2});
   addHistory('🚪', 'Left a job', 'Moved on from ' + old);
+  addDecision('🚪', 'Left a role', 'Walked away from ' + old + ' to start again', 'career');
   closeModal(); save(); render(); toast('You left your role.');
 }
 function startBusiness() {
   if (life.age < 22) return toast('You can start a business from age 22.');
   if (life.balance < 5000) return toast('You need $5,000 to invest.');
-  useAction('career');
+  if (!useAction('career')) return;
+  financeContext = 'Founded a business';
   life.balance -= 5000;
   life.career = {title:'Entrepreneur', salary:32000, level:1, years:0};
   life.retired = false;
@@ -1186,6 +2417,7 @@ function startBusiness() {
   life.assets += 1000;
   addMilestone('business');
   addHistory('🚀', 'Founded a business', 'Invested $5,000 in your own idea');
+  addDecision('🚀', 'Founded a business', 'Invested $5,000 · became an entrepreneur', 'career');
   closeModal(); save(); render(); toast('Your business is open for business.');
 }
 
@@ -1221,12 +2453,14 @@ function openEducation() {
 function enrollUniversity() {
   if (life.age < 18) return toast('University begins at 18.');
   if (life.balance < 8000) return toast('You need $8,000 for first-year tuition.');
-  useAction('education');
+  if (!useAction('education')) return;
   const major = ($('#major') && $('#major').value) || 'Business';
+  financeContext = 'University tuition';
   life.balance -= 8000;
   life.education = {status:'studying', level:'bachelor', major, years:1, completedYears:0};
   fx({intelligence:3, stress:5});
   addHistory('🎓', 'Started university', 'Began studying ' + major);
+  addDecision('🎓', 'Enrolled at university', 'Chose ' + major + ' · paid $8,000 for first-year tuition', 'education');
   closeModal(); save(); render(); toast('Your university journey begins.');
 }
 function continueStudy() {
@@ -1236,54 +2470,60 @@ function continueStudy() {
   const cost = e.level === 'master' ? 12000 : 8000;
   if (e.years >= target) return toast('You are ready to graduate.');
   if (life.balance < cost) return toast('You need ' + money(cost) + ' for tuition.');
-  useAction('education');
+  if (!useAction('education')) return;
+  financeContext = 'Tuition payment';
   life.balance -= cost;
   e.years = Math.min(target, e.years + 1);
   fx({intelligence:4, stress:4, discipline:1});
   addHistory('📚', 'Continued studies', e.major + ' · year ' + e.years + ' of ' + target);
+  addDecision('📚', 'Continued ' + e.major, 'Completed year ' + e.years + ' of ' + target + ' · tuition ' + money(cost), 'education');
   closeModal(); save(); render(); toast(e.years >= target ? 'You are ready to graduate.' : 'Another year of study is done.');
 }
 function graduateDegree() {
   const e = life.education;
   const target = e.level === 'master' ? 6 : 4;
   if (e.status !== 'studying' || e.years < target) return toast('Finish all ' + target + ' years first.');
-  useAction('education');
+  if (!useAction('education')) return;
   e.status = 'graduated';
   e.completedYears = target;
   fx({happiness:9, stress:-5, intelligence:2});
   addMilestone('degree');
   addHistory('🎓', 'Graduated', 'Earned a ' + (target === 6 ? "master's" : 'university') + ' degree in ' + e.major);
+  addDecision('🎓', 'Graduated', 'Earned a ' + (target === 6 ? "master's" : 'university') + ' degree in ' + e.major, 'education');
   closeModal(); save(); render(); toast('Congratulations, graduate.');
 }
 function graduateSchool() {
   if (life.education.completedYears < 4) return toast('Complete university first.');
   if (life.education.completedYears >= 6) return toast('You already hold a master\'s degree.');
   if (life.balance < 12000) return toast('You need $12,000 for graduate tuition.');
-  useAction('education');
+  if (!useAction('education')) return;
+  financeContext = 'Graduate school tuition';
   life.balance -= 12000;
   life.education.status = 'studying';
   life.education.level = 'master';
   life.education.years = 5;
   fx({intelligence:3, stress:5});
   addHistory('🎓', 'Began graduate school', 'Advanced study in ' + life.education.major);
+  addDecision('🎓', 'Enrolled in graduate school', 'Advanced study in ' + life.education.major + ' · $12,000 tuition', 'education');
   closeModal(); save(); render(); toast('Graduate school begins.');
 }
 function dropOut() {
   confirmModal('Leave this program?', 'You will keep the knowledge, but you will not receive the credential. This cannot be undone.', 'Leave program', 'dropOutNow()');
 }
 function dropOutNow() {
-  useAction('education');
+  if (!useAction('education')) return;
   life.education.status = 'none';
   life.education.years = 0;
   fx({happiness:-4, stress:-2});
   addHistory('🚪', 'Left school early', 'Chose a different path');
+  addDecision('🚪', 'Left the program', 'Walked away from ' + (life.education.major || 'the degree') + ' without the credential', 'education');
   closeModal(); save(); render(); toast('You chose a different path.');
 }
 
 function openFinance() {
   if (!life) return;
   const body = '<p>Cash is what you can spend now. Investments and property build net worth over time. Debt quietly works against you.</p>' +
-    '<div class="modal-stats"><div class="ms"><small>Cash</small><b>' + money(life.balance) + '</b></div><div class="ms"><small>Invested</small><b>' + money(life.assets) + '</b></div><div class="ms"><small>Debt</small><b>' + money(life.debt) + '</b></div><div class="ms"><small>Home</small><b>' + (life.houseValue ? money(life.houseValue) : '—') + '</b></div><div class="ms"><small>Income</small><b>' + (hasJob() ? money(life.career.salary) : life.retired ? '$16,000' : '$0') + '</b></div><div class="ms"><small>Net worth</small><b>' + money(netWorth()) + '</b></div></div>' +
+    '<div class="modal-stats"><div class="ms"><small>Cash</small><b>' + money(life.balance) + '</b></div><div class="ms"><small>Invested</small><b>' + money(life.assets) + '</b></div><div class="ms"><small>Debt</small><b>' + money(life.debt) + '</b></div><div class="ms"><small>Home</small><b>' + (life.houseValue ? money(life.houseValue) : '—') + '</b></div><div class="ms"><small>Business</small><b>' + (life.businessValue ? money(life.businessValue) : '—') + '</b></div><div class="ms"><small>Income</small><b>' + (hasJob() ? money(life.career.salary) : life.retired ? '$16,000' : '$0') + '</b></div><div class="ms"><small>Net worth</small><b>' + money(netWorth()) + '</b></div></div>' +
     '<div class="subhead">Make a money move</div><div class="option-list">' +
     '<button class="option" type="button" onclick="saveMoney()" ' + (life.balance < 500 ? 'disabled' : '') + '><span class="oi">🏦</span><span class="option-main"><strong>Move $500 into savings</strong><small>Builds discipline and long-term assets</small></span><span class="option-side">$500</span></button>' +
     '<button class="option" type="button" onclick="spendMoney()" ' + (life.balance < 300 ? 'disabled' : '') + '><span class="oi">🍰</span><span class="option-main"><strong>Treat yourself</strong><small>Happiness up, stress down</small></span><span class="option-side">$300</span></button>' +
@@ -1295,71 +2535,87 @@ function openFinance() {
 }
 function saveMoney() {
   if (life.balance < 500) return toast('Not enough cash.');
-  useAction('finance');
+  if (!useAction('finance')) return;
+  financeContext = 'Moved cash into savings';
   life.balance -= 500; life.assets += 500;
   fx({discipline:2, stress:-1});
   addHistory('🏦', 'Moved money into savings', '$500 set aside for later');
+  addDecision('🏦', 'Moved $500 into savings', 'Cash reduced, investments increased', 'finance');
   closeModal(); save(); render(); toast('You tucked $500 away.');
 }
 function spendMoney() {
   if (life.balance < 300) return toast('Not enough cash.');
-  useAction('finance');
+  if (!useAction('finance')) return;
+  financeContext = 'Personal treat';
   life.balance -= 300;
   fx({happiness:5, stress:-3});
   addHistory('🍰', 'Treated yourself', 'A small pleasure, fully paid for');
+  addDecision('🍰', 'Treated yourself', 'Spent $300 on a small pleasure', 'finance');
   closeModal(); save(); render(); toast('A little treat lifted your spirits.');
 }
 function investMoney() {
   if (life.balance < 1000) return toast('You need $1,000 to invest.');
-  useAction('finance');
+  if (!useAction('finance')) return;
+  financeContext = 'Market investment';
   life.balance -= 1000;
   const result = Math.random() < 0.57 ? Math.round(1000 * rand(1.05, 2.2)) : Math.round(1000 * rand(0.25, 0.95));
   life.assets += result;
   fx({stress:1});
   addHistory('📈', 'Made an investment', result >= 1000 ? 'Grew $1,000 into ' + money(result) : 'The market took it down to ' + money(result));
-  closeModal(); save(); render(); toast(result >= 1000 ? 'Your investment grew to ' + money(result) + '.' : 'The market was rough. You have ' + money(result) + ' left.');
+  addDecision('📈', 'Invested $1,000', result >= 1000 ? 'The position grew to ' + money(result) : 'The position fell to ' + money(result), 'finance');
+  closeModal(); save(); render(); toast(result >= 1000 ? 'Your investment grew to ' + money(result) + '.' : 'The market was rough. The position is worth ' + money(result) + '.');
 }
 function buyHome() {
   if (life.houseValue) return toast('You already own a home.');
   if (life.balance < 20000) return toast('You need $20,000 for a down payment.');
-  useAction('finance');
+  if (!useAction('finance')) return;
+  financeContext = 'Bought a home';
   life.balance -= 20000;
   life.houseValue = 180000;
   life.home = 'Own home';
   fx({happiness:9, stress:-4});
   addMilestone('home');
   addHistory('🔑', 'Bought a home', 'A place of your own, valued at $180,000');
+  addDecision('🔑', 'Bought a home', '$20,000 down payment · property added to net worth', 'finance');
   closeModal(); save(); render(); toast('You are a homeowner.');
 }
 function takeLoan() {
   if (life.debt > 0) return toast('Pay off your current debt first.');
-  useAction('finance');
+  if (!useAction('finance')) return;
+  financeContext = 'Took a loan';
   life.balance += 5000;
   life.debt += 5600;
   fx({stress:3});
   addHistory('🏛️', 'Took a small loan', '$5,000 borrowed, $5,600 owed');
+  addDecision('🏛️', 'Took a $5,000 loan', '$5,600 owed after interest', 'finance');
   closeModal(); save(); render(); toast('$5,000 is in your account. Debt is $5,600.');
 }
 function payDebt() {
   if (life.debt <= 0) return toast('You have no debt.');
   if (life.balance <= 0) return toast('You have no cash to pay with.');
-  useAction('finance');
+  if (!useAction('finance')) return;
   const payment = Math.min(life.debt, life.balance);
+  financeContext = 'Paid down debt';
   life.balance -= payment;
   life.debt -= payment;
   fx({stress:-3});
   addHistory('🧾', 'Paid down debt', money(payment) + ' cleared');
+  addDecision('🧾', 'Paid down debt', money(payment) + ' cleared' + (life.debt <= 0 ? ' · debt-free' : ''), 'finance');
   closeModal(); save(); render(); toast(life.debt <= 0 ? 'You are debt-free.' : 'You paid ' + money(payment) + ' toward debt.');
 }
 
 function openRelationships() {
   if (!life) return;
   const r = life.relationship;
-  let body = '<p>' + (r.partner ? 'You are ' + esc(r.status.toLowerCase()) + ' to <b>' + esc(r.partner.name) + '</b>. Relationships need time and care.' : 'Build connections with friends and family. Meaningful relationships can grow over time.') + '</p>' +
-    '<div class="modal-stats"><div class="ms"><small>Status</small><b>' + esc(r.status) + '</b></div><div class="ms"><small>Bond</small><b>' + (r.partner ? r.bond + '%' : '—') + '</b></div><div class="ms"><small>Children</small><b>' + life.kids.length + '</b></div></div>' +
+  const def = r.partner ? npcDef(refreshNPC(r.partner)) : null;
+  let body = '<p>' + (r.partner ? 'You are ' + esc(r.status.toLowerCase()) + ' to <b>' + esc(r.partner.name) + '</b>. ' + def.emoji + ' They are <b>' + esc(def.label.toLowerCase()) + '</b> — ' + esc(def.desc) : 'Build connections with friends and family. Meaningful relationships can grow over time.') + '</p>' +
+    '<div class="modal-stats"><div class="ms"><small>Status</small><b>' + esc(r.status) + '</b></div><div class="ms"><small>Bond</small><b>' + (r.partner ? Math.round(r.bond) + '% · ' + esc(npcBondLabel(r.bond)) : '—') + '</b></div><div class="ms"><small>Partner mood</small><b>' + (r.partner ? esc(npcMoodLabel(r.partner.mood)) : '—') + '</b></div><div class="ms"><small>Compatibility</small><b>' + (r.partner ? Math.round(r.partner.compatibility) + '%' : '—') + '</b></div><div class="ms"><small>Children</small><b>' + life.kids.length + '</b></div><div class="ms"><small>Family bonds</small><b>' + (life.family.length ? Math.round(life.family.reduce((s, p) => s + (p.rel || 0), 0) / life.family.length) + '% avg' : '—') + '</b></div></div>' +
     '<div class="subhead">Make time for people</div><div class="option-list">' +
     '<button class="option" type="button" onclick="familyTime()"><span class="oi">🏡</span><span class="option-main"><strong>Spend quality time with family</strong><small>Strengthen every family bond</small></span><span class="option-side">＋ bond</span></button>' +
     '<button class="option" type="button" onclick="meetFriend()"><span class="oi">🤝</span><span class="option-main"><strong>Meet someone new</strong><small>Add a friend to your circle</small></span><span class="option-side">＋ friend</span></button>';
+  if (r.partner) {
+    body += '<button class="option" type="button" onclick="showNPC(\'partner\',0)"><span class="oi">' + def.emoji + '</span><span class="option-main"><strong>Open ' + esc(r.partner.name.split(' ')[0]) + '\'s profile</strong><small>Gifts, quality time, and personality-based advice</small></span><span class="option-side">' + Math.round(r.partner.compatibility) + '% match</span></button>';
+  }
   if (!r.partner) {
     body += '<button class="option" type="button" onclick="meetPartner()" ' + (life.age < 16 ? 'disabled' : '') + '><span class="oi">💞</span><span class="option-main"><strong>Try to meet a partner</strong><small>Start dating someone new</small></span><span class="option-side">' + (life.age < 16 ? 'age 16+' : 'put yourself out there') + '</span></button>';
   } else {
@@ -1373,57 +2629,64 @@ function openRelationships() {
   modal('Relationships', body, '<button class="ghost" type="button" onclick="closeModal()">Close</button>', true);
 }
 function familyTime() {
-  useAction('relationships');
+  if (!useAction('relationships')) return;
   addRel(7);
   fx({happiness:5, stress:-3});
   addHistory('🏡', 'Spent time with family', 'Every family bond grew a little stronger');
+  addDecision('🏡', 'Chose family time', 'Strengthened every family bond', 'relationship');
   closeModal(); save(); render(); toast('Your family appreciated the time together.');
 }
 function meetFriend() {
-  useAction('relationships');
+  if (!useAction('relationships')) return;
   addFriend();
   fx({happiness:4, stress:-2});
   addHistory('🤝', 'Made a new friend', 'Your circle grew');
+  addDecision('🤝', 'Made a new friend', 'Your circle grew by one', 'relationship');
   closeModal(); save(); render(); toast('A new friendship begins.');
 }
 function meetPartner() {
   if (life.age < 16) return toast('Romantic relationships begin at 16.');
-  useAction('relationships');
+  if (!useAction('relationships')) return;
   ensurePartner();
   life.relationship.bond = 62;
   fx({happiness:8, stress:2});
   addHistory('💞', 'Started dating', 'You and ' + life.relationship.partner.name + ' are getting to know each other');
+  addDecision('💞', 'Started dating ' + life.relationship.partner.name, 'Chose to explore a romantic connection', 'relationship');
   closeModal(); save(); render(); toast('A new relationship begins.');
 }
 function dateNight() {
   if (!life.relationship.partner) return toast('You are not seeing anyone.');
   if (life.balance < 100) return toast('A date night costs $100.');
-  useAction('relationships');
+  if (!useAction('relationships')) return;
+  financeContext = 'Date night';
   life.balance -= 100;
   life.relationship.bond = clamp(life.relationship.bond + 12);
   fx({happiness:7, stress:-4});
   addHistory('🕯️', 'Shared a date night', 'You and ' + life.relationship.partner.name + ' grew closer');
+  addDecision('🕯️', 'Planned a date night', 'Bond +12 with ' + life.relationship.partner.name + ' · $100', 'relationship');
   closeModal(); save(); render(); toast('You shared a lovely evening.');
 }
 function propose() {
   const r = life.relationship;
   if (!r.partner) return toast('You are not seeing anyone.');
   if (r.bond < 70) return toast('Your bond is not strong enough yet. Spend more time together.');
-  useAction('relationships');
+  if (!useAction('relationships')) return;
   r.status = 'Engaged';
   fx({happiness:10, stress:-2});
   addHistory('💍', 'Got engaged', 'You asked ' + r.partner.name + ' to marry you');
+  addDecision('💍', 'Proposed to ' + r.partner.name, 'They said yes · engaged', 'relationship');
   closeModal(); save(); render(); toast('They said yes.');
 }
 function marry() {
   const r = life.relationship;
   if (r.status !== 'Engaged') return toast('You need to be engaged first.');
-  useAction('relationships');
+  if (!useAction('relationships')) return;
   r.status = 'Married';
   r.bond = clamp(r.bond + 8);
   fx({happiness:12, stress:-4});
   addMilestone('married');
   addHistory('💒', 'Got married', 'You married ' + r.partner.name);
+  addDecision('💒', 'Married ' + r.partner.name, 'The relationship became a marriage', 'relationship');
   closeModal(); save(); render(); toast('Congratulations. A new chapter begins.');
 }
 function haveChild() {
@@ -1432,24 +2695,28 @@ function haveChild() {
   if (life.age < 20 || life.age > 45) return toast('This chapter is best between ages 20 and 45.');
   if (life.kids.length >= 4) return toast('Your home is already full.');
   if (life.balance < 2500) return toast('You need $2,500 to prepare for a child.');
-  useAction('relationships');
+  if (!useAction('relationships')) return;
+  financeContext = 'Preparing for a child';
   life.balance -= 2500;
   addChild();
   fx({happiness:14, stress:6});
   addHistory('🍼', 'Welcomed a child', 'Your family grew by one');
+  addDecision('🍼', 'Welcomed a child', 'The family grew · $2,500 in preparation', 'relationship');
   closeModal(); save(); render(); toast('A new life joins your family.');
 }
 function divorce() {
   confirmModal('End this relationship?', 'This is a permanent choice in this life. Your bond will reset, and the separation will cost part of your savings.', 'End relationship', 'divorceNow()');
 }
 function divorceNow() {
-  useAction('relationships');
+  if (!useAction('relationships')) return;
   const name = life.relationship.partner ? life.relationship.partner.name : 'your partner';
   const cost = Math.min(life.balance * 0.2, 20000);
+  financeContext = 'Separation costs';
   life.balance -= cost;
   life.relationship = {status:'Single', partner:null, bond:0};
   fx({happiness:-12, stress:5});
   addHistory('💔', 'Ended a relationship', 'You and ' + name + ' separated');
+  addDecision('💔', 'Ended the relationship with ' + name, 'Separation cost ' + money(cost), 'relationship');
   closeModal(); save(); render(); toast('You are single again.');
 }
 
@@ -1658,9 +2925,468 @@ const EVENTS = [
     ]}
 ];
 
+function ev(key, icon, title, ages, text, choices, extra = {}) {
+  return Object.assign({
+    key, icon, title, ages,
+    weight: extra.weight == null ? 1.3 : extra.weight,
+    text,
+    choices: choices.map(c => {
+      const choice = {label:c[0], hint:c[1]};
+      const wantsFriend = /new friend/i.test(c[1] || '');
+      choice.fx = function() {
+        if (typeof c[2] === 'function') c[2]();
+        else fx(c[2] || {});
+        if (wantsFriend) addFriend();
+      };
+      if (c[3] && typeof c[3] === 'object') Object.assign(choice, c[3]);
+      return choice;
+    })
+  }, extra);
+}
+
+const EXTRA_EVENTS = [
+  ev('firstTooth','🦷','A first tooth',[0,2],'Something sharp is pushing through your gums, and nothing in the world makes sense except the ache.',[
+    ['Chew on everything','Happiness +4 · Health +2',{happiness:4,health:2}],
+    ['Cry until someone helps','Stress -3 · Family +3',{stress:-3}, {log:'Your family came running and the ache eased'}],
+    ['Sleep through it','Health +2 · Discipline +1',{health:2,discipline:1}]
+  ]),
+  ev('messyArt','🖍️','The wall is a canvas',[2,5],'You have found a crayon and a blank wall. The result is bold, abstract, and very difficult to clean.',[
+    ['Keep drawing proudly','Happiness +6 · Appearance +2',{happiness:6,appearance:2}],
+    ['Help clean it up','Discipline +3 · Family +4',{discipline:3}, {log:'You helped scrub the wall and learned why boundaries exist'}],
+    ['Blame the dog','Happiness +2 · Stress +2',{happiness:2,stress:2}]
+  ]),
+  ev('tantrum','🌩️','A very big feeling',[1,4],'Nothing is going the way you wanted. The feeling is enormous, and everyone nearby knows it.',[
+    ['Let it all out','Stress -5 · Family -2',{stress:-5}, {log:'The storm passed and you felt lighter'}],
+    ['Take a breath with a grown-up','Discipline +3 · Stress -4',{discipline:3,stress:-4}],
+    ['Get a hug','Happiness +6 · Family +3',{happiness:6}, {log:'A long hug made the world manageable again'}]
+  ]),
+  ev('bedtimeStory','📖','One more story',[1,6],'The lights are low and a familiar book is open. You ask for one more chapter, then another.',[
+    ['Stay up for one more','Happiness +6 · Family +3',{happiness:6}],
+    ['Go to sleep on time','Discipline +3 · Health +3',{discipline:3,health:3}],
+    ['Tell your own story','Intelligence +4 · Happiness +4',{intelligence:4,happiness:4}]
+  ]),
+  ev('petFriend','🐶','A small companion',[3,9],'A neighbor asks if you can help look after their pet for a week. The house feels warmer immediately.',[
+    ['Take the responsibility','Discipline +4 · Happiness +7',{discipline:4,happiness:7}, {log:'You cared for a pet and loved every messy minute'}],
+    ['Play with them but skip the chores','Happiness +5 · Discipline -1',{happiness:5,discipline:-1}],
+    ['Say no and keep your routine','Stress -2 · Discipline +2',{stress:-2,discipline:2}]
+  ]),
+  ev('playground','🤸','The playground challenge',[3,7],'Someone dares you to cross the highest bars. It looks scary and thrilling at the same time.',[
+    ['Go for it','Happiness +7 · Health +2',{happiness:7,health:2}, {log:'You crossed the bars and felt unstoppable'}],
+    ['Try the smaller bars first','Discipline +3 · Health +2',{discipline:3,health:2}],
+    ['Cheer from the ground','Happiness +3 · New friend',{happiness:3}, {log:'You cheered loudly for someone else'}]
+  ]),
+  ev('preschoolShow','🎭','The preschool show',[3,6],'Your class is putting on a tiny play. You have one line, a costume, and a room full of parents watching.',[
+    ['Say your line loudly','Happiness +8 · Appearance +2',{happiness:8,appearance:2}],
+    ['Freeze, then improvise','Happiness +5 · Intelligence +2',{happiness:5,intelligence:2}],
+    ['Let someone else take the line','Stress -3 · Family +2',{stress:-3}]
+  ]),
+  ev('imaginaryFriend','🧸','An invisible friend',[2,6],'You have invented a companion who goes everywhere with you. Adults are not sure what to make of it.',[
+    ['Keep the friendship alive','Happiness +7 · Intelligence +2',{happiness:7,intelligence:2}],
+    ['Tell a grand story about them','Intelligence +4 · Happiness +4',{intelligence:4,happiness:4}],
+    ['Let them fade away','Discipline +2 · Happiness -2',{discipline:2,happiness:-2}]
+  ]),
+  ev('spellingBee','🐝','The spelling bee',[7,12],'You are on stage with a microphone and a word you have seen exactly once before.',[
+    ['Sound it out carefully','Intelligence +4 · Discipline +2',{intelligence:4,discipline:2}],
+    ['Take a guess','Happiness +4 · Stress +2',{happiness:4,stress:2}],
+    ['Ask for the definition','Intelligence +3 · Stress -2',{intelligence:3,stress:-2}]
+  ]),
+  ev('sportsDay','🏅','Sports day',[6,12],'The whole school is outside. Your event is next, and the crowd is louder than you expected.',[
+    ['Give it everything','Health +4 · Happiness +5',{health:4,happiness:5}],
+    ['Pace yourself and finish','Discipline +3 · Health +3',{discipline:3,health:3}],
+    ['Cheer for your team','Happiness +5 · New friend',{happiness:5}, {log:'You cheered your classmates through every race'}]
+  ]),
+  ev('musicLesson','🎻','An instrument to learn',[6,14],'A battered instrument is available at school. It sounds terrible at first, which is exactly how learning starts.',[
+    ['Practice every day','Discipline +5 · Intelligence +3',{discipline:5,intelligence:3}],
+    ['Learn one song and stop','Happiness +4 · Appreciation',{happiness:4}],
+    ['Quit after the first lesson','Stress -2 · Discipline -1',{stress:-2,discipline:-1}]
+  ]),
+  ev('schoolPlay','🎬','A part in the school play',[7,14],'Auditions are open. You could be the lead, or you could stay safely behind the curtain.',[
+    ['Audition for the lead','Happiness +7 · Appearance +3',{happiness:7,appearance:3}, {log:'You auditioned for the lead and surprised yourself'}],
+    ['Join the stage crew','Discipline +3 · Intelligence +2',{discipline:3,intelligence:2}],
+    ['Skip it this year','Stress -2',{stress:-2}]
+  ]),
+  ev('scienceFair','🔬','The science fair',[8,14],'You have an idea for a project. It might work, it might fizz, and it will definitely make a mess.',[
+    ['Build the full experiment','Intelligence +5 · Discipline +3',{intelligence:5,discipline:3}],
+    ['Keep it simple and polished','Grades +3 · Discipline +2',{discipline:2}, {log:'You kept the project simple and finished early'}],
+    ['Partner with a friend','New friend · Intelligence +2',{intelligence:2}, {log:'You and a friend built something strange that worked'}]
+  ]),
+  ev('lostPet','🐱','The pet is missing',[5,12],'The back door was left open. Your pet is gone, and the whole family is searching the neighborhood.',[
+    ['Search until dark','Family +6 · Stress +4',{stress:4}, {log:'You searched until dark and found them under a hedge'}],
+    ['Make posters with the family','Family +5 · Intelligence +2',{intelligence:2}, {log:'The posters worked and the neighborhood helped'}],
+    ['Wait and hope','Stress +3 · Family +1',{stress:3}]
+  ]),
+  ev('campingTrip','⛺','A weekend outside',[6,14],'Your family is going camping. There is no signal, no screen, and a lot of stars.',[
+    ['Embrace the adventure','Happiness +6 · Health +3',{happiness:6,health:3}],
+    ['Help build the campfire','Discipline +3 · Family +5',{discipline:3}, {log:'You helped build the fire and stayed up telling stories'}],
+    ['Complain until it is over','Stress +3 · Family -2',{stress:3}]
+  ]),
+  ev('classProject','🧪','The group project',[8,13],'You have been put in a group with three people who have very different ideas about work.',[
+    ['Take charge and organize','Discipline +4 · Stress +3',{discipline:4,stress:3}],
+    ['Do your part and trust the rest','Discipline +3 · Grades +2',{discipline:3}],
+    ['Carry the whole thing yourself','Grades +4 · Stress +5 · Happiness -2',{stress:5}]
+  ]),
+  ev('newSibling','👶','A new sibling',[3,10],'A new baby is coming home. The house is louder, the attention is divided, and everything feels different.',[
+    ['Help with the baby','Family +8 · Discipline +3',()=>{fx({discipline:3}); addRel(8);}, {log:'You helped with the baby and felt older than before'}],
+    ['Ask for your own space','Stress -3 · Family +2',{stress:-3}],
+    ['Act out for attention','Family -4 · Stress +4',{stress:4}]
+  ]),
+  ev('reportCard','📋','Report card day',[7,15],'The envelope is sealed. Your grades are inside, and so is the reaction of everyone at home.',[
+    ['Show it proudly','Family +4 · Happiness +3',{happiness:3}],
+    ['Ask for help with the weak subject','Intelligence +4 · Grades +3',{intelligence:4,grade:3}],
+    ['Hide it in your bag','Stress +5 · Discipline -2',{stress:5,discipline:-2}]
+  ]),
+  ev('snowDay','❄️','A day without school',[5,12],'Snow has closed the roads. The whole neighborhood is outside, and the day belongs to no one.',[
+    ['Build the biggest snowman','Happiness +7 · Health +2',{happiness:7,health:2}],
+    ['Stay in and read','Intelligence +4 · Stress -3',{intelligence:4,stress:-3}],
+    ['Help a neighbor shovel','Discipline +3 · Family +4',{discipline:3}, {log:'You shoveled a neighbor path and earned real gratitude'}]
+  ]),
+  ev('libraryCard','📚','A library card',[6,14],'The local library has given you a card. The shelves go on longer than you expected.',[
+    ['Read everything you can','Intelligence +5 · Grades +2',{intelligence:5,grade:2}],
+    ['Find a quiet place to think','Stress -4 · Intelligence +2',{stress:-4,intelligence:2}],
+    ['Borrow a film instead','Happiness +4 · Stress -2',{happiness:4,stress:-2}]
+  ]),
+  ev('treehouse','🌳','The treehouse',[6,13],'There is a sturdy tree and a pile of old wood. A secret base is suddenly possible.',[
+    ['Build it with friends','New friend · Happiness +7',{happiness:7}, {log:'You and your friends built a crooked, perfect treehouse'}],
+    ['Ask an adult to help','Discipline +3 · Family +4',{discipline:3}, {log:'An adult helped and the treehouse actually stood'}],
+    ['Keep it as a daydream','Happiness +2',{happiness:2}]
+  ]),
+  ev('cookingDisaster','🍳','Dinner, attempted',[6,14],'You are old enough to cook and confident enough to skip the recipe. Smoke is starting to appear.',[
+    ['Order food and laugh','Happiness +5 · Balance -$60',{happiness:5,balance:-60}],
+    ['Follow the recipe next time','Discipline +4 · Intelligence +2',{discipline:4,intelligence:2}],
+    ['Serve it anyway','Health -2 · Happiness +2',{health:-2,happiness:2}]
+  ]),
+  ev('firstPhone','📱','A first phone',[12,16],'A phone is finally yours. The world gets bigger, and so does the number of ways to lose an evening.',[
+    ['Use it to learn and connect','Intelligence +3 · Happiness +4',{intelligence:3,happiness:4}],
+    ['Set clear limits','Discipline +5 · Stress -2',{discipline:5,stress:-2}],
+    ['Stay up scrolling','Happiness +2 · Health -2 · Stress +2',{happiness:2,health:-2,stress:2}]
+  ]),
+  ev('drivingLesson','🚗','The driving lesson',[15,18],'You are behind the wheel. The instructor is calm in a way that makes you more nervous.',[
+    ['Practice carefully','Discipline +4 · Stress +2',{discipline:4,stress:2}],
+    ['Take the scenic route','Happiness +4 · Stress -3',{happiness:4,stress:-3}],
+    ['Admit you are not ready','Stress -4 · Discipline +2',{stress:-4,discipline:2}]
+  ]),
+  ev('summerJob','☀️','A summer job',[15,19],'A local business needs help for the summer. The pay is modest, but the experience is real.',[
+    ['Take the job and work hard','Balance +$1,200 · Discipline +5',{balance:1200,discipline:5}],
+    ['Work fewer hours and enjoy summer','Balance +$600 · Happiness +4',{balance:600,happiness:4}],
+    ['Volunteer somewhere instead','Happiness +4 · Family +3',{happiness:4}, {log:'You volunteered and gained something better than money'}]
+  ]),
+  ev('schoolDance','💃','The school dance',[14,18],'The gym has been transformed with lights and streamers. Everyone is pretending not to be nervous.',[
+    ['Ask someone to dance','Happiness +8 · Stress +3',{happiness:8,stress:3}],
+    ['Go with friends','Happiness +6 · New friend',{happiness:6}],
+    ['Stay home','Stress -2 · Happiness -2',{stress:-2,happiness:-2}]
+  ]),
+  ev('examStress','😰','Exam season',[14,19],'The exams are close. You have notes everywhere and a growing suspicion that there is never enough time.',[
+    ['Make a study plan','Intelligence +4 · Discipline +4',{intelligence:4,discipline:4}],
+    ['Study with friends','New friend · Grades +2',{grade:2}],
+    ['Accept the stress and cram','Grades +3 · Stress +5',{grade:3,stress:5}]
+  ]),
+  ev('peerPressure','🚬','A bad invitation',[13,18],'A group you want to impress is doing something you know is a bad idea. They are waiting for you to join.',[
+    ['Say no and leave','Discipline +5 · Stress +2',{discipline:5,stress:2}],
+    ['Stay but do not join','Discipline +2 · Happiness -1',{discipline:2,happiness:-1}],
+    ['Give in to fit in','Happiness +2 · Health -3 · Discipline -3',{happiness:2,health:-3,discipline:-3}]
+  ]),
+  ev('onlineFriendship','💻','Someone online',[12,18],'You have been talking to someone online for months. They understand things your classmates do not.',[
+    ['Keep the friendship but stay safe','Happiness +5 · Intelligence +2',{happiness:5,intelligence:2}],
+    ['Meet in a public place with a friend','Happiness +6 · Stress +2',{happiness:6,stress:2}],
+    ['Step away from the screen','Stress -3 · Discipline +2',{stress:-3,discipline:2}]
+  ]),
+  ev('bandPractice','🎸','A garage band',[13,19],'Someone has a guitar, someone has a drum kit, and someone has a garage. A band is inevitable.',[
+    ['Practice until it sounds good','Discipline +4 · Happiness +6',{discipline:4,happiness:6}],
+    ['Write an original song','Intelligence +3 · Happiness +5',{intelligence:3,happiness:5}],
+    ['Just hang out and make noise','Happiness +4 · New friend',{happiness:4}]
+  ]),
+  ev('firstPaycheck','💵','The first paycheck',[16,19],'The money is smaller than you imagined and more meaningful than you expected.',[
+    ['Save most of it','Balance +$500 · Discipline +4',{balance:500,discipline:4}],
+    ['Spend it on something you wanted','Happiness +7 · Balance -$300',{happiness:7,balance:-300}],
+    ['Treat your family','Family +6 · Happiness +4',()=>{fx({happiness:4,balance:-200}); addRel(6);}]
+  ]),
+  ev('graduationDay','🎓','Graduation day',[17,19],'A cap, a gown, and a hall full of people. One chapter is ending in public.',[
+    ['Celebrate with everyone','Happiness +9 · Family +5',()=>{fx({happiness:9}); addRel(5);}],
+    ['Take a quiet moment to reflect','Intelligence +3 · Stress -3',{intelligence:3,stress:-3}],
+    ['Plan the next move immediately','Discipline +4 · Stress +3',{discipline:4,stress:3}]
+  ]),
+  ev('gapYear','🌍','A year out',[17,20],'Before the next step, there is a chance to take a year somewhere else. It would cost money and change your perspective.',[
+    ['Take the year and travel','Balance -$4,000 · Happiness +10 · Intelligence +3',{balance:-4000,happiness:10,intelligence:3}],
+    ['Work and save instead','Balance +$6,000 · Discipline +4',{balance:6000,discipline:4}],
+    ['Stay close to home','Stress -2 · Family +3',{stress:-2}]
+  ]),
+  ev('volunteerDay','🤲','A day of service',[14,19],'A local group is organizing a day of volunteering. The work is unglamorous and clearly needed.',[
+    ['Sign up and help','Happiness +5 · Family +4',()=>{fx({happiness:5}); addRel(4);}, {log:'You spent the day helping and slept better for it'}],
+    ['Bring a friend along','New friend · Happiness +4',{happiness:4}],
+    ['Donate instead of attending','Discipline +2 · Balance -$100',{balance:-100,discipline:2}]
+  ]),
+  ev('siblingRivalry','😤','A sibling confrontation',[10,17],'The same argument has been circling for weeks. Today it finally boils over.',[
+    ['Talk it through honestly','Family +6 · Stress -3',{stress:-3}, {log:'You talked it through and found common ground'}],
+    ['Walk away and cool off','Stress -4 · Family -1',{stress:-4}],
+    ['Win the argument at any cost','Happiness +2 · Family -6',{happiness:2}]
+  ]),
+  ev('mirrorTalk','🪞','A hard mirror moment',[14,19],'You are comparing yourself to everyone around you. The reflection is not being kind today.',[
+    ['Write down what you actually value','Happiness +4 · Intelligence +3',{happiness:4,intelligence:3}],
+    ['Talk to someone you trust','Stress -6 · Family +3',{stress:-6}],
+    ['Hide the feeling and push on','Stress +4 · Discipline +2',{stress:4,discipline:2}]
+  ]),
+  ev('houseParty','🏠','A party with no adults',[16,19],'Someone has the house to themselves for a night. The invitation says everyone is coming.',[
+    ['Go and stay in control','Happiness +6 · Stress -2',{happiness:6,stress:-2}],
+    ['Help organize it','Discipline +2 · New friend · Happiness +4',{happiness:4}],
+    ['Stay home and protect your week','Discipline +4 · Stress -2',{discipline:4,stress:-2}]
+  ]),
+  ev('collegeAcceptance','📨','The acceptance letter',[17,19],'An envelope arrives from a school you applied to. The answer inside could change the next four years.',[
+    ['Accept and commit','Intelligence +3 · Happiness +8',{happiness:8,intelligence:3}, {log:'You accepted a place and committed to the next chapter'}],
+    ['Ask for financial aid first','Balance +$3,000 · Discipline +3',{balance:3000,discipline:3}],
+    ['Defer and think it over','Stress -2 · Intelligence +2',{stress:-2,intelligence:2}]
+  ]),
+  ev('firstApartment','🏢','A place of your own',[18,26],'You have found a small apartment that is just barely affordable. It would be yours, with all the responsibility that follows.',[
+    ['Sign the lease','Balance -$2,500 · Happiness +8 · Discipline +3',{balance:-2500,happiness:8,discipline:3}, {log:'You signed a lease and slept on your own floor the first night'}],
+    ['Find a cheaper place with roommates','Balance -$800 · New friend',{balance:-800}, {log:'You moved in with roommates and learned to share space'}],
+    ['Stay home and save more','Balance +$2,000 · Stress -2',{balance:2000,stress:-2}]
+  ]),
+  ev('roommateDrama','🛋️','Roommate trouble',[18,27],'The dishes have become a symbol of everything wrong with the apartment. A conversation is unavoidable.',[
+    ['Hold a calm house meeting','Stress -3 · Discipline +3',{stress:-3,discipline:3}],
+    ['Clean everything yourself','Stress +3 · Discipline +4',{stress:3,discipline:4}],
+    ['Start looking for a new place','Balance -$500 · Happiness +2',{balance:-500,happiness:2}]
+  ]),
+  ev('firstLove','💘','A first real love',[18,25],'This feels different from a crush. You want to build something with this person.',[
+    ['Say how you feel','Happiness +10 · Stress +4',{happiness:10,stress:4}, {log:'You said how you felt and the feeling was returned'}],
+    ['Take it slowly','Happiness +6 · Discipline +2',{happiness:6,discipline:2}],
+    ['Focus on yourself for now','Discipline +3 · Stress -2',{discipline:3,stress:-2}]
+  ], {when:l=>!l.relationship.partner}),
+  ev('internship','🧑‍💻','An internship offer',[19,26],'A company has offered an internship. The pay is low, but the door it opens could be valuable.',[
+    ['Take it and learn everything','Intelligence +5 · Balance +$1,500 · Stress +4',{intelligence:5,balance:1500,stress:4}],
+    ['Ask for more responsibility','Discipline +4 · Stress +3',{discipline:4,stress:3}],
+    ['Turn it down for a paid role','Balance +$2,500 · Stress +2',{balance:2500,stress:2}]
+  ]),
+  ev('networkingEvent','🥂','A room full of strangers',[20,35],'An industry event is happening tonight. Everyone there seems to already know everyone else.',[
+    ['Introduce yourself to five people','New friend · Discipline +3',{discipline:3}, {log:'You walked up to five strangers and left with three contacts'}],
+    ['Find one good conversation','Happiness +4 · Intelligence +2',{happiness:4,intelligence:2}],
+    ['Leave early and go home','Stress -3',{stress:-3}]
+  ]),
+  ev('creditCard','💳','A first credit card',[20,30],'The bank has approved a card with a limit that feels like free money. It is not.',[
+    ['Use it carefully and pay in full','Discipline +4 · Credit score +',()=>{fx({discipline:4}); if(life.finance) life.finance.creditScore=clamp(life.finance.creditScore+8,300,850);}, {log:'You used the card carefully and built credit'}],
+    ['Buy something you have wanted','Happiness +6 · Balance -$800',{happiness:6,balance:-800}],
+    ['Cut it up and stay with cash','Discipline +3 · Stress -2',{discipline:3,stress:-2}]
+  ]),
+  ev('usedCar','🚙','A car for sale',[18,30],'A reliable-looking used car is for sale at a price you might be able to manage. Freedom has a cost.',[
+    ['Buy it and budget for repairs','Balance -$4,000 · Happiness +7',{balance:-4000,happiness:7}],
+    ['Split the cost with a friend','Balance -$2,000 · New friend',{balance:-2000}],
+    ['Keep using public transport','Balance +$500 · Stress +1',{balance:500,stress:1}]
+  ]),
+  ev('cityMove','🏙️','A move to the city',[20,32],'A bigger city offers bigger opportunities and a smaller apartment. The decision is yours.',[
+    ['Move and start fresh','Balance -$3,000 · Happiness +6 · Intelligence +3',{balance:-3000,happiness:6,intelligence:3}],
+    ['Stay close to family','Family +5 · Stress -3',{stress:-3}],
+    ['Try it for six months','Balance -$1,500 · Happiness +4 · Stress +3',{balance:-1500,happiness:4,stress:3}]
+  ]),
+  ev('startupOffer','🧑‍🚀','A startup wants you',[22,35],'A small company offers you a role with equity instead of a big salary. It could be a rocket or a hole.',[
+    ['Take the risk for equity','Happiness +6 · Stress +7 · Assets +$2,000',{happiness:6,stress:7,assets:2000}, {log:'You joined a startup and traded certainty for a shot'}],
+    ['Negotiate a higher base salary','Balance +$3,000 · Discipline +3',{balance:3000,discipline:3}],
+    ['Stay with the safer option','Stress -3 · Discipline +2',{stress:-3,discipline:2}]
+  ]),
+  ev('gradSchoolOffer','🏫','Graduate school calling',[21,28],'A graduate program has accepted you. Two more years of study could open doors that are currently closed.',[
+    ['Enroll and specialize','Intelligence +6 · Balance -$6,000 · Stress +5',{intelligence:6,balance:-6000,stress:5}],
+    ['Defer and work first','Balance +$2,000 · Discipline +3',{balance:2000,discipline:3}],
+    ['Decline and keep your momentum','Stress -2 · Happiness +3',{stress:-2,happiness:3}]
+  ]),
+  ev('longDistance','✈️','Long distance',[20,32],'Your partner has an opportunity in another city. You could try to make it work across the distance.',[
+    ['Commit to the distance','Happiness +4 · Stress +5 · Bond +6',{happiness:4,stress:5,bond:6}],
+    ['Ask them to stay','Happiness +3 · Stress +3',{happiness:2}, {log:'You asked them to stay and the conversation was honest'}],
+    ['Let each other go','Happiness -6 · Stress +2',{happiness:-6,stress:2}]
+  ], {when:l=>!!l.relationship.partner}),
+  ev('friendWedding','💒','A friend is getting married',[20,35],'An invitation arrives with a plus-one and a gift registry. Celebration and expense arrive together.',[
+    ['Go and celebrate fully','Happiness +8 · Balance -$600',{happiness:8,balance:-600}],
+    ['Send a thoughtful gift','Happiness +4 · Balance -$200',{happiness:4,balance:-200}],
+    ['Decline and explain','Stress -2 · Discipline +2',{stress:-2,discipline:2}]
+  ]),
+  ev('friendsWinning','🏆','A friend succeeds',[22,32],'Someone close to you just got the thing you wanted. The happiness is real, and so is the sting.',[
+    ['Celebrate them genuinely','Happiness +6 · New friend',{happiness:6}, {log:'You celebrated a friend success without making it about you'}],
+    ['Ask them how they did it','Intelligence +3 · Discipline +2',{intelligence:3,discipline:2}],
+    ['Pull away for a while','Stress +2 · Happiness -3',{stress:2,happiness:-3}]
+  ]),
+  ev('burnout20s','🔥','Running on caffeine',[20,32],'You have been working, studying, and saying yes to everything. Your body is starting to send invoices.',[
+    ['Take a real week off','Stress -10 · Balance -$800 · Happiness +6',{stress:-10,balance:-800,happiness:6}],
+    ['Cut one commitment','Stress -6 · Discipline +4',{stress:-6,discipline:4}],
+    ['Keep pushing through','Stress +6 · Balance +$1,500',{stress:6,balance:1500}]
+  ], {when:l=>l.stats.stress>55}),
+  ev('cryptoCraze','🪙','A hot investment',[20,35],'Everyone at work is talking about a coin that supposedly cannot lose. The charts look like a mountain range.',[
+    ['Invest a small amount','Balance -$500 · Assets +$750 · Stress +2',{balance:-500,assets:750,stress:2}],
+    ['Watch and learn','Intelligence +3 · Discipline +2',{intelligence:3,discipline:2}],
+    ['Go all in','Balance -$3,000 · Assets +$4,500 · Stress +6',{balance:-3000,assets:4500,stress:6}]
+  ]),
+  ev('sideHustleIdea','🛠️','A side project',[20,35],'You have an idea that could earn money on the side. It needs evenings and a little starting cash.',[
+    ['Launch it this month','Balance -$400 · Assets +$900 · Discipline +4',{balance:-400,assets:900,discipline:4}],
+    ['Plan it carefully first','Intelligence +3 · Discipline +3',{intelligence:3,discipline:3}],
+    ['Keep it as a hobby','Happiness +4 · Stress -2',{happiness:4,stress:-2}]
+  ]),
+  ev('datingApp','📲','A match',[20,34],'A dating app matches you with someone whose profile makes you laugh. The conversation starts easily.',[
+    ['Ask them out','Happiness +7 · Stress +2',{happiness:7,stress:2}, {log:'You asked them out and the date went better than expected'}],
+    ['Chat for a while first','Happiness +4 · Intelligence +2',{happiness:4,intelligence:2}],
+    ['Delete the app for now','Stress -3 · Discipline +2',{stress:-3,discipline:2}]
+  ], {when:l=>!l.relationship.partner}),
+  ev('salaryTalk','💬','The salary conversation',[22,34],'A colleague let slip what they earn. It is more than you. Now you have to decide what to do with that information.',[
+    ['Ask for a market adjustment','Balance +$2,500 · Stress +3',{balance:2500,stress:3}],
+    ['Build your case quietly','Discipline +4 · Intelligence +2',{discipline:4,intelligence:2}],
+    ['Let it go and focus on the work','Stress -2 · Happiness +2',{stress:-2,happiness:2}]
+  ], {when:l=>hasJob()}),
+  ev('midlifeCareer','💼','A career at the crossroads',[35,55],'You have achieved a lot and still wonder if this is the work you want for the rest of your life.',[
+    ['Stay and deepen your expertise','Discipline +5 · Balance +$2,000',{discipline:5,balance:2000}],
+    ['Start training for something new','Intelligence +4 · Stress +4 · Balance -$1,500',{intelligence:4,stress:4,balance:-1500}],
+    ['Cut back and protect your time','Happiness +6 · Stress -6',{happiness:6,stress:-6}]
+  ]),
+  ev('parentingTeen','🧑‍🍼','A teenager, a closed door',[35,55],'Your child has become a person with secrets and opinions. Today the door is closed and the silence is loud.',[
+    ['Knock and listen without judging','Family +8 · Happiness +3',()=>{fx({happiness:3,stress:-2}); addRel(8);}, {log:'You listened without judging and the door opened a little'}],
+    ['Give them space','Stress -2 · Family +2',{stress:-2}],
+    ['Insist on answers','Stress +4 · Family -4',{stress:4}]
+  ], {when:l=>l.kids.length>0}),
+  ev('agingParents','🧓','A parent needs help',[35,60],'A parent is slowing down. The roles are quietly reversing, and the logistics are complicated.',[
+    ['Make time to help','Family +8 · Stress +4',{stress:4}, {log:'You showed up for a parent when they needed you'}],
+    ['Arrange professional support','Balance -$2,000 · Family +5',{balance:-2000}],
+    ['Keep your distance','Stress +2 · Family -4',{stress:2}]
+  ]),
+  ev('healthScare','🏥','A health scare',[35,60],'A test result comes back abnormal. The follow-up appointment is next week and the waiting is its own symptom.',[
+    ['Take the follow-up seriously','Health +6 · Stress +3 · Balance -$800',{health:6,stress:3,balance:-800}],
+    ['Get a second opinion','Health +3 · Intelligence +2 · Balance -$400',{health:3,intelligence:2,balance:-400}],
+    ['Ignore it and hope','Health -4 · Stress +5',{health:-4,stress:5}]
+  ]),
+  ev('marriageRoutine','💍','The same restaurant',[35,55],'You and your partner have ordered the same thing at the same place for years. Comfortable can become invisible.',[
+    ['Plan something completely new','Happiness +7 · Bond +6 · Balance -$200',{happiness:7,bond:6,balance:-200}],
+    ['Talk about the routine honestly','Bond +4 · Stress -2',{bond:4,stress:-2}],
+    ['Accept the comfort','Happiness +3 · Stress -2',{happiness:3,stress:-2}]
+  ], {when:l=>!!l.relationship.partner}),
+  ev('oldDream','🎨','The dream you shelved',[35,55],'There was something you always wanted to make or do. It is still there, dusty but intact.',[
+    ['Make time for it again','Happiness +8 · Stress -4',{happiness:8,stress:-4}],
+    ['Turn it into a small business','Balance -$1,000 · Assets +$1,500 · Stress +4',{balance:-1000,assets:1500,stress:4}],
+    ['Leave it in the past','Stress -2 · Happiness -1',{stress:-2,happiness:-1}]
+  ]),
+  ev('promotionOffer','📈','A bigger role',[35,55],'A senior role is being offered. It comes with more money, more visibility, and less free time.',[
+    ['Take it and rise','Balance +$5,000 · Stress +7 · Discipline +2',{balance:5000,stress:7,discipline:2}],
+    ['Negotiate for flexibility','Balance +$2,500 · Happiness +4 · Stress +2',{balance:2500,happiness:4,stress:2}],
+    ['Decline and protect your life','Happiness +6 · Stress -5',{happiness:6,stress:-5}]
+  ], {when:l=>hasJob()}),
+  ev('emptyNest','🏡','The house gets quiet',[45,60],'The last child has moved out. The house is clean, quiet, and much bigger than it was.',[
+    ['Rediscover your own interests','Happiness +7 · Intelligence +2',{happiness:7,intelligence:2}],
+    ['Reconnect with your partner','Bond +8 · Happiness +4',{bond:8,happiness:4}],
+    ['Call the kids every day','Family +5 · Stress +2',{stress:2}]
+  ], {when:l=>l.kids.length>0}),
+  ev('investmentProperty','🏘️','A rental opportunity',[35,60],'A small property is for sale. The numbers could work, if the tenants and the roof cooperate.',[
+    ['Buy it and become a landlord','Balance -$15,000 · House value +$120,000 · Stress +3',{balance:-15000,houseValue:120000,stress:3}, {log:'You bought a rental property and became a landlord'}],
+    ['Invest in the market instead','Balance -$5,000 · Assets +$6,000',{balance:-5000,assets:6000}],
+    ['Keep your money liquid','Balance +$1,000 · Stress -2',{balance:1000,stress:-2}]
+  ]),
+  ev('communityLeader','🗣️','A leadership opportunity',[35,65],'A local group needs someone to organize a campaign. It would take evenings and put you in front of people.',[
+    ['Take the role','Discipline +3 · Happiness +5 · Stress +3',()=>{fx({happiness:5,stress:3,discipline:3});}, {log:'You took the role and learned how much work leadership is'}],
+    ['Help behind the scenes','Discipline +3 · Happiness +2',{discipline:3,happiness:2}],
+    ['Decline and stay private','Stress -2',{stress:-2}]
+  ]),
+  ev('reconnectPartner','💞','A quiet distance',[35,60],'You and your partner have been living in parallel. Tonight there is finally time to talk.',[
+    ['Have the honest conversation','Bond +7 · Happiness +5 · Stress -4',{bond:7,happiness:5,stress:-4}],
+    ['Plan a weekend away','Bond +6 · Balance -$500 · Happiness +4',{bond:6,balance:-500,happiness:4}],
+    ['Let it pass again','Bond -4 · Stress +2',{bond:-4,stress:2}]
+  ], {when:l=>!!l.relationship.partner}),
+  ev('friendIllness','🫂','A friend is struggling',[35,60],'Someone close to you is going through something serious. They have not asked for help, but they need it.',[
+    ['Show up consistently','Happiness +4 · Stress +2 · New friend',{happiness:4,stress:2}, {log:'You showed up for a friend and did not disappear when it got hard'}],
+    ['Help with practical things','Discipline +3 · Happiness +3',{discipline:3,happiness:3}],
+    ['Wait for them to ask','Stress +2 · Happiness -2',{stress:2,happiness:-2}]
+  ], {when:l=>l.friends.length>0}),
+  ev('careerPivot','🔄','A different path',[38,58],'You could retrain into a field that pays less but fits better. The decision would take courage and savings.',[
+    ['Commit to the pivot','Intelligence +4 · Happiness +7 · Balance -$5,000',{intelligence:4,happiness:7,balance:-5000}],
+    ['Study part-time while working','Discipline +5 · Stress +5',{discipline:5,stress:5}],
+    ['Stay where you are','Stress -2 · Balance +$1,000',{stress:-2,balance:1000}]
+  ], {when:l=>hasJob()}),
+  ev('mentorSomeone','🌟','Someone asks for guidance',[40,65],'A younger person asks for your advice. You remember being in their position, and how much it would have helped.',[
+    ['Mentor them properly','Happiness +6 · Discipline +3',()=>{fx({happiness:6,discipline:3});}, {log:'You mentored someone and watched them grow'}],
+    ['Give one good conversation','Happiness +4 · Intelligence +2',{happiness:4,intelligence:2}],
+    ['Say you are too busy','Stress +1 · Happiness -2',{stress:1,happiness:-2}]
+  ]),
+  ev('retirementParty','🎉','The retirement party',[60,75],'The office has decorated a room and bought a cake. Years of work are being celebrated in an afternoon.',[
+    ['Speak from the heart','Happiness +9 · Family +4',{happiness:9}],
+    ['Keep it light and funny','Happiness +6 · New friend',{happiness:6}],
+    ['Slip out early','Stress -2 · Happiness +2',{stress:-2,happiness:2}]
+  ], {when:l=>hasJob()}),
+  ev('travelBucketList','🌍','The list on the fridge',[60,85],'There is a place you have always wanted to see. The list is old, and the window is open now.',[
+    ['Book the trip','Balance -$4,000 · Happiness +12',{balance:-4000,happiness:12}],
+    ['Take a shorter trip nearby','Balance -$1,000 · Happiness +7',{balance:-1000,happiness:7}],
+    ['Keep saving for later','Balance +$500 · Discipline +2',{balance:500,discipline:2}]
+  ]),
+  ev('grandparentDuty','👶','A grandchild visits',[60,85],'The house is full of small shoes and loud joy. You are exhausted and happier than you expected.',[
+    ['Give them your full attention','Family +10 · Happiness +9',()=>{fx({happiness:9}); addRel(10);}],
+    ['Teach them something you love','Intelligence +3 · Family +7',{intelligence:3}, {log:'You passed something you love on to a grandchild'}],
+    ['Take a nap and join later','Health +3 · Family +3',{health:3}]
+  ], {when:l=>l.kids.length>0}),
+  ev('memoir','✍️','A book of memories',[65,95],'You have started writing down the things you remember. Some of them are worth keeping.',[
+    ['Write the whole story','Happiness +8 · Intelligence +3',{happiness:8,intelligence:3}],
+    ['Record stories for the family','Family +8 · Happiness +5',{happiness:5}],
+    ['Keep it private','Stress -3 · Happiness +3',{stress:-3,happiness:3}]
+  ]),
+  ev('gardenYears','🌿','A garden to tend',[60,90],'A small patch of soil has become part of your daily rhythm. This year it is finally thriving.',[
+    ['Spend mornings in the garden','Happiness +7 · Health +3 · Stress -4',{happiness:7,health:3,stress:-4}],
+    ['Share the harvest','Family +6 · Happiness +4',{happiness:4}],
+    ['Hire help and rest','Balance -$500 · Health +4 · Stress -3',{balance:-500,health:4,stress:-3}]
+  ]),
+  ev('oldFriendLoss','🕯️','An empty chair',[65,100],'A friend you have known for decades is gone. The world feels a little less familiar.',[
+    ['Attend the service and grieve','Family +4 · Happiness -4 · Stress -2',()=>{fx({happiness:-4,stress:-2}); addRel(4);}, {log:'You said goodbye and let yourself grieve'}],
+    ['Spend time with the people who remain','Happiness +4 · Family +5',{happiness:4}],
+    ['Keep busy and avoid it','Stress +4 · Happiness -3',{stress:4,happiness:-3}]
+  ], {when:l=>l.friends.length>0}),
+  ev('healthCheckSenior','🩺','A check-up that matters',[65,100],'The doctor is kind and direct. The numbers need attention if you want more good years.',[
+    ['Follow the plan','Health +8 · Discipline +4 · Balance -$600',{health:8,discipline:4,balance:-600}],
+    ['Make one small change','Health +4 · Discipline +2',{health:4,discipline:2}],
+    ['Keep living exactly as before','Health -6 · Happiness +2',{health:-6,happiness:2}]
+  ]),
+  ev('familyReunion','🧺','The family reunion',[55,90],'Every branch of the family is gathering. There are old jokes, new babies, and at least one unresolved argument.',[
+    ['Help organize the day','Family +8 · Discipline +3',{discipline:3}, {log:'You helped organize a reunion the whole family remembers'}],
+    ['Sit with the people you miss','Family +7 · Happiness +6',{happiness:6}],
+    ['Leave early','Stress -2 · Family -3',{stress:-2}]
+  ]),
+  ev('wisdomCircle','🧠','A younger person asks',[70,100],'Someone much younger asks what you have learned. The question deserves a real answer.',[
+    ['Give them your honest lessons','Happiness +6 · Intelligence +3',{happiness:6,intelligence:3}],
+    ['Tell the story they need to hear','Family +5 · Happiness +5',{happiness:5}],
+    ['Say you are still figuring it out','Happiness +4 · Stress -2',{happiness:4,stress:-2}]
+  ]),
+  ev('charityGift','🎗️','A chance to give',[60,95],'A cause you care about is asking for support. You have enough to help, though not unlimited.',[
+    ['Give generously','Balance -$3,000 · Happiness +9',{balance:-3000,happiness:9}],
+    ['Give what feels right','Balance -$500 · Happiness +5',{balance:-500,happiness:5}],
+    ['Volunteer instead','Happiness +4 · Discipline +2',{happiness:4,discipline:2}]
+  ]),
+  ev('sunsetWalk','🌅','The evening walk',[70,105],'The light is gold and the air is cool. You have nowhere to be.',[
+    ['Walk the long way home','Health +4 · Happiness +6 · Stress -4',{health:4,happiness:6,stress:-4}],
+    ['Sit and watch the sun go down','Happiness +7 · Stress -5',{happiness:7,stress:-5}],
+    ['Turn back early','Stress -2',{stress:-2}]
+  ]),
+  ev('legacyLetter','💌','A letter for the family',[75,105],'You sit down to write something that might be read after you are gone. The first sentence takes an hour.',[
+    ['Write it all down','Family +8 · Happiness +6',()=>{fx({happiness:6}); addRel(8);}],
+    ['Record a voice message','Family +7 · Happiness +5',{happiness:5}],
+    ['Keep the words for yourself','Stress -2 · Happiness +3',{happiness:3}]
+  ]),
+  ev('vipGala','🥂','A private invitation',[18,80],'A gilded invitation arrives for a members-only gala. The room will be full of people whose names open doors.',[
+    ['Attend and work the room','New friend · Balance +$1,500 · Happiness +6',{balance:1500,happiness:6}, {log:'You worked the gala and found new circles'}],
+    ['Make one strategic introduction','Discipline +4 · Balance +$800',{discipline:4,balance:800}],
+    ['Send your regrets','Stress -2',{stress:-2}]
+  ], {vip:true, weight:1.6}),
+  ev('vipBoardSeat','💼','An open board seat',[25,75],'A private board has an empty seat. The invitation comes with a stipend and real influence.',[
+    ['Accept the seat','Balance +$6,000 · Discipline +4 · Stress +3',{balance:6000,discipline:4,stress:3}, {milestone:['vip','promotion'], log:'You accepted a board seat and joined a different level of decision-making'}],
+    ['Join a committee first','Balance +$2,000 · Discipline +3',{balance:2000,discipline:3}],
+    ['Decline and stay independent','Stress -2 · Happiness +2',{stress:-2,happiness:2}]
+  ], {vip:true, weight:1.5}),
+  ev('vipFounderSummit','🌐','A founders summit',[25,80],'A private summit gathers founders and investors for a weekend. The conversations are the real event.',[
+    ['Pitch your next idea','Balance +$4,000 · Discipline +3 · Stress +5',{balance:4000,discipline:3,stress:5}],
+    ['Listen and collect intelligence','Intelligence +5 · Balance +$1,000',{intelligence:5,balance:1000}],
+    ['Skip the pitch and enjoy the networking','New friend · Happiness +6',{happiness:6}]
+  ], {vip:true, weight:1.5}),
+  ev('vipPrivateIsland','🏝️','A private island',[30,85],'You are invited to a private island for a week of thoughtful conversation. Nobody needs anything from you until Monday.',[
+    ['Go and truly disconnect','Stress -15 · Happiness +12',{stress:-15,happiness:12}],
+    ['Bring your family too','Family +8 · Happiness +8 · Balance -$2,000',()=>{fx({happiness:8,balance:-2000}); addRel(8);}],
+    ['Stay home and use the week for a project','Discipline +4 · Balance +$1,000',{discipline:4,balance:1000}]
+  ], {vip:true, weight:1.4}),
+  ev('vipArtAuction','🖼️','An art auction',[25,80],'A private auction is showing a piece you cannot stop looking at. The price is not listed, which is its own kind of answer.',[
+    ['Buy the piece','Balance -$8,000 · House value +$12,000 · Happiness +7',{balance:-8000,houseValue:12000,happiness:7}, {log:'You bought a piece of art and hung it where everyone can see it'}],
+    ['Bid carefully and lose','Happiness +3 · Discipline +2',{happiness:3,discipline:2}],
+    ['Appreciate it and walk away','Happiness +5 · Stress -2',{happiness:5,stress:-2}]
+  ], {vip:true, weight:1.4})
+];
+
+EVENTS.push(...EXTRA_EVENTS);
+
 function pickEvent() {
   const recent = life.eventHistory.slice(-6);
-  const inRange = e => life.age >= e.ages[0] && life.age <= e.ages[1] && (!e.when || e.when(life));
+  const inRange = e => life.age >= e.ages[0] && life.age <= e.ages[1] && (!e.vip || vipActive()) && (!e.when || e.when(life));
   let pool = EVENTS.filter(e => inRange(e) && !recent.includes(e.key));
   if (!pool.length) pool = EVENTS.filter(inRange);
   if (!pool.length) return null;

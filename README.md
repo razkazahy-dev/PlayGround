@@ -25,10 +25,16 @@ A complete single-file life sim in `index.html`. Create a character, live one ye
 
 Open `index.html` in any modern browser. No build step or server is required.
 
-- **8 actions per year** — study, exercise, hobbies, socialize, career, education, finances, relationships.
-- **32 branching events** — choices change stats, money, bonds, careers, and the story.
-- **Full life loop** — university and graduate school, 22 careers with requirements, promotions, business, loans, homes, love, marriage, children, retirement, death, and legacy.
-- **Autosave** — progress is stored locally and resumes when you return.
-- **Responsive** — desktop dashboard and a mobile layout with a fixed age-up control.
-- **Life story export** — download a text summary of the life you built.
+- **8 core actions per year (10 with VIP)** — study, exercise, hobbies, socialize, career, education, finances, relationships, plus VIP Mentor and VIP Network.
+- **110+ branching events** — age-appropriate moments from first steps to elder years, each with real trade-offs that change stats, money, bonds, careers, and the story.
+- **God Mode** — edit identity, stats, money, career, relationships, and world state from one panel.
+- **VIP Pack** — a free, locally persistent gameplay unlock with two extra actions, exclusive events, an annual dividend, the Founders Fund, 24 restore points, and a descendant trust.
+- **Time Machine** — automatic restore points before every birthday plus manual checkpoints, with a safety snapshot created before any restore.
+- **Persistent finance system** — cash, investments, property, business equity, debt, credit score, annual history, and a full transaction ledger.
+- **Living relationships** — every NPC has a personality, mood, compatibility score, and individual interactions for time, gifts, and advice.
+- **Decision history and family legacy** — every choice is logged, lives end with a legacy summary, and play continues through descendants at age 18 with inheritance and legacy bonuses.
+- **Full life loop** — university and graduate school, careers with requirements, promotions, business, loans, homes, love, marriage, children, retirement, death, and dynasty play.
+- **Autosave** — progress and up to 24 restore points are stored locally and resume when you return.
+- **Responsive** — desktop dashboard plus a mobile layout with a fixed dock for life, actions, people, money, and aging up.
+- **Life story and ledger export** — download a text summary of the life you built or the finance ledger as CSV.
 
