@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#05040c">
+  <title>Astral Fracture — TCG Dark Fantasy &amp; Cosmic Horror</title>
+  <meta name="description" content="Astral Fracture: trading card game dark fantasy dan cosmic horror dengan Fracture Gauge, Awaken, dan Link.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <div class="aurora" aria-hidden="true"></div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <div id="app" class="app" data-turn="player">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" id="brandMark"></div>
+        <div>
+          <h1 class="brand-title">ASTRAL <span>FRACTURE</span></h1>
+          <p class="brand-sub">Duel of the Shattered Sky</p>
+        </div>
+      </div>
+
+      <div class="gauge" id="gauge" aria-label="Fracture Gauge">
+        <div class="gauge-head">
+          <span class="gauge-title">FRACTURE GAUGE</span>
+          <span class="gauge-val" id="gaugeVal">0 / 10</span>
+        </div>
+        <div class="gauge-track" id="gaugeTrack"></div>
+        <div class="gauge-foot">
+          <span id="gaugeNext">Berikutnya: Starfall</span>
+          <span id="gaugeHerald" class="gauge-herald"></span>
+        </div>
+      </div>
+
+      <nav class="top-actions" aria-label="Menu">
+        <button class="btn ghost sm" id="btnHelp" title="Cara bermain">Cara Main</button>
+        <button class="btn ghost sm" id="btnCodex" title="Codex dunia &amp; kartu">Codex</button>
+        <button class="btn ghost sm log-mobile" id="btnLog" title="Catatan pertempuran">Log</button>
+        <button class="btn ghost sm icon" id="btnSound" title="Suara on/off" aria-label="Toggle suara">♪</button>
+        <button class="btn ghost sm" id="btnNew" title="Mulai ulang duel">Duel Baru</button>
+      </nav>
+    </header>
+
+    <main class="table">
+      <aside class="warden-col">
+        <div id="enemyPanel" class="warden-panel enemy"></div>
+        <div class="relic-zone">
+          <div class="zone-label">RELIC ROW · HERALD</div>
+          <div class="relic-slots" id="enemyRelics"></div>
+        </div>
+        <div class="turn-badge" id="turnBadge">
+          <span class="turn-pulse"></span><span id="turnBadgeText">Giliranmu</span>
+        </div>
+      </aside>
+
+      <section class="arena" id="arena" aria-label="Medan pertempuran">
+        <div class="arena-rift" aria-hidden="true"></div>
+        <div class="lanes" id="lanes"></div>
+        <div class="target-hint" id="targetHint" hidden>
+          <span id="targetHintText"></span>
+          <button class="btn ghost xs" id="btnCancelTarget">Batal (Esc)</button>
+        </div>
+      </section>
+
+      <aside class="logpanel" aria-label="Catatan pertempuran">
+        <div class="log-head">
+          <span>CATATAN RETAKAN</span>
+          <button class="log-toggle" id="logToggle" title="Sembunyikan catatan">▾</button>
+        </div>
+        <div class="log" id="log"></div>
+      </aside>
+    </main>
+
+    <footer class="handbar">
+      <div class="hud player-hud">
+        <div id="playerPanel" class="warden-panel player compact"></div>
+        <div class="relic-zone">
+          <div class="zone-label">RELIC ROW</div>
+          <div class="relic-slots" id="playerRelics"></div>
+        </div>
+      </div>
+      <div class="hand-wrap">
+        <div class="action-bar" id="actionBar" hidden></div>
+        <div class="hand" id="hand" aria-label="Tanganmu"></div>
+      </div>
+      <div class="endturn-wrap">
+        <button id="btnEndTurn" class="btn endturn">
+          <span class="endturn-label">Akhiri Giliran</span>
+          <span class="endturn-icon">⌁</span>
+        </button>
+        <div class="hand-count" id="handCount"></div>
+      </div>
+    </footer>
+  </div>
+
+  <div id="fx" class="fx-layer" aria-hidden="true"></div>
+  <div id="cardPreview" class="card-preview" hidden></div>
+  <div id="banner" class="banner" aria-live="polite"></div>
+
+  <!-- ===== START SCREEN ===== -->
+  <div id="startScreen" class="overlay start-screen">
+    <div class="start-panel">
+      <div class="start-kicker">DARK FANTASY · COSMIC HORROR · TRADING CARD GAME</div>
+      <h1 class="start-title">ASTRAL <span>FRACTURE</span></h1>
+      <p class="start-lore">
+        Langit terbelah, dan sesuatu di baliknya mulai membuka mata. Setiap kartu adalah pecahan realitas
+        yang bisa kau panggil — tetapi setiap kali kau membuka retakan, sesuatu yang lebih besar ikut terbangun.
+      </p>
+      <div class="start-feats">
+        <span><b>Fracture Gauge</b> 0–10</span>
+        <span><b>Awaken</b> flip kartu tersegel</span>
+        <span><b>Link</b> 2–3 kartu</span>
+      </div>
+      <div class="start-actions">
+        <button id="btnStart" class="btn primary big">Masuk ke Retakan</button>
+        <button id="btnCodexStart" class="btn ghost big">Baca Codex</button>
+      </div>
+      <div class="start-foot">3 Lane · 20 Vitality · Deck 28 kartu · 22 kartu unik</div>
+    </div>
+  </div>
+
+  <!-- ===== CODEX ===== -->
+  <div id="codex" class="overlay modal" hidden>
+    <div class="modal-panel codex-panel" role="dialog" aria-modal="true" aria-label="Codex Astral Fracture">
+      <div class="modal-head">
+        <div>
+          <div class="modal-kicker">CODEX · ASTRAL FRACTURE</div>
+          <h2 class="modal-title">Kitab Retakan</h2>
+        </div>
+        <button class="btn ghost sm" id="btnCloseCodex">Tutup ✕</button>
+      </div>
+      <div class="codex-tabs" id="codexTabs">
+        <button class="tab active" data-tab="lore">Lore</button>
+        <button class="tab" data-tab="types">Tipe &amp; Rarity</button>
+        <button class="tab" data-tab="mechanics">Mekanik</button>
+        <button class="tab" data-tab="cards">22 Kartu</button>
+        <button class="tab" data-tab="links">Link</button>
+        <button class="tab" data-tab="rules">Cara Main</button>
+        <button class="tab" data-tab="visual">Gaya Visual</button>
+      </div>
+      <div class="codex-body" id="codexBody"></div>
+    </div>
+  </div>
+
+  <!-- ===== HELP ===== -->
+  <div id="help" class="overlay modal" hidden>
+    <div class="modal-panel help-panel" role="dialog" aria-modal="true" aria-label="Cara bermain">
+      <div class="modal-head">
+        <div>
+          <div class="modal-kicker">CARA BERMAIN</div>
+          <h2 class="modal-title">Duel dalam 4 Langkah</h2>
+        </div>
+        <button class="btn ghost sm" id="btnCloseHelp">Tutup ✕</button>
+      </div>
+      <div class="help-grid">
+        <div class="help-step"><div class="help-num">I</div><h3>Panggil &amp; Seal</h3><p>Klik kartu di tangan, lalu pilih <b>Play</b> atau <b>Seal</b>. Kartu tersegel (berbiaya 1 lebih murah) akan <b>Awaken</b> di awal giliran berikutnya: efeknya berubah dan Entity mendapat +1/+1.</p></div>
+        <div class="help-step"><div class="help-num">II</div><h3>Serang</h3><p>Klik Entity-mu yang menyala, lalu klik target. Jika musuh punya <b>Bulwark</b>, ia harus dihancurkan dulu. Saat tidak ada Entity musuh, serangan langsung ke Warden.</p></div>
+        <div class="help-step"><div class="help-num">III</div><h3>Buka Retakan</h3><p>Discard, kematian Entity, Rift, dan Awaken menaikkan <b>Fracture Gauge</b> (0–10). Di ambang 3, 6, 9 efek kosmik meledak. Tepat di 10, pemain terakhir yang menaikkan gauge memanggil <b>Astral Collapse</b>: 6 damage ke Warden lawan.</p></div>
+        <div class="help-step"><div class="help-num">IV</div><h3>Ikat Link</h3><p>Kartu tertentu yang berada bersama di papan membentuk <b>Link</b> dan memberi efek baru yang kuat. Cek tab Link di Codex. Hancurkan Warden musuh (20 Vitality → 0) untuk menang.</p></div>
+      </div>
+      <div class="help-foot">
+        <span><b>Aether</b> naik +1 tiap giliran (maks 8) dan terisi penuh di awal giliran.</span>
+        <span><b>Riftstep</b> = bisa menyerang saat dipanggil. <b>Rift Burn</b> = 2 damage saat deck habis.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== RESULT ===== -->
+  <div id="result" class="overlay result" hidden>
+    <div class="result-panel" id="resultPanel">
+      <div class="result-kicker" id="resultKicker">DUEL BERAKHIR</div>
+      <h2 class="result-title" id="resultTitle">Kemenangan</h2>
+      <p class="result-text" id="resultText"></p>
+      <div class="result-stats" id="resultStats"></div>
+      <div class="result-actions">
+        <button class="btn primary big" id="btnAgain">Duel Lagi</button>
+        <button class="btn ghost big" id="btnResultCodex">Lihat Codex</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/cards.js"></script>
+  <script src="js/art.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/sky.js"></script>
+</body>
+</html>
