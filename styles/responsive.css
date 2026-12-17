@@ -1,0 +1,366 @@
+/* LUMENFALL · responsive.css — tablet, mobile & reduced-motion behavior */
+
+/* ── large desktop tweaks ───────────────────────────────────────────────── */
+@media (max-width: 1240px) {
+  .hero { padding: 42px 36px 38px; }
+  .hero-card { width: 190px; }
+  .hero-card.hc2 { width: 200px; }
+  .hero-card.hc3 { width: 198px; }
+  .hero-visual { min-height: 430px; }
+  .hero-tag.ht1 { right: 0; }
+  .hero-tag.ht2 { left: 0; }
+  .hero h1 { font-size: clamp(40px, 4.7vw, 62px); }
+}
+
+@media (max-width: 1140px) {
+  .topbar-inner { padding: 0 20px; gap: 12px; }
+  .main-nav .nav-label { display: none; }
+  .nav-item { padding: 9px 10px; }
+  .brand-copy small { display: none; }
+  .pack-grid { gap: 14px; }
+  .shop-pack { padding: 18px; }
+  .shop-pack-main { gap: 14px; }
+  .shop-pack-art { width: 106px; }
+  .vendor-grid { gap: 13px; }
+  .vendor-card { padding: 16px; }
+  .bounty-card { gap: 10px; padding: 10px; }
+  .bounty-thumb { width: 68px; }
+}
+
+/* ── tablet ─────────────────────────────────────────────────────────────── */
+@media (max-width: 1020px) {
+  .view { padding: 26px 20px 90px; }
+  .hero { grid-template-columns: 1fr; padding: 36px 30px 30px; }
+  .hero-copy { max-width: 640px; }
+  .hero-visual { min-height: 400px; max-width: 640px; width: 100%; margin: 6px auto 0; }
+  .hero-card { width: 170px; }
+  .hero-card.hc1 { left: 12%; top: 12%; }
+  .hero-card.hc2 { width: 180px; right: 11%; top: 2%; }
+  .hero-card.hc3 { width: 176px; left: 34%; bottom: 0; }
+  .hero-ring.hr1 { width: 290px; }
+  .hero-ring.hr2 { width: 390px; }
+  .hero-tag.ht1 { top: 10%; right: 3%; }
+  .hero-tag.ht2 { bottom: 14%; left: 3%; }
+  .page-head { flex-wrap: wrap; }
+  .stat-row { justify-content: flex-start; }
+  .market-head .index-card { width: 100%; }
+  .card-modal { grid-template-columns: minmax(0, .78fr) minmax(0, 1fr); gap: 20px; }
+  .modal-card-big { width: min(235px, 84%); }
+  .market-item { grid-template-columns: 66px minmax(0, 1fr) 102px minmax(138px, auto); gap: 11px; }
+  .market-art-btn { width: 62px; }
+  .market-chart .spark { width: 86px; }
+}
+
+@media (max-width: 960px) {
+  .pack-grid { grid-template-columns: 1fr; }
+  .shop-pack { padding: 20px; }
+  .shop-pack-art { width: 124px; }
+  .shop-pack-info h3 { font-size: 26px; }
+  .pack-grid .pack-perks { display: grid; grid-template-columns: 1fr 1fr; }
+  .bounty-grid { grid-template-columns: 1fr; }
+  .bounty-thumb { width: 74px; }
+  .vendor-grid { grid-template-columns: 1fr; }
+  .vendor-box-stage { min-height: 230px; }
+  .vendor-box-stage .mystery-box { width: min(210px, 52%); }
+  .offer-grid { grid-template-columns: 1fr; }
+  .trades-banner { flex-direction: column; align-items: flex-start; gap: 14px; }
+  .section-head { flex-wrap: wrap; }
+  .bounty-head { flex-wrap: wrap; }
+  .stall-head { flex-wrap: wrap; }
+}
+
+@media (max-width: 860px) {
+  .main-nav { display: none; }
+  .topbar-inner { height: 64px; padding: 0 16px; }
+  .brand-copy small { display: block; }
+  .hud-level .lvl-copy { min-width: 78px; }
+  .hud-level .lvl-copy b { display: none; }
+  .hud-level .lvl-copy small { display: none; }
+  .hud-level { padding: 6px 10px 6px 6px; }
+  .mobile-nav {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px;
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 900;
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+    background: rgba(7, 10, 19, .92);
+    -webkit-backdrop-filter: blur(20px) saturate(140%); backdrop-filter: blur(20px) saturate(140%);
+    border-top: 1px solid var(--line);
+  }
+  .mnav-item {
+    position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    background: none; border: none; padding: 7px 2px 6px; border-radius: 12px;
+    color: var(--dim); font-size: 9px; font-weight: 700; line-height: 1.15; letter-spacing: .01em;
+    transition: color .2s, background .2s;
+  }
+  .mnav-item .ui-icon { width: 20px; height: 20px; }
+  .mnav-item.active { color: var(--lime); background: rgba(217, 255, 91, .08); }
+  .mnav-item .nav-badge { position: absolute; top: 2px; left: calc(50% + 5px); box-shadow: 0 0 0 2px rgba(7, 10, 19, .95); }
+  .view { padding: 20px 16px calc(104px + env(safe-area-inset-bottom)); min-height: calc(100vh - 64px); }
+  .toast-root { top: 72px; right: 10px; left: 10px; width: auto; }
+
+  .card-modal { grid-template-columns: 1fr; gap: 16px; }
+  .card-modal-visual { padding-top: 4px; }
+  .modal-card-big { width: min(200px, 58%); }
+  .modal-glow { width: 70%; }
+  .card-modal-info .eyebrow { justify-content: flex-start; }
+  .detail-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .help-rules { grid-template-columns: 1fr 1fr; }
+}
+
+/* ── phone ──────────────────────────────────────────────────────────────── */
+@media (max-width: 760px) {
+  .topbar-inner { height: 60px; padding: 0 13px; gap: 6px; }
+  .brand { gap: 7px; padding: 2px; }
+  .brand svg { width: 30px; height: 30px; }
+  .brand-copy strong { font-size: 14px; letter-spacing: .055em; }
+  .hud { gap: 5px; min-width: 0; }
+  .hud-cash { padding: 8px 10px 8px 9px; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .icon-btn { width: 34px; height: 34px; }
+  .icon-btn .ui-icon { width: 18px; height: 18px; }
+  .lvl-copy { min-width: 62px; }
+  .view { padding: 18px 14px calc(102px + env(safe-area-inset-bottom)); }
+  .toast-root { top: 68px; }
+
+  .page-head { flex-direction: column; align-items: stretch; gap: 16px; margin-bottom: 20px; }
+  .page-title h2 { font-size: clamp(32px, 9vw, 42px); }
+  .page-title p { font-size: 13.5px; }
+  .section-head { flex-direction: column; align-items: flex-start; gap: 8px; margin: 26px 0 14px; }
+  .section-head h2, .section-head h3 { font-size: clamp(24px, 6.6vw, 30px); }
+  .section-note { font-size: 12.5px; }
+
+  .hero { padding: 26px 20px 22px; border-radius: 26px; gap: 14px; }
+  .hero h1 { font-size: clamp(36px, 10.5vw, 48px); margin-bottom: 14px; }
+  .hero-sub { font-size: 13.5px; margin-bottom: 20px; }
+  .hero-cta { gap: 8px; }
+  .hero-cta .btn { padding: 12px 16px; font-size: 13.5px; }
+  .hero-stats { gap: 12px 22px; margin-top: 22px; padding-top: 16px; }
+  .hero-stats b { font-size: 20px; }
+  .hero-visual { min-height: 330px; }
+  .hero-card { width: 145px; }
+  .hero-card.hc1 { left: 7%; top: 14%; }
+  .hero-card.hc2 { width: 152px; right: 6%; top: 3%; }
+  .hero-card.hc3 { width: 150px; left: 31%; bottom: 0; }
+  .hero-ring.hr1 { width: 230px; }
+  .hero-ring.hr2 { width: 310px; }
+  .hero-tag.ht1 { top: 5%; right: 0; font-size: 10px; padding: 6px 9px; }
+  .hero-tag.ht2 { display: none; }
+  .hero-spark.s2 { right: 1%; }
+
+  .shop-pack { padding: 16px; border-radius: 22px; gap: 14px; }
+  .shop-pack-main { align-items: flex-start; gap: 14px; }
+  .shop-pack-art { width: 106px; }
+  .shop-pack-info h3 { font-size: 23px; }
+  .pack-grid .pack-perks { grid-template-columns: 1fr; }
+  .shop-ticker { flex-direction: column; align-items: flex-start; gap: 9px; padding: 14px 16px; font-size: 11.5px; }
+
+  .open-head { flex-direction: column; align-items: flex-start; gap: 12px; margin-bottom: 16px; }
+  .open-head h2 { font-size: clamp(30px, 8vw, 40px); }
+  .open-head p { font-size: 13px; }
+  .open-stage { min-height: 480px; padding: 32px 14px 22px; border-radius: 26px; }
+  .stage-pack.pack-combo { width: 190px; }
+  .stage-ring.sr1 { width: 260px; }
+  .stage-ring.sr2 { width: 380px; }
+  .stage-ring.sr3 { width: 520px; }
+  .stage-rip-ui { margin-top: 30px; }
+  .stash-rail { align-items: flex-start; }
+  .rail-chips { width: 100%; }
+  .stash-chip { flex: 1 1 160px; }
+  .rail-buy { margin-left: 0; width: 100%; }
+
+  .empty-stash { padding: 40px 16px 44px; border-radius: 24px; }
+  .empty-art { height: 190px; margin-bottom: 18px; }
+  .empty-pack { width: 98px; }
+  .empty-stash h2 { font-size: 34px; }
+  .empty-stash > p { font-size: 13px; }
+  .empty-steps { gap: 8px 16px; font-size: 11px; }
+
+  .reveal-head { flex-direction: column; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+  .reveal-progress { width: 100%; min-width: 0; text-align: left; }
+  .reveal-stage { padding: 24px 12px 22px; border-radius: 26px; }
+  .reveal-hand { gap: 12px 9px; padding: 8px 0 18px; }
+  .flip-card { width: clamp(112px, 34vw, 156px); }
+  .reveal-hand[data-count="7"] .flip-card { width: clamp(96px, 28vw, 140px); }
+  .readout-name { font-size: 15px; }
+  .reveal-readout { padding: 9px 12px; gap: 6px 9px; border-radius: 15px; }
+  .reveal-actions .btn { flex: 1 1 auto; }
+  .reveal-footnote { font-size: 10.5px; }
+
+  .binder-head { align-items: flex-start; }
+  .stat-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; gap: 8px; }
+  .stat-card { min-width: 0; padding: 11px 12px; border-radius: 15px; }
+  .stat-card .stat-big { font-size: 27px; }
+  .stat-card .stat-mid { font-size: 18px; }
+  .stat-card > small { font-size: 9.5px; }
+  .bounty-panel { padding: 16px; border-radius: 22px; margin-bottom: 18px; }
+  .bounty-head { flex-direction: column; align-items: flex-start; gap: 7px; }
+  .bounty-head p { font-size: 12px; }
+  .bounty-thumb { width: 70px; }
+  .binder-toolbar { align-items: flex-start; }
+  .toolbar-right { width: 100%; }
+  .toolbar-right .btn-sell { flex: 1 1 auto; }
+  .binder-grid { grid-template-columns: repeat(auto-fill, minmax(146px, 1fr)); gap: 13px 11px; }
+
+  .sub-tabs { margin-bottom: 16px; }
+  .stall-panel { padding: 14px; border-radius: 18px; }
+  .stall-head { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .listing-grid { grid-template-columns: 1fr; }
+  .market-toolbar { align-items: flex-start; }
+  .toolbar-note { font-size: 10.5px; }
+  .market-grid { gap: 8px; }
+  .market-item {
+    grid-template-columns: 60px minmax(0, 1fr); grid-template-areas: "art main" "chart buy";
+    gap: 9px 11px; padding: 10px 11px;
+  }
+  .market-art-btn { width: 60px; }
+  .market-chart { align-items: flex-start; }
+  .market-chart .spark { width: 80px; height: 28px; }
+  .market-buy { align-items: flex-end; gap: 6px; }
+  .market-price { font-size: 19px; }
+  .market-name { font-size: 15px; }
+
+  .trades-banner { padding: 16px; border-radius: 18px; }
+  .trades-arrival { width: 100%; justify-content: flex-start; }
+  .offer-card { padding: 14px; border-radius: 18px; }
+  .offer-body { padding: 10px 8px; gap: 4px; }
+  .offer-mini { width: 78px; }
+  .offer-give .offer-mini { width: 66px; }
+  .offer-side-copy b { font-size: 11px; }
+  .offer-side-copy small { font-size: 8.5px; }
+  .offer-foot { align-items: flex-start; }
+  .offer-actions { width: 100%; margin-left: 0; }
+  .offer-actions .btn { flex: 1 1 auto; }
+
+  .night-meta { width: 100%; }
+  .junk-jar { width: 100%; }
+  .vendor-card { padding: 15px; border-radius: 22px; }
+  .vendor-box-stage { min-height: 220px; }
+  .vendor-box-stage .mystery-box { width: min(200px, 62%); }
+  .stall-head { margin-top: 28px; }
+  .restock-tag { white-space: normal; }
+  .stalls-grid { grid-template-columns: 1fr; gap: 10px; }
+  .stock-art { width: 82px; }
+  .night-fineprint { padding: 0 13px; }
+
+  .modal-backdrop { padding: 10px; align-items: center; }
+  .modal { padding: 20px 16px; border-radius: 22px; max-height: calc(100dvh - 20px); }
+  .modal-x { top: 10px; right: 10px; width: 31px; height: 31px; }
+  .modal-head { margin-bottom: 14px; padding-right: 30px; }
+  .modal-head h2 { font-size: clamp(23px, 6.6vw, 30px); }
+  .modal-head p { font-size: 12px; }
+  .modal-foot-row { gap: 10px; }
+  .modal-actions .btn { flex: 1 1 auto; }
+  .card-modal-visual { padding-top: 8px; }
+  .modal-card-big { width: min(190px, 60%); }
+  .card-modal-info h2 { font-size: 30px; }
+  .detail-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .detail-chart .spark { height: 40px; }
+  .list-card-row { padding: 10px; }
+  .list-mini { width: 52px; }
+  .help-step { padding: 8px 9px; gap: 8px; }
+  .help-ico { width: 31px; height: 31px; }
+  .help-rules { grid-template-columns: 1fr; }
+  .confirm-total b { font-size: 32px; }
+  .box-open-anim { width: 150px; margin: 22px auto 18px; }
+  .box-stage-rings { width: 190px; height: 190px; margin-left: -95px; top: 22px; box-shadow: 0 0 0 24px rgba(181, 140, 255, .05), 0 0 0 48px rgba(181, 140, 255, .022); }
+  .result-card-big { width: 168px; }
+  .result-pack-big { width: 118px; }
+  .cash-big { font-size: 34px; }
+  .cash-fan span { width: 37px; height: 37px; margin: 0 -6px; }
+  .cash-fan .ui-icon { width: 17px; height: 17px; }
+  .box-result-actions .btn { flex: 1 1 auto; }
+}
+
+@media (max-width: 560px) {
+  .brand-copy small { display: none; }
+  .hud-cash { padding: 7px 9px 7px 8px; gap: 5px; font-size: 12px; }
+  .hud-cash .ui-icon { width: 15px; height: 15px; }
+  .lvl-copy { display: none; }
+  .hud-level { padding: 5px 7px; }
+  .lvl-badge { padding: 6px 7px; font-size: 10px; }
+  .stat-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stat-card.stat-completion { grid-column: 1 / -1; }
+  .binder-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px 9px; }
+  .cell-count { top: 5px; left: 5px; font-size: 8.5px; padding: 2px 5px; }
+  .cell-excl { bottom: 5px; left: 5px; font-size: 6.5px; padding: 2px 4px; gap: 2px; }
+  .cell-excl .ui-icon { width: 8px; height: 8px; }
+  .reveal-stage { padding: 18px 8px 18px; margin-left: -4px; margin-right: -4px; }
+  .reveal-hand { gap: 10px 7px; }
+  .flip-card { width: clamp(96px, 27vw, 140px); }
+  .reveal-hand[data-count="7"] .flip-card { width: clamp(88px, 25vw, 128px); }
+  .flip-card.flipped.is-big { transform: translateY(-5px) scale(1.04); }
+  .open-stage { padding: 28px 10px 20px; }
+  .stage-pack.pack-combo { width: 174px; }
+  .hero-visual { min-height: 300px; }
+  .hero-card { width: 132px; }
+  .hero-card.hc2 { width: 138px; }
+  .hero-card.hc3 { width: 136px; }
+  .hero-tag.ht1 { font-size: 9px; }
+  .hero h1 { font-size: clamp(32px, 10vw, 42px); }
+  .shop-pack-main { gap: 12px; }
+  .shop-pack-art { width: 94px; }
+  .shop-pack-info h3 { font-size: 21px; }
+  .shop-pack-info p { font-size: 12px; }
+  .pack-price-row .price { font-size: 22px; }
+  .market-item { grid-template-columns: 54px minmax(0, 1fr); gap: 8px 10px; }
+  .market-art-btn { width: 54px; }
+  .market-chips .r-chip { font-size: 8px; padding: 3px 6px; }
+  .offer-mini { width: 70px; }
+  .offer-give .offer-mini { width: 58px; }
+  .offer-swap .swap-ico { width: 27px; height: 27px; }
+  .value-delta { font-size: 7.5px; padding: 2px 4px; }
+  .offer-head { flex-wrap: wrap; }
+  .offer-timer { margin-left: 48px; }
+  .modal { padding: 18px 14px; }
+  .box-reveal-title { font-size: 25px; }
+  .detail-ability { font-size: 12px; }
+  .night-fineprint summary { font-size: 12px; }
+}
+
+@media (max-width: 390px) {
+  .topbar-inner { padding: 0 9px; gap: 4px; }
+  .brand { gap: 5px; padding: 0; }
+  .brand svg { width: 27px; height: 27px; }
+  .brand-copy strong { font-size: 12.5px; letter-spacing: .04em; }
+  .js-help-btn { display: none; }
+  .hud { gap: 4px; }
+  .hud-cash { padding: 6px 8px 6px 7px; gap: 4px; font-size: 11.5px; }
+  .hud-cash .ui-icon { width: 14px; height: 14px; }
+  .hud-level { padding: 4px; }
+  .lvl-badge { padding: 5px 6px; font-size: 9.5px; }
+  .icon-btn { width: 31px; height: 31px; }
+  .icon-btn .ui-icon { width: 16px; height: 16px; }
+  .hero { padding: 22px 15px 18px; }
+  .hero h1 { font-size: 31px; }
+  .hero-visual { min-height: 274px; }
+  .hero-card { width: 118px; }
+  .hero-card.hc2 { width: 124px; }
+  .hero-card.hc3 { width: 122px; }
+  .hero-stats { gap: 10px 16px; }
+  .shop-pack-art { width: 82px; }
+  .stage-pack.pack-combo { width: 160px; }
+  .binder-grid { gap: 10px 8px; }
+  .sub-tab { padding: 9px 9px; font-size: 12px; }
+  .offer-mini { width: 64px; }
+  .offer-give .offer-mini { width: 54px; }
+  .offer-body { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+  .modal { padding: 16px 12px; border-radius: 20px; }
+  .result-card-big { width: 148px; }
+  .cash-fan span { width: 33px; height: 33px; }
+}
+
+@media (max-width: 350px) {
+  .brand-copy strong { display: none; }
+}
+
+/* ── touch devices: avoid sticky hover lift ─────────────────────────────── */
+@media (hover: none) {
+  .binder-cell:hover, .market-item:hover, .vendor-card:hover, .stock-card:hover, .shop-pack:hover { transform: none; }
+  .flip-card:not(.flipped):hover { transform: none; }
+  .shop-pack:hover .pack-float .pack-art { transform: none; }
+}
+
+/* ── reduced motion ─────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
+  .flip-inner { transition-duration: .01ms !important; }
+  .pack-float, .hero-spark, .card-back .back-orbit { animation: none !important; }
+}
