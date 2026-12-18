@@ -1,12 +1,13 @@
 // LUMENFALL — app orchestration: rendering, events, timers, pack/box cinematics.
 import {
-  CARDS, CARD_BY_ID, RARITIES, PACKS, PACK_ORDER, BOXES, VENDORS, levelInfo,
+  CARDS, CARD_BY_ID, RARITIES, PACKS, PACK_ORDER, BOXES, VENDORS, FREE_BUFF, levelInfo,
 } from './data.js';
 import {
   state, ui, loadState, saveState, resetGame, fmt, countOf,
   buyPack, rollPack, acquireCard, mergeProgression, claimBounty, marketTick, buyFromMarket,
   createListing, cancelListing, processListings, quickSellTotal, quickSellDuplicates, quickSellOne,
   makeOffer, acceptOffer, declineOffer, restockVendor, buyVendorSingle, openBox,
+  claimFreeBuff, consumeBuffPack, buffStreak,
 } from './core.js';
 import {
   icon, brandMark, packArt, boxArt, vendorAvatar, renderCard, silhouetteCard, cardBackHTML,
@@ -185,6 +186,31 @@ function errorToast(title, sub) {
 }
 
 // ── shop / packs ──────────────────────────────────────────────────────────
+function claimBuffAction(el) {
+  const rect = el?.getBoundingClientRect?.();
+  const res = claimFreeBuff();
+  if (!res.ok) {
+    Sound.error();
+    const wait = fmtWait(res.waitMs || 0);
+    toast('Blessing still recharging', { sub: `The charm is ready again in ${wait}.`, type: 'info', iconName: 'clock' });
+    return;
+  }
+  Sound.buff();
+  if (rect) {
+    confettiBurst({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, count: 36, colors: ['#d9ff5b', '#5fe6d0', '#b58cff', '#ffe66d', '#ffffff'], power: 14, gravity: 0.3, scalar: 0.95 });
+    coinBurst({ count: 10, y: rect.top });
+  }
+  renderAll({ keepScroll: true });
+  toast(`${FREE_BUFF.name} claimed — free!`, { sub: `Lucky Streak armed: next ${res.streak} pack rip${res.streak === 1 ? '' : 's'} roll boosted Rare+ odds.`, type: 'rare', iconName: 'sparkle', duration: 4600 });
+  pulseClass($('.free-buff'), 'bump', 700);
+}
+
+function fmtWait(ms) {
+  const s = Math.ceil(ms / 1000);
+  if (s < 60) return `${s}s`;
+  return `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, '0')}s`;
+}
+
 function buyPackAction(tier, el) {
   const res = buyPack(tier);
   if (!res.ok) {
@@ -312,7 +338,9 @@ function completeRip(tier) {
     return;
   }
   state.packs.splice(idx, 1);
+  const blessed = buffStreak() > 0;
   const ids = rollPack(tier);
+  if (blessed) consumeBuffPack();
   const results = [];
   const pulls = ids.map(id => {
     const res = acquireCard(id, { xp: true });
@@ -323,7 +351,7 @@ function completeRip(tier) {
   const best = pulls.reduce((acc, p) => (RARITIES[CARD_BY_ID[p.cardId].rarity].rank > RARITIES[acc].rank ? CARD_BY_ID[p.cardId].rarity : acc), 'common');
   state.stats.packsOpened += 1;
   ui.ripping = false;
-  ui.opening = { tier, cards: pulls, revealed: pulls.map(() => false), readoutIndex: null, best: 'common', packBest: best, progress };
+  ui.opening = { tier, cards: pulls, revealed: pulls.map(() => false), readoutIndex: null, best: 'common', packBest: best, progress, blessed };
   const remainingSame = state.packs.find(p => p.tier === tier);
   ui.selectedPackTier = remainingSame ? tier : (state.packs[0]?.tier || null);
   Sound.whoosh();
@@ -688,6 +716,7 @@ function handleAction(action, el, e) {
       $('#packShelf')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       break;
     case 'buy-pack': buyPackAction(el.dataset.tier, el); break;
+    case 'claim-buff': claimBuffAction(el); break;
     case 'select-pack':
       ui.selectedPackTier = el.dataset.tier;
       Sound.click();
@@ -785,6 +814,12 @@ function tickSecond() {
   if (state.offers.length !== beforeOffers) {
     chromeDirty = true;
     if (ui.tab === 'market' && ui.marketSub === 'trades') dirty = true;
+  }
+  // free buff recharge finishes -> refresh shop button
+  if (state.buff && state.buff.readyAt && now >= state.buff.readyAt) {
+    state.buff.readyAt = 0;
+    chromeDirty = true;
+    if (!modalOpen() && ui.tab === 'shop') dirty = true;
   }
   // spawn new offer
   if (now >= state.nextOfferAt) {

@@ -1,11 +1,11 @@
 // Pure view templates. All interactivity is wired in app.js via data-action attributes.
 import {
   CARDS, CARD_BY_ID, RARITIES, RARITY_ORDER, PACKS, PACK_ORDER, VENDORS, BOXES, BOX_ORDER,
-  packSecretChance, packSrPlusChance, levelInfo,
+  packSecretChance, packSrPlusChance, levelInfo, FREE_BUFF,
 } from './data.js';
 import {
   state, ui, fmt, priceOf, countOf, seenOf, seenCount, dupCount, totalInHand, collectionValue,
-  quickSellTotal, LISTING_OPTIONS, offerValue, level,
+  quickSellTotal, LISTING_OPTIONS, offerValue, level, buffStreak, buffReadyIn, buffReadyAt, boostedOdds,
 } from './core.js';
 import {
   icon, renderCard, silhouetteCard, packArt, boxArt, vendorAvatar, sparkline, cardBackHTML, elementIcon,
@@ -60,6 +60,8 @@ export function renderShop() {
       </div>
     </div>
 
+    ${freeBuffCard()}
+
     <div class="section-head shelf-head" id="packShelf">
       <div>
         <span class="eyebrow">Step 01 · Choose your pack</span>
@@ -78,12 +80,53 @@ export function renderShop() {
   </section>`;
 }
 
+function waitText(ms) {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  if (s < 60) return `${s}s`;
+  return `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, '0')}s`;
+}
+const fmtOdds = n => (Math.abs(n - Math.round(n)) < 0.05 ? String(Math.round(n)) : n.toFixed(1));
+
+function freeBuffCard() {
+  const streak = buffStreak();
+  const wait = buffReadyIn();
+  const ready = wait <= 0;
+  return `<section class="free-buff ${streak > 0 ? 'is-active' : ''} ${ready ? 'is-ready' : 'is-cooling'}" aria-labelledby="freeBuffTitle">
+    <div class="free-buff-medallion" aria-hidden="true">
+      <span class="free-buff-orbit"></span>
+      <span class="free-buff-star">${icon('sparkle')}</span>
+      <span class="free-buff-free">FREE</span>
+    </div>
+    <div class="free-buff-copy">
+      <span class="eyebrow">${icon('bag')} Free shop item · ${streak > 0 ? `Lucky Streak armed ×${streak}` : 'No cash needed'}</span>
+      <h3 id="freeBuffTitle">${FREE_BUFF.name} <span class="free-buff-price">${fmt(0)}</span></h3>
+      <p>${FREE_BUFF.description}</p>
+      <div class="free-buff-pills">
+        <span>${icon('sparkle')} Next ${FREE_BUFF.packs} pack rips boosted</span>
+        <span>${icon('trendUp')} Rare+ odds ×1.5</span>
+        <span>${icon('clock')} Recharges every ${Math.round(FREE_BUFF.cooldownMs / 1000)}s</span>
+        ${streak > 0 ? `<span class="free-buff-live">${icon('bolt')} ${streak} blessed rip${streak === 1 ? '' : 's'} left</span>` : ''}
+      </div>
+    </div>
+    <div class="free-buff-action">
+      ${ready
+        ? `<button class="btn btn-buff" data-action="claim-buff">${icon('sparkle')} ${streak > 0 ? `Claim +${FREE_BUFF.packs} more` : 'Claim free buff'}</button>
+           <small>${streak > 0 ? `Stacks up to ${FREE_BUFF.maxStreak} blessed rips` : 'Always free. No catch, no fine print.'}</small>`
+        : `<button class="btn btn-buff-wait" disabled>${icon('clock')} Recharging · <span data-countdown="${buffReadyAt()}">${waitText(wait)}</span></button>
+           <small>${streak > 0 ? `<b>${streak}</b> blessed rip${streak === 1 ? '' : 's'} still active` : 'Next blessing is charging up'}</small>`}
+    </div>
+  </section>`;
+}
+
 function shopPack(cfg, i) {
   const afford = state.cash >= cfg.price;
-  const pct = Math.round(packSecretChance(cfg) * 1000) / 10;
-  const srPct = Math.round(packSrPlusChance(cfg) * 100);
+  const blessed = buffStreak() > 0;
+  const odds = boostedOdds(cfg.odds);
+  const shownCfg = { ...cfg, odds };
+  const pct = Math.round(packSecretChance(shownCfg) * 1000) / 10;
+  const srPct = Math.round(packSrPlusChance(shownCfg) * 100);
   const colors = { common: '#a8b3c7', rare: '#58a6ff', sr: '#c17bff', ur: '#ffc24b', sh: '#ff7ad9' };
-  return `<article class="shop-pack" style="--accent:${cfg.accent};--accent2:${cfg.accent2};--i:${i}">
+  return `<article class="shop-pack ${blessed ? 'is-blessed' : ''}" style="--accent:${cfg.accent};--accent2:${cfg.accent2};--i:${i}">
     <div class="shop-pack-main">
       <div class="shop-pack-art"><div class="pack-float">${packArt(cfg.id)}</div></div>
       <div class="shop-pack-info">
@@ -94,11 +137,12 @@ function shopPack(cfg, i) {
       </div>
     </div>
     <div class="odds-block">
+      ${blessed ? `<div class="odds-blessed">${icon('sparkle')} Blessed odds active — Rare+ boosted</div>` : ''}
       <div class="odds-bar" role="img" aria-label="Rarity odds">
-        ${RARITY_ORDER.map(k => `<i style="width:${Math.max(cfg.odds[k], 0.6)}%;background:${colors[k]}" title="${RARITIES[k].label} ${cfg.odds[k]}%"></i>`).join('')}
+        ${RARITY_ORDER.map(k => `<i style="width:${Math.max(odds[k], 0.6)}%;background:${colors[k]}" title="${RARITIES[k].label} ${fmtOdds(odds[k])}%"></i>`).join('')}
       </div>
       <div class="odds-legend">
-        ${RARITY_ORDER.map(k => `<span><i style="background:${colors[k]}"></i>${RARITIES[k].short} <b>${cfg.odds[k]}%</b></span>`).join('')}
+        ${RARITY_ORDER.map(k => `<span><i style="background:${colors[k]}"></i>${RARITIES[k].short} <b>${fmtOdds(odds[k])}%</b></span>`).join('')}
       </div>
     </div>
     <ul class="pack-perks">
@@ -134,6 +178,7 @@ export function renderOpen() {
   }
   const tier = activePackTier();
   const cfg = PACKS[tier];
+  const streak = buffStreak();
   return `<section class="tab-view open-view">
     <div class="open-head">
       <div>
@@ -143,7 +188,8 @@ export function renderOpen() {
       </div>
       <button class="btn btn-ghost btn-sm" data-action="tab" data-tab="shop">${icon('bag')} Shop packs</button>
     </div>
-    <div class="open-stage tier-${tier}">
+    ${streak > 0 ? `<div class="buff-banner">${icon('sparkle')}<span><b>${FREE_BUFF.name} active</b> — your next ${streak} pack rip${streak === 1 ? '' : 's'} roll boosted Rare+ odds.</span><button class="buff-banner-link" data-action="tab" data-tab="shop">${streak < FREE_BUFF.maxStreak ? 'Stack more in Shop' : 'Active'}</button></div>` : ''}
+    <div class="open-stage tier-${tier} ${streak > 0 ? 'is-blessed' : ''}">
       <div class="stage-burst"></div>
       <div class="stage-ring sr1"></div><div class="stage-ring sr2"></div><div class="stage-ring sr3"></div>
       <div class="stage-pack-wrap">
@@ -193,7 +239,7 @@ function renderReveal() {
   return `<section class="tab-view reveal-view glow-${op.best}" data-tier="${op.tier}">
     <div class="reveal-head">
       <div>
-        <span class="eyebrow">${cfg.series} · ${cfg.name}</span>
+        <span class="eyebrow">${cfg.series} · ${cfg.name}${op.blessed ? ' · <b class="blessed-mark">✦ Blessed rip</b>' : ''}</span>
         <h2 class="reveal-title">${allRev ? 'Pack complete!' : 'Flip your pulls'}</h2>
       </div>
       <div class="reveal-progress">
@@ -222,7 +268,7 @@ function renderReveal() {
         <button class="btn btn-primary" data-action="collect-pack" id="collectBtn" ${allRev ? '' : 'disabled'}>${icon('check')} <span>${allRev ? 'Collect all' : `Reveal all cards first`}</span></button>
       </div>
     </div>
-    <p class="reveal-footnote">${icon('info')} Cards are already saved to your binder. Rarer cards trigger bigger celebrations — and maybe a bounty.</p>
+    <p class="reveal-footnote">${icon('info')} ${op.blessed ? 'Lumen Blessing boosted this rip’s Rare+ odds. ' : ''}Cards are already saved to your binder. Rarer cards trigger bigger celebrations — and maybe a bounty.</p>
   </section>`;
 }
 

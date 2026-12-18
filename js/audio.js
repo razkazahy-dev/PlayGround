@@ -145,6 +145,12 @@ class SoundEngine {
     this.coin();
   }
 
+  buff() {
+    [587, 740, 880, 1175].forEach((f, i) => this.tone(f, 0.32, { type: 'sine', gain: 0.085, when: i * 0.075 }));
+    this.noise(0.55, { gain: 0.045, freq: 3200, q: 1.2, when: 0.04 });
+    this.tone(1760, 0.5, { type: 'triangle', gain: 0.04, when: 0.3 });
+  }
+
   levelUp() {
     [392, 523, 659, 784, 1046, 1318].forEach((f, i) => this.tone(f, 0.36, { type: 'triangle', gain: 0.1, when: i * 0.085 }));
   }
