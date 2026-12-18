@@ -374,6 +374,127 @@ export const CARDS = [
     flavor: 'It has swallowed a thousand suns and still says goodnight to each one.', motif: 'whale',
     palette: { a: '#050a1e', b: '#18245c', c: '#a9f6ff', m: '#7b8cff', d: '#02040f' },
   },
+
+  // ── SERIES 01 · ECLIPSE EXPANSION ────────────────────────────────────────
+  {
+    id: 'moss-sprite', num: 'C16', name: 'Moss Sprite', epithet: 'Softly Rooted',
+    rarity: 'common', element: 'Verdant', tribe: 'Sprite', cost: 1, power: 2, basePrice: 9,
+    ability: { name: 'Rooted Glow', text: 'Gain +1 Power while you control another Verdant card.' },
+    flavor: 'It grows on you. Literally, if you stand still too long.', motif: 'wisp',
+    palette: { a: '#0b2f1c', b: '#1c5a31', c: '#c8ff9e', m: '#9fe870', d: '#061a0e' },
+  },
+  {
+    id: 'static-hare', num: 'C17', name: 'Static Hare', epithet: 'Pocket Thundercloud',
+    rarity: 'common', element: 'Storm', tribe: 'Beast', cost: 2, power: 2, basePrice: 9,
+    ability: { name: 'Static Hop', text: 'Deal 1 damage to a random enemy when this card enters a lane.' },
+    flavor: 'Petting is not recommended. Unless you enjoy surprises.', motif: 'rabbit',
+    palette: { a: '#151a3d', b: '#2e3b7a', c: '#ffe66d', m: '#b8c4ff', d: '#0a0e24' },
+  },
+  {
+    id: 'honey-crab', num: 'C18', name: 'Honey Crab', epithet: 'Sticky Pinch',
+    rarity: 'common', element: 'Solar', tribe: 'Beast', cost: 2, power: 2, basePrice: 10,
+    ability: { name: 'Sweet Shell', text: 'Restore 1 Aura when this card blocks an attack.' },
+    flavor: 'Smells like breakfast. Pinches like regret.', motif: 'crab',
+    palette: { a: '#3a220a', b: '#7a4614', c: '#ffd77a', m: '#ffb24a', d: '#221204' },
+  },
+  {
+    id: 'moonpetal-fox', num: 'R13', name: 'Moonpetal Fox', epithet: 'Gardener of Midnight',
+    rarity: 'rare', element: 'Lunar', tribe: 'Beast', cost: 3, power: 4, basePrice: 46,
+    ability: { name: 'Moonlit Pounce', text: 'Gain +1 Power for each Lunar ally in play.' },
+    flavor: 'It gardens only by moonlight. The flowers are sworn to secrecy.', motif: 'fox',
+    palette: { a: '#17183f', b: '#372c78', c: '#ffd1f7', m: '#b79cff', d: '#0b0c24' },
+  },
+  {
+    id: 'gale-heron', num: 'R14', name: 'Gale Heron', epithet: 'Cuts Through Squalls',
+    rarity: 'rare', element: 'Storm', tribe: 'Avian', cost: 4, power: 4, basePrice: 48,
+    ability: { name: 'Eye of the Squall', text: 'Ignore lane effects while attacking.' },
+    flavor: 'It flies through storms the way others walk through doors.', motif: 'bird',
+    palette: { a: '#0c2c38', b: '#1c5a70', c: '#ffe58a', m: '#8fe6ff', d: '#061820' },
+  },
+  {
+    id: 'amber-oracle', num: 'R15', name: 'Amber Oracle', epithet: 'Golden Forecast',
+    rarity: 'rare', element: 'Solar', tribe: 'Oracle', cost: 4, power: 4, basePrice: 50,
+    ability: { name: 'Amber Glimpse', text: 'Look at the top card of your deck at the start of each turn.' },
+    flavor: 'The future is cloudy, with a strong chance of treasure.', motif: 'sphinx',
+    palette: { a: '#3b2607', b: '#845414', c: '#fff0a8', m: '#ffc24b', d: '#221404' },
+  },
+  {
+    id: 'coral-leviathan', num: 'SR11', name: 'Coral Leviathan', epithet: 'The Living Reef',
+    rarity: 'sr', element: 'Tide', tribe: 'Leviathan', cost: 6, power: 7, basePrice: 128,
+    ability: { name: 'Tidal Bloom', text: 'Summon a 1/1 Reefling in an empty lane when played.' },
+    flavor: 'The reef is not its home. The reef is its garden.', motif: 'kraken',
+    palette: { a: '#08253c', b: '#12506a', c: '#ffb3a8', m: '#ff8f8a', d: '#041522' },
+  },
+  {
+    id: 'elderwood-dryad', num: 'SR12', name: 'Elderwood Dryad', epithet: 'Seed of the First Forest',
+    rarity: 'sr', element: 'Verdant', tribe: 'Spirit', cost: 5, power: 5, basePrice: 134,
+    ability: { name: 'Bloomfall', text: 'Heal all friendly cards for 2 Aura each turn.' },
+    flavor: 'She remembers when this forest was a single seed.', motif: 'dryad',
+    palette: { a: '#0c2b1c', b: '#1f5534', c: '#e4ff9c', m: '#7be08a', d: '#06170e' },
+  },
+  {
+    id: 'stormglass-owl', num: 'SR13', name: 'Stormglass Owl', epithet: 'Circuit of Thunder',
+    rarity: 'sr', element: 'Storm', tribe: 'Automaton', cost: 5, power: 6, basePrice: 142,
+    ability: { name: 'Arcane Circuit', text: 'Copy the first Storm spell you cast each turn.' },
+    flavor: 'Its eyes are clockwork. Its thoughts are thunder.', motif: 'owl',
+    palette: { a: '#121238', b: '#2c2c74', c: '#ffe66d', m: '#9db8ff', d: '#080822' },
+  },
+  {
+    id: 'merchants-lantern', num: 'SR14', name: 'Merchant\'s Lantern', epithet: 'Priceless, Probably',
+    rarity: 'sr', element: 'Aether', tribe: 'Relic', cost: 4, power: 2, basePrice: 175,
+    exclusive: 'mags', ability: { name: 'Fair Trade', text: 'Draw a card whenever you play a card from the market.' },
+    flavor: 'Mags insists it is priceless. Also, it is for sale.', motif: 'lantern',
+    palette: { a: '#1b261c', b: '#3d4f38', c: '#ffd98a', m: '#e8a45f', d: '#0d140d' },
+  },
+  {
+    id: 'seraph-emberwing', num: 'UR08', name: 'Seraph Emberwing', epithet: 'Last Light of Evening',
+    rarity: 'ur', element: 'Aether', tribe: 'Phoenix', cost: 8, power: 10, basePrice: 540,
+    ability: { name: 'Last Dawn', text: 'The first time this card would fall, return it with +2 Power.' },
+    flavor: 'It carries the morning in its feathers, even at midnight.', motif: 'phoenix',
+    palette: { a: '#2c0b24', b: '#7a2048', c: '#ffef9e', m: '#ffb36b', d: '#150512' },
+  },
+  {
+    id: 'morrow-abyss-whale', num: 'UR09', name: 'Morrow, the Abyss Whale', epithet: 'Singer of the Drowned',
+    rarity: 'ur', element: 'Tide', tribe: 'Drifter', cost: 9, power: 10, basePrice: 640,
+    ability: { name: 'Pressure Song', text: 'Return the lowest-Power enemy card to its owner\'s hand at end of turn.' },
+    flavor: 'It sings in a key that only the drowned understand.', motif: 'whale',
+    palette: { a: '#031525', b: '#0c3554', c: '#62f0ff', m: '#4ca8d8', d: '#010b14' },
+  },
+  {
+    id: 'tempest-kirin', num: 'UR10', name: 'Tempest Kirin', epithet: 'Crowned in Lightning',
+    rarity: 'ur', element: 'Storm', tribe: 'Beast', cost: 8, power: 10, basePrice: 700,
+    ability: { name: 'Thunder Crown', text: 'Your Storm cards gain +2 Power while this card is in play.' },
+    flavor: 'Its mane is a weather warning.', motif: 'stag',
+    palette: { a: '#120a3a', b: '#352078', c: '#fff27a', m: '#b48aff', d: '#07041d' },
+  },
+  {
+    id: 'platinum-sphinx', num: 'UR11', name: 'Platinum Sphinx', epithet: 'Zolt\'s Finest Investment',
+    rarity: 'ur', element: 'Solar', tribe: 'Oracle', cost: 8, power: 9, basePrice: 820,
+    exclusive: 'zolt', ability: { name: 'Golden Riddle', text: 'The first time you would lose cash each turn, gain 100 instead.' },
+    flavor: 'Zolt gold-plated the riddle. The answer is still "more gold".', motif: 'sphinx',
+    palette: { a: '#25221c', b: '#5f5847', c: '#ffffff', m: '#e8eef7', d: '#11100c' },
+  },
+  {
+    id: 'solenne-lumen-architect', num: 'SH05', name: 'Solenne, the Lumen Architect', epithet: 'Drew the First Constellation',
+    rarity: 'sh', element: 'Aether', tribe: 'Sovereign', cost: 10, power: 12, basePrice: 1600,
+    ability: { name: 'Shape the Sky', text: 'Create a copy of a friendly card. It gains +2 Power.' },
+    flavor: 'She drew the first star with one steady line and never looked back.', motif: 'ouroboros',
+    palette: { a: '#071522', b: '#173b55', c: '#fff3b0', m: '#7ee8ff', d: '#030a12' },
+  },
+  {
+    id: 'vesper-first-star', num: 'SH06', name: 'Vesper, the First Star', epithet: 'Before There Was Light',
+    rarity: 'sh', element: 'Void', tribe: 'Sovereign', cost: 11, power: 14, basePrice: 2300,
+    ability: { name: 'Event Horizon', text: 'Halve the Power of all opposing cards when played.' },
+    flavor: 'Before there was light, there was a decision to make some.', motif: 'voidking',
+    palette: { a: '#090414', b: '#28103e', c: '#ff8ad8', m: '#d08bff', d: '#030108' },
+  },
+  {
+    id: 'nyxara-eclipse-crown', num: 'SH07', name: 'Nyxara, the Eclipse Crown', epithet: 'The Dark That Wears a Crown',
+    rarity: 'sh', element: 'Lunar', tribe: 'Sovereign', cost: 10, power: 13, basePrice: 2800,
+    exclusive: 'nyx', ability: { name: 'Total Eclipse', text: 'Opponents cannot play cards with Power 5 or less while Nyxara is in play.' },
+    flavor: 'She is not in the darkness. The darkness is in her debt.', motif: 'lion',
+    palette: { a: '#070410', b: '#21103c', c: '#ff7ad9', m: '#b48aff', d: '#020108' },
+  },
 ];
 
 export const CARD_BY_ID = Object.fromEntries(CARDS.map(c => [c.id, c]));
@@ -420,9 +541,25 @@ export const PACKS = {
     perks: ['8 cards per pack', 'Ultra Rare or better guaranteed', '44% Super Rare per card'],
     accent: '#b388ff', accent2: '#5ff2ff', artSuper: 'CELESTIAL VAULT', artBig: 'Celestial',
   },
+  mythic: {
+    id: 'mythic', name: 'Mythic Pack', series: 'Mythic Codex', price: 1350, cards: 10,
+    guarantee: 'ur', guaranteeLabel: 'Ultra Rare+ guaranteed', tag: '10 cards · 6% SH',
+    odds: { common: 4, rare: 18, sr: 46, ur: 26, sh: 6 },
+    blurb: 'Ten codex-sealed cards packed with Super Rares and a real shot at the rainbow. Built for serious collectors.',
+    perks: ['10 cards per pack', 'Ultra Rare or better guaranteed', '6% Secret Holo per card'],
+    accent: '#ff6fb5', accent2: '#ffd166', artSuper: 'MYTHIC CODEX', artBig: 'Mythic',
+  },
+  eclipse: {
+    id: 'eclipse', name: 'Eclipse Pack', series: 'Eclipse Vault', price: 2600, cards: 12,
+    guarantee: 'ur', guaranteeLabel: 'Ultra Rare+ guaranteed', tag: '12 cards · 10% SH',
+    odds: { common: 2, rare: 13, sr: 48, ur: 27, sh: 10 },
+    blurb: 'Twelve eclipse-sealed cards, the rarest pull rates in the Archive, and an Ultra Rare or better guaranteed. The ultimate rip.',
+    perks: ['12 cards per pack', 'Ultra Rare or better guaranteed', '10% Secret Holo per card'],
+    accent: '#ff4fd8', accent2: '#7c4dff', artSuper: 'ECLIPSE VAULT', artBig: 'Eclipse',
+  },
 };
 
-export const PACK_ORDER = ['spark', 'standard', 'premium', 'vintage', 'celestial'];
+export const PACK_ORDER = ['spark', 'standard', 'premium', 'vintage', 'celestial', 'mythic', 'eclipse'];
 
 // Pity meter: unlucky packs build charge; a full meter guarantees SR+ on the next rip.
 export const PITY = { threshold: 10 };
@@ -444,6 +581,9 @@ export const QUESTS = [
   { id: 'q-rare-1', title: 'Lucky Glimmer', desc: 'Obtain a Super Rare or better card', metric: 'rarePlusFound', target: 1, cash: 90, xp: 50, icon: 'sparkle' },
   { id: 'q-ur-1', title: 'Crown Jewel', desc: 'Obtain an Ultra Rare or better card', metric: 'urPlusFound', target: 1, cash: 200, xp: 110, icon: 'star' },
   { id: 'q-spend-150', title: 'Support the Shop', desc: 'Spend $150 at shops and stalls', metric: 'spent', target: 150, cash: 65, xp: 35, icon: 'bag' },
+  { id: 'q-open-8', title: 'Pack Maniac', desc: 'Open 8 card packs', metric: 'packsOpened', target: 8, cash: 320, xp: 170, icon: 'cards' },
+  { id: 'q-spend-1000', title: 'High Roller', desc: 'Spend $1,000 at shops and stalls', metric: 'spent', target: 1000, cash: 280, xp: 150, icon: 'crown' },
+  { id: 'q-vault-1', title: 'Archive Investor', desc: 'Claim 1 Archive Vault milestone', metric: 'vaultClaimed', target: 1, cash: 180, xp: 90, icon: 'gift' },
 ];
 
 // Permanent achievements — one-time coin + XP payouts.
@@ -488,6 +628,25 @@ export const ACHIEVEMENTS = [
     check: s => s.stats.earned >= 2500 },
   { id: 'a-level-5', name: 'Seasoned Hunter', desc: 'Reach collector level 5', icon: 'bolt', cash: 200, xp: 0,
     check: s => levelInfo(s.xp).level >= 5 },
+  { id: 'a-rip-50', name: 'Foil Fanatic', desc: 'Open 50 packs', icon: 'cards', cash: 900, xp: 350,
+    check: s => s.stats.packsOpened >= 50 },
+  { id: 'a-buff-2', name: 'Twice Blessed', desc: 'Claim 2 free Lumen Blessings', icon: 'sparkle', cash: 120, xp: 60,
+    check: s => (s.buff?.claimed || 0) >= 2 },
+  { id: 'a-vault-1', name: 'Vault Keeper', desc: 'Claim an Archive Vault milestone', icon: 'gift', cash: 120, xp: 60,
+    check: s => (s.vaultClaimed?.length || 0) >= 1 },
+  { id: 'a-spend-10k', name: 'Patron of the Archive', desc: 'Spend $10,000 at shops and stalls', icon: 'bag', cash: 600, xp: 250,
+    check: s => s.stats.spent >= 10000 },
+];
+
+// Discovery Vault — claimable milestones that pay out as your binder fills up.
+export const VAULT_MILESTONES = [
+  { id: 'v-10', name: 'First Spark', count: 10, cash: 160, xp: 60, packs: [{ tier: 'standard', n: 1 }] },
+  { id: 'v-20', name: 'Curio Cabinet', count: 20, cash: 320, xp: 120, packs: [{ tier: 'premium', n: 1 }] },
+  { id: 'v-30', name: 'Halfway Hunter', count: 30, cash: 560, xp: 200, packs: [{ tier: 'vintage', n: 1 }] },
+  { id: 'v-40', name: 'Vault Regular', count: 40, cash: 900, xp: 300, packs: [{ tier: 'celestial', n: 1 }] },
+  { id: 'v-50', name: 'Lightkeeper', count: 50, cash: 1500, xp: 480, packs: [{ tier: 'mythic', n: 1 }] },
+  { id: 'v-60', name: 'Eclipse Chaser', count: 60, cash: 2400, xp: 750, packs: [{ tier: 'eclipse', n: 1 }] },
+  { id: 'v-all', name: 'Grand Archivist', count: CARDS.length, all: true, cash: 5000, xp: 1500, packs: [{ tier: 'eclipse', n: 2 }] },
 ];
 
 // Free shop item: a recurring no-cost buff that blesses the next few pack rips.
@@ -495,10 +654,11 @@ export const FREE_BUFF = {
   id: 'lumen-blessing',
   name: 'Lumen Blessing',
   tagline: 'A free favor from the Archive',
-  description: 'Arms a Lucky Streak: your next 3 pack rips roll boosted Rare+ odds. Costs nothing — just claim it when the charm recharges.',
-  cooldownMs: 90000,
-  packs: 3,
-  maxStreak: 9,
+  description: 'Arms a Lucky Streak: your next 4 pack rips roll massively boosted Rare+ odds AND each guarantees a Super Rare or better. Costs nothing — claim it whenever the charm recharges.',
+  cooldownMs: 60000,
+  packs: 4,
+  maxStreak: 12,
+  guarantee: 'sr',
 };
 
 export const VENDORS = {
@@ -556,14 +716,53 @@ export const BOXES = {
       ['Vintage pack', 16], ['High-rarity card', 16], ['Premium pack', 10],
     ],
   },
+  opal: {
+    id: 'opal', name: 'Opal Mystery Box', vendor: 'mags', price: 1050, tier: 'IV',
+    tagline: 'Mags found a whole crate. Allegedly.',
+    blurb: 'An iridescent opal box that catches every lantern in the market. Mags says it fell off a very nice wagon.',
+    highlights: ['Mythic pack · 14%', 'Exclusive card · 12%', 'Cash up to $2,100'],
+    accent: '#9be7ff', accent2: '#6b7cff',
+    odds: [
+      ['Junk', 8], ['Cash · $450–$1,250', 20], ['Loose card (SR–UR)', 20],
+      ['Mythic pack', 14], ['Vintage pack', 14], ['Vendor-exclusive card', 12],
+      ['Grand cash · $1,300–$2,100', 12],
+    ],
+  },
+  platinum: {
+    id: 'platinum', name: 'Platinum Mystery Box', vendor: 'zolt', price: 1500, tier: 'IV',
+    tagline: 'Gold was last season. Platinum is forever.',
+    blurb: 'Zolt had this one platinum-plated twice "for structural prestige". It weighs as much as a small dog.',
+    highlights: ['Mythic pack · 20%', 'Celestial pack · 8%', 'Grand prize · $3,000'],
+    accent: '#d7e2f2', accent2: '#6fb7ff',
+    odds: [
+      ['Junk', 6], ['Cash · $650–$1,800', 20], ['High-rarity card', 22],
+      ['Mythic pack', 20], ['Celestial pack', 8], ['Vendor-exclusive card', 12],
+      ['Grand windfall · $1,900–$3,000', 12],
+    ],
+  },
+  eclipse: {
+    id: 'eclipse', name: 'Eclipse Reliquary', vendor: 'nyx', price: 2900, tier: 'V',
+    tagline: 'The box that boxes back.',
+    blurb: 'A sealed reliquary wrapped in black velvet and starlight. Nyx only smiles when someone can afford it.',
+    highlights: ['Eclipse pack · 16%', 'Secret Holo card · 12%', 'Exclusive card · 18%'],
+    accent: '#ff4fd8', accent2: '#3b1a7a',
+    odds: [
+      ['Junk', 4], ['Cash · $1,200–$3,500', 18], ['Eclipse pack', 16],
+      ['Mythic pack', 16], ['Vendor-exclusive card', 18], ['Secret Holo card', 12],
+      ['Grand payout · $3,800–$6,000', 16],
+    ],
+  },
 };
 
-export const BOX_ORDER = ['bronze', 'gold', 'black'];
+export const BOX_ORDER = ['bronze', 'gold', 'black', 'opal', 'platinum', 'eclipse'];
 
 export const JUNK_ITEMS = {
   bronze: ['One left boot, slightly cursed', 'Bent bottlecap, "vintage"', 'Lucky button (unconfirmed)', 'Bag of warm pocket lint'],
   gold: ['Gold-painted potato', 'Suspicious pocket watch (sticky)', 'Certificate of Almost Authenticity', 'One (1) golden toenail clipping'],
   black: ['Jar of haunted fog', 'Taxidermied pigeon named Greg', 'Sock of Whispers', 'Cursed snow globe (no snow)', 'Mirror that only shows your regrets'],
+  opal: ['Opalescent paperweight (empty)', 'A jar labelled "definitely not air"', 'Three lucky marbles, one missing', 'Mags\'s IOU, laminated twice'],
+  platinum: ['Platinum-plated spoon (bent)', 'Certificate of Extreme Shine', 'Tiny frog statue, unimpressed', 'Zolt\'s autograph, misspelled'],
+  eclipse: ['Bottle of bottled midnight', 'One (1) eclipse, slightly used', 'Nyx\'s spare velvet glove', 'A mirror that shows tomorrow\'s junk', 'Cursed receipt: "no refunds"'],
 };
 
 export const CONDITIONS = ['Ungraded · Near Mint', 'Ungraded · Lightly Played', 'Ungraded · Well Loved', 'Ungraded · Mint', 'Ungraded · Slightly Haunted'];
@@ -581,6 +780,9 @@ export const RARITY_WEIGHTS = {
   bronze: { common: 55, rare: 33, sr: 10 },
   gold: { rare: 48, sr: 38, ur: 8 },
   black: { sr: 55, ur: 45 },
+  opal: { sr: 45, ur: 45, sh: 5 },
+  platinum: { sr: 40, ur: 48, sh: 8 },
+  eclipse: { sr: 30, ur: 50, sh: 20 },
 };
 
 export const XP_TABLE = [0, 100, 220, 380, 580, 820, 1100, 1420, 1780, 2180, 2620, 3100, 3620];

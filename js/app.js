@@ -7,7 +7,7 @@ import {
   buyPack, rollPack, acquireCard, mergeProgression, claimBounty, marketTick, buyFromMarket,
   createListing, cancelListing, processListings, quickSellTotal, quickSellDuplicates, quickSellOne,
   makeOffer, acceptOffer, declineOffer, restockVendor, buyVendorSingle, openBox,
-  claimFreeBuff, consumeBuffPack, buffStreak,
+  claimFreeBuff, consumeBuffPack, buffStreak, claimVaultMilestone, claimableVault,
   claimQuest, claimAchievement, claimableTotal, newlyReadyAchievements, markAchievementsNotified,
 } from './core.js';
 import {
@@ -82,7 +82,7 @@ function badgeCounts() {
   return {
     shop: 0,
     open: state.packs.length,
-    binder: state.bounties.filter(b => b.achieved).length,
+    binder: state.bounties.filter(b => b.achieved).length + claimableVault().length,
     market: state.offers.length,
     night: 0,
     quests: claimableTotal(),
@@ -219,7 +219,7 @@ function claimBuffAction(el) {
     coinBurst({ count: 10, y: rect.top });
   }
   renderAll({ keepScroll: true });
-  toast(`${FREE_BUFF.name} claimed — free!`, { sub: `Lucky Streak armed: next ${res.streak} pack rip${res.streak === 1 ? '' : 's'} roll boosted Rare+ odds.`, type: 'rare', iconName: 'sparkle', duration: 4600 });
+  toast(`${FREE_BUFF.name} claimed — free!`, { sub: `Lucky Streak armed: next ${res.streak} pack rip${res.streak === 1 ? '' : 's'} roll boosted Rare+ odds and guarantee a Super Rare or better.`, type: 'rare', iconName: 'sparkle', duration: 4600 });
   pulseClass($('.free-buff'), 'bump', 700);
 }
 
@@ -624,6 +624,25 @@ function declineOfferAction(id) {
   renderAll({ keepScroll: true });
 }
 
+// ── archive vault ─────────────────────────────────────────────────────────
+function claimVaultAction(id) {
+  const res = claimVaultMilestone(id);
+  if (!res.ok) {
+    if (res.reason === 'claimed') { errorToast('Already claimed', 'You have already collected this Vault reward.'); renderAll({ keepScroll: true }); }
+    else errorToast('Milestone locked', 'Discover more cards to unlock this Vault reward.');
+    return;
+  }
+  Sound.claim();
+  setTimeout(() => Sound.coin(), 110);
+  const r = document.querySelector(`[data-action="claim-vault"][data-id="${id}"]`)?.getBoundingClientRect?.();
+  coinBurst({ x: r ? r.left + r.width / 2 : window.innerWidth / 2, y: r ? r.top : window.innerHeight * 0.36, count: 38, power: 15 });
+  celebrateRarity('ur', window.innerWidth / 2, window.innerHeight * 0.36);
+  const packs = res.packsAdded.length ? ` · ${res.packsAdded.length} sealed pack${res.packsAdded.length === 1 ? '' : 's'} added to your stash` : '';
+  toast(`Vault reward: ${res.milestone.name}!`, { sub: `+${fmt(res.cash)} cash · +${res.xp} XP${packs}`, type: 'gold', iconName: 'gift', duration: 5000 });
+  renderAll({ keepScroll: true });
+  announce(res, { delay: 150 });
+}
+
 // ── quests & achievements ─────────────────────────────────────────────────
 function claimQuestAction(id) {
   const res = claimQuest(id);
@@ -703,8 +722,9 @@ function startBoxOpening(boxId) {
       Sound.card(res.card.rarity);
       celebrateRarity(res.card.rarity, cx, cy);
     } else if (rolled.kind === 'pack') {
-      const glowRarity = rolled.tier === 'vintage' ? 'ur' : rolled.tier === 'premium' ? 'sr' : 'rare';
-      confettiBurst({ count: rolled.tier === 'vintage' ? 80 : rolled.tier === 'premium' ? 55 : 30, power: 14, y: cy, colors: rolled.tier === 'vintage' ? ['#ffc24b', '#ffe66d', '#fff', '#ff8a3d'] : rolled.tier === 'premium' ? ['#c17bff', '#ff9ef2', '#7df9ff', '#fff'] : ['#58a6ff', '#9be7ff', '#fff'] });
+      const highTier = ['vintage', 'celestial', 'mythic', 'eclipse'].includes(rolled.tier);
+      const midTier = rolled.tier === 'premium';
+      confettiBurst({ count: rolled.tier === 'eclipse' ? 100 : highTier ? 80 : midTier ? 55 : 30, power: 14, y: cy, colors: rolled.tier === 'eclipse' ? ['#ff4fd8', '#7c4dff', '#7df9ff', '#fff', '#ffd166'] : rolled.tier === 'mythic' ? ['#ff6fb5', '#ffd166', '#fff', '#ff9ef2'] : highTier ? ['#ffc24b', '#ffe66d', '#fff', '#ff8a3d'] : midTier ? ['#c17bff', '#ff9ef2', '#7df9ff', '#fff'] : ['#58a6ff', '#9be7ff', '#fff'] });
     } else if (rolled.kind === 'cash') {
       coinBurst({ count: rolled.amount >= 200 ? 48 : 24, power: 14, y: cy });
     } else {
@@ -806,6 +826,7 @@ function handleAction(action, el, e) {
     case 'cancel-listing': cancelListingAction(el.dataset.id); break;
     case 'accept-offer': acceptOfferAction(el.dataset.id); break;
     case 'decline-offer': declineOfferAction(el.dataset.id); break;
+    case 'claim-vault': claimVaultAction(el.dataset.id); break;
     case 'claim-quest': claimQuestAction(el.dataset.id); break;
     case 'claim-achievement': claimAchAction(el.dataset.id); break;
     case 'buy-stock': buyStockAction(el.dataset.id); break;

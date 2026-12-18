@@ -7,6 +7,7 @@ import {
   state, ui, fmt, priceOf, countOf, seenOf, seenCount, dupCount, totalInHand, collectionValue,
   quickSellTotal, LISTING_OPTIONS, offerValue, level, buffStreak, buffReadyIn, buffReadyAt, boostedOdds,
   questProgress, claimableQuests, achievementStatus, claimedAchievementCount, claimableTotal, pityCharge,
+  vaultStatus, claimableVault,
 } from './core.js';
 import {
   icon, renderCard, silhouetteCard, packArt, boxArt, vendorAvatar, sparkline, cardBackHTML, elementIcon,
@@ -106,7 +107,8 @@ function freeBuffCard() {
       <p>${FREE_BUFF.description}</p>
       <div class="free-buff-pills">
         <span>${icon('sparkle')} Next ${FREE_BUFF.packs} pack rips boosted</span>
-        <span>${icon('trendUp')} Rare+ odds ×1.5</span>
+        <span>${icon('trendUp')} Rare+ odds more than doubled</span>
+        <span>${icon('fire')} Each blessed rip guarantees SR+</span>
         <span>${icon('clock')} Recharges every ${Math.round(FREE_BUFF.cooldownMs / 1000)}s</span>
         ${streak > 0 ? `<span class="free-buff-live">${icon('bolt')} ${streak} blessed rip${streak === 1 ? '' : 's'} left</span>` : ''}
       </div>
@@ -157,7 +159,7 @@ function shopPack(cfg, i) {
       </div>
     </div>
     <div class="odds-block">
-      ${blessed ? `<div class="odds-blessed">${icon('sparkle')} Blessed odds active — Rare+ boosted</div>` : ''}
+      ${blessed ? `<div class="odds-blessed">${icon('sparkle')} Blessed odds active — Rare+ boosted &amp; SR+ guaranteed</div>` : ''}
       <div class="odds-bar" role="img" aria-label="Rarity odds">
         ${RARITY_ORDER.map(k => `<i style="width:${Math.max(odds[k], 0.6)}%;background:${colors[k]}" title="${RARITIES[k].label} ${fmtOdds(odds[k])}%"></i>`).join('')}
       </div>
@@ -190,7 +192,7 @@ export function renderOpen() {
         </div>
         <span class="eyebrow">Stash empty</span>
         <h2>No packs, no glory.</h2>
-        <p>Your ripping table is looking a little bare. Pick up a Spark, Standard, Premium, Vintage, or Celestial pack and come back ready to tear foil.</p>
+        <p>Your ripping table is looking a little bare. Pick up a pack — from Spark all the way up to the Mythic and Eclipse packs — and come back ready to tear foil.</p>
         <button class="btn btn-primary btn-lg" data-action="tab" data-tab="shop">${icon('bag')} Visit the pack shop ${icon('arrow')}</button>
         <div class="empty-steps"><span><b>1</b> Buy a pack</span><span><b>2</b> Swipe to rip</span><span><b>3</b> Flip every card</span></div>
       </div>
@@ -208,7 +210,7 @@ export function renderOpen() {
       </div>
       <button class="btn btn-ghost btn-sm" data-action="tab" data-tab="shop">${icon('bag')} Shop packs</button>
     </div>
-    ${streak > 0 ? `<div class="buff-banner">${icon('sparkle')}<span><b>${FREE_BUFF.name} active</b> — your next ${streak} pack rip${streak === 1 ? '' : 's'} roll boosted Rare+ odds.</span><button class="buff-banner-link" data-action="tab" data-tab="shop">${streak < FREE_BUFF.maxStreak ? 'Stack more in Shop' : 'Active'}</button></div>` : ''}
+    ${streak > 0 ? `<div class="buff-banner">${icon('sparkle')}<span><b>${FREE_BUFF.name} active</b> — your next ${streak} pack rip${streak === 1 ? '' : 's'} roll boosted Rare+ odds and guarantee a Super Rare or better.</span><button class="buff-banner-link" data-action="tab" data-tab="shop">${streak < FREE_BUFF.maxStreak ? 'Stack more in Shop' : 'Active'}</button></div>` : ''}
     <div class="open-stage tier-${tier} ${streak > 0 ? 'is-blessed' : ''}">
       <div class="stage-burst"></div>
       <div class="stage-ring sr1"></div><div class="stage-ring sr2"></div><div class="stage-ring sr3"></div>
@@ -288,7 +290,7 @@ function renderReveal() {
         <button class="btn btn-primary" data-action="collect-pack" id="collectBtn" ${allRev ? '' : 'disabled'}>${icon('check')} <span>${allRev ? 'Collect all' : `Reveal all cards first`}</span></button>
       </div>
     </div>
-    <p class="reveal-footnote">${icon('info')} ${op.blessed ? 'Lumen Blessing boosted this rip’s Rare+ odds. ' : ''}Cards are already saved to your binder. Rarer cards trigger bigger celebrations — and maybe a bounty.</p>
+    <p class="reveal-footnote">${icon('info')} ${op.blessed ? 'Lumen Blessing boosted this rip’s Rare+ odds and guaranteed a Super Rare or better. ' : ''}Cards are already saved to your binder. Rarer cards trigger bigger celebrations — and maybe a bounty.</p>
   </section>`;
 }
 
@@ -341,6 +343,8 @@ export function renderBinder() {
         </div>
       </div>
     </div>
+
+    ${vaultPanel()}
 
     <section class="bounty-panel">
       <div class="bounty-head">
@@ -412,6 +416,55 @@ function binderCell(card, i) {
     ${seen ? `<span class="cell-count ${count > 1 ? 'is-dup' : ''} ${count === 0 ? 'is-zero' : ''}">${count === 0 ? '0 in hand' : `×${count}`}</span>` : ''}
     ${card.exclusive && seen ? `<span class="cell-excl">${icon('moon')} Vendor exclusive</span>` : ''}
   </div>`;
+}
+
+function vaultPanel() {
+  const milestones = vaultStatus();
+  const seen = seenCount();
+  const pct = Math.round((seen / CARDS.length) * 100);
+  const ready = milestones.filter(m => m.ready).length;
+  const claimed = milestones.filter(m => m.claimed).length;
+  return `<section class="vault-panel ${ready ? 'has-ready' : ''}">
+    <div class="vault-head">
+      <div>
+        <span class="eyebrow">${icon('crown')} Archive Vault · Milestone rewards</span>
+        <h3>Discovery Vault</h3>
+      </div>
+      <div class="vault-head-side">
+        <p>Fill your binder to unlock one-time rewards — cash, XP, and sealed packs up to a pair of Eclipse Packs.</p>
+        <span class="vault-summary">${claimed}/${milestones.length} claimed${ready ? ` · <b>${ready} ready!</b>` : ''}</span>
+      </div>
+    </div>
+    <div class="vault-progress-row">
+      <div class="vault-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${CARDS.length}" aria-valuenow="${seen}" aria-label="Binder discovery progress"><i style="width:${pct}%"></i></div>
+      <span><b>${seen}</b> / ${CARDS.length} cards discovered · ${pct}%</span>
+    </div>
+    <div class="vault-track">
+      ${milestones.map((m, i) => vaultNode(m, i, seen)).join('')}
+    </div>
+  </section>`;
+}
+
+function vaultNode(m, i, seen) {
+  const packLabels = (m.packs || []).map(p => `${p.n > 1 ? `${p.n}× ` : ''}${PACKS[p.tier].name.replace(' Pack', '')} Pack`).join(' · ');
+  return `<article class="vault-node ${m.claimed ? 'is-claimed' : m.ready ? 'is-ready' : 'is-locked'}" style="--i:${Math.min(i, 8)}">
+    <div class="vault-node-top">
+      <span class="vault-tier">${m.all ? 'FULL SET' : `${m.count} CARDS`}</span>
+      ${m.claimed ? `<span class="vault-check">${icon('check')}</span>` : ''}
+    </div>
+    <b class="vault-name">${m.name}</b>
+    <span class="vault-thresh">${m.claimed ? 'Reward collected' : m.ready ? 'Milestone reached!' : `${Math.min(seen, m.count)} / ${m.count} discovered`}</span>
+    <div class="vault-rewards">
+      <span class="reward-cash">${icon('coin')} ${fmt(m.cash)}</span>
+      <span class="reward-xp">${icon('bolt')} ${m.xp} XP</span>
+      ${packLabels ? `<span class="vault-pack">${icon('cards')} ${packLabels}</span>` : ''}
+    </div>
+    ${m.claimed
+      ? `<span class="vault-status claimed">${icon('check')} Collected</span>`
+      : m.ready
+        ? `<button class="btn btn-gold btn-sm vault-claim" data-action="claim-vault" data-id="${m.id}">${icon('gift')} Claim reward</button>`
+        : `<span class="vault-status locked">${icon('lock')} ${m.count - seen} card${m.count - seen === 1 ? '' : 's'} to go</span>`}
+  </article>`;
 }
 
 // ── TRADE MARKET ──────────────────────────────────────────────────────────

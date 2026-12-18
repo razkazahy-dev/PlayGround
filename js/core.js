@@ -1,13 +1,13 @@
 // Game state + economy rules. No DOM here.
 import {
   CARDS, CARD_BY_ID, RARITIES, RARITY_ORDER, PACKS, PACK_ELIGIBLE, VENDORS, BOXES,
-  JUNK_ITEMS, CONDITIONS, TRADE_NPCS, FREE_BUFF, PITY, QUESTS, ACHIEVEMENTS, levelInfo,
+  JUNK_ITEMS, CONDITIONS, TRADE_NPCS, FREE_BUFF, PITY, QUESTS, ACHIEVEMENTS, VAULT_MILESTONES, levelInfo,
 } from './data.js';
 
 const defaultStats = () => ({
   packsOpened: 0, boxesOpened: 0, cardsFound: 0, bountiesClaimed: 0, tradesDone: 0, sold: 0, spent: 0, earned: 0,
   newDiscoveries: 0, dupesSold: 0, marketBought: 0, vendorBought: 0, listingsSold: 0, rarePlusFound: 0, urPlusFound: 0,
-  questsClaimed: 0,
+  questsClaimed: 0, vaultClaimed: 0,
 });
 
 export const SAVE_KEY = 'lumenfall_save_v3';
@@ -172,7 +172,7 @@ export const buffStreak = () => Math.max(0, state?.buff?.streak || 0);
 export const buffReadyAt = () => state?.buff?.readyAt || 0;
 export const buffReadyIn = (now = nowMs()) => Math.max(0, buffReadyAt() - now);
 
-const BLESSING_WEIGHTS = { common: 0.7, rare: 1.15, sr: 1.6, ur: 1.9, sh: 2.3 };
+const BLESSING_WEIGHTS = { common: 0.45, rare: 1.35, sr: 2.2, ur: 2.8, sh: 3.6 };
 export function boostedOdds(odds, active = buffStreak() > 0) {
   if (!active) return { ...odds };
   const out = {};
@@ -221,17 +221,19 @@ function randomCardOfRarity(rarity, { includeExclusive = false, exclude = [] } =
 
 export function rollPack(tier) {
   const cfg = PACKS[tier];
-  const odds = boostedOdds(cfg.odds);
+  const blessed = buffStreak() > 0;
+  const odds = boostedOdds(cfg.odds, blessed);
   const pityReady = (state.pity?.charge || 0) >= PITY.threshold - 1;
   let pulled = [];
   for (let i = 0; i < cfg.cards; i++) pulled.push(randomCardOfRarity(rollRarity(odds)));
-  const need = RARITIES[cfg.guarantee].rank;
-  if (!pulled.some(c => RARITIES[c.rarity].rank >= need)) {
+  const boostedNeed = blessed ? Math.max(RARITIES[cfg.guarantee].rank, RARITIES[FREE_BUFF.guarantee].rank) : RARITIES[cfg.guarantee].rank;
+  const guaranteeKey = RARITY_ORDER[Math.min(RARITY_ORDER.length - 1, boostedNeed)];
+  if (!pulled.some(c => RARITIES[c.rarity].rank >= boostedNeed)) {
     let lowIdx = 0;
     for (let i = 1; i < pulled.length; i++) {
       if (RARITIES[pulled[i].rarity].rank < RARITIES[pulled[lowIdx].rarity].rank) lowIdx = i;
     }
-    pulled[lowIdx] = randomCardOfRarity(cfg.guarantee);
+    pulled[lowIdx] = randomCardOfRarity(guaranteeKey);
   }
   if (pityReady && !pulled.some(c => RARITIES[c.rarity].rank >= 2)) {
     let lowIdx = 0;
@@ -477,7 +479,19 @@ export function declineOffer(id) {
 
 // ── night market ──────────────────────────────────────────────────────────
 const EXCLUSIVE_IDS = CARDS.filter(c => c.exclusive).map(c => c.id);
-export const EXCLUSIVE_BY_VENDOR = Object.fromEntries(CARDS.filter(c => c.exclusive).map(c => [c.exclusive, c.id]));
+export const EXCLUSIVES_BY_VENDOR = CARDS.filter(c => c.exclusive).reduce((acc, c) => {
+  (acc[c.exclusive] ||= []).push(c.id);
+  return acc;
+}, {});
+export const EXCLUSIVE_BY_VENDOR = Object.fromEntries(
+  Object.entries(EXCLUSIVES_BY_VENDOR).map(([vendor, ids]) => [vendor, ids[ids.length - 1]]),
+);
+function exclusiveForVendor(vendor) {
+  const ids = EXCLUSIVES_BY_VENDOR[vendor] || [];
+  if (!ids.length) return null;
+  const pool = ids.map(id => CARD_BY_ID[id]);
+  return weightedPick(pool, c => Math.sqrt(c.basePrice)).id;
+}
 
 function makeStockItem(now, used = [], forceCard = null) {
   let card = forceCard;
@@ -550,11 +564,30 @@ const BOX_TABLES = {
     { w: 14, kind: 'junk' }, { w: 22, kind: 'cash', min: 300, max: 900 }, { w: 22, kind: 'exclusive' },
     { w: 16, kind: 'pack', tier: 'vintage' }, { w: 16, kind: 'card', pool: 'black' }, { w: 10, kind: 'pack', tier: 'premium' },
   ],
+  opal: [
+    { w: 8, kind: 'junk' }, { w: 20, kind: 'cash', min: 450, max: 1250 }, { w: 20, kind: 'card', pool: 'opal' },
+    { w: 14, kind: 'pack', tier: 'mythic' }, { w: 14, kind: 'pack', tier: 'vintage' },
+    { w: 12, kind: 'exclusive' }, { w: 12, kind: 'cash', min: 1300, max: 2100 },
+  ],
+  platinum: [
+    { w: 6, kind: 'junk' }, { w: 20, kind: 'cash', min: 650, max: 1800 }, { w: 22, kind: 'card', pool: 'platinum' },
+    { w: 20, kind: 'pack', tier: 'mythic' }, { w: 8, kind: 'pack', tier: 'celestial' },
+    { w: 12, kind: 'exclusive' }, { w: 12, kind: 'cash', min: 1900, max: 3000 },
+  ],
+  eclipse: [
+    { w: 4, kind: 'junk' }, { w: 18, kind: 'cash', min: 1200, max: 3500 },
+    { w: 16, kind: 'pack', tier: 'eclipse' }, { w: 16, kind: 'pack', tier: 'mythic' },
+    { w: 18, kind: 'exclusive' }, { w: 12, kind: 'card', pool: 'eclipse' },
+    { w: 16, kind: 'cash', min: 3800, max: 6000 },
+  ],
 };
 const BOX_CARD_POOLS = {
   bronze: [['common', 55], ['rare', 33], ['sr', 10], ['ex:mags', 2]],
   gold: [['rare', 45], ['sr', 38], ['ur', 9], ['ex:zolt', 5], ['ex:mags', 3]],
   black: [['sr', 50], ['ur', 40], ['ex:mags', 4], ['ex:zolt', 6]],
+  opal: [['sr', 52], ['ur', 36], ['sh', 4], ['ex:mags', 8]],
+  platinum: [['sr', 38], ['ur', 46], ['sh', 7], ['ex:zolt', 9]],
+  eclipse: [['ur', 50], ['sh', 36], ['ex:nyx', 14]],
 };
 const BOX_EXCLUSIVE_WEIGHTS = [['mags', 40], ['zolt', 35], ['nyx', 25]];
 
@@ -566,7 +599,10 @@ function weighted(table) {
 }
 function cardFromBoxPool(pool) {
   const key = weighted(BOX_CARD_POOLS[pool]);
-  if (key.startsWith('ex:')) return { cardId: EXCLUSIVE_BY_VENDOR[key.slice(3)], exclusive: true };
+  if (key.startsWith('ex:')) {
+    const cardId = exclusiveForVendor(key.slice(3)) || pick(EXCLUSIVE_IDS);
+    return { cardId, exclusive: true };
+  }
   const card = randomCardOfRarity(key);
   return { cardId: card.id, exclusive: false };
 }
@@ -587,7 +623,7 @@ export function rollBox(boxId) {
   }
   if (roll.kind === 'exclusive') {
     const vendor = weighted(BOX_EXCLUSIVE_WEIGHTS);
-    return { kind: 'card', cardId: EXCLUSIVE_BY_VENDOR[vendor], exclusive: true };
+    return { kind: 'card', cardId: exclusiveForVendor(vendor) || EXCLUSIVE_BY_VENDOR[vendor], exclusive: true };
   }
   return { kind: 'junk', name: pick(JUNK_ITEMS[boxId]) };
 }
@@ -693,6 +729,38 @@ export function markAchievementsNotified(ids) {
 export const claimableTotal = () => claimableQuests().length + claimableAchievements().length;
 export const claimedAchievementCount = () => ACHIEVEMENTS.filter(a => achievementClaimed(a.id)).length;
 
+// ── archive vault milestones ───────────────────────────────────────────────
+export function vaultStatus() {
+  const seen = seenCount();
+  const claimed = new Set(Array.isArray(state.vaultClaimed) ? state.vaultClaimed : []);
+  return VAULT_MILESTONES.map(m => {
+    const done = seen >= m.count;
+    return { ...m, seen, done, claimed: claimed.has(m.id), ready: done && !claimed.has(m.id) };
+  });
+}
+export const claimableVault = () => vaultStatus().filter(v => v.ready);
+
+export function claimVaultMilestone(id) {
+  const ms = VAULT_MILESTONES.find(m => m.id === id);
+  if (!ms) return { ok: false, reason: 'missing' };
+  if (!Array.isArray(state.vaultClaimed)) state.vaultClaimed = [];
+  if (state.vaultClaimed.includes(id)) return { ok: false, reason: 'claimed' };
+  if (seenCount() < ms.count) return { ok: false, reason: 'locked' };
+  state.vaultClaimed.push(id);
+  state.stats.vaultClaimed = (state.stats.vaultClaimed || 0) + 1;
+  addCash(ms.cash);
+  const xpRes = addXp(ms.xp);
+  const packsAdded = [];
+  for (const p of ms.packs || []) {
+    for (let i = 0; i < (p.n || 1); i++) {
+      const pack = { uid: uid('p'), tier: p.tier, from: 'vault', at: nowMs() };
+      state.packs.push(pack);
+      packsAdded.push(pack);
+    }
+  }
+  return { ok: true, milestone: ms, cash: ms.cash, xp: ms.xp, packs: ms.packs || [], packsAdded, ...xpRes };
+}
+
 // ── misc ──────────────────────────────────────────────────────────────────
 export function ensureSolvent() {
   if (state.cash < 25 && state.packs.length === 0 && totalInHand() === 0) {
@@ -712,7 +780,7 @@ export function freshState() {
     stats: defaultStats(),
     buff: { streak: 0, readyAt: 0, claimed: 0 },
     pity: { charge: 0 },
-    quests: [], achievements: {}, achNotified: [],
+    quests: [], achievements: {}, achNotified: [], vaultClaimed: [],
     sound: true, createdAt: now,
   };
   state = s;
@@ -739,7 +807,7 @@ export function loadState() {
       stats: defaultStats(),
       buff: { streak: 0, readyAt: 0, claimed: 0 },
       pity: { charge: 0 },
-      quests: [], achievements: {}, achNotified: [],
+      quests: [], achievements: {}, achNotified: [], vaultClaimed: [],
       sound: true, createdAt: nowMs(),
     };
     state = {
@@ -751,6 +819,9 @@ export function loadState() {
       quests: Array.isArray(saved.quests) ? saved.quests : [],
       achievements: saved.achievements && typeof saved.achievements === 'object' ? saved.achievements : {},
       achNotified: Array.isArray(saved.achNotified) ? saved.achNotified : [],
+      vaultClaimed: Array.isArray(saved.vaultClaimed)
+        ? saved.vaultClaimed.filter(id => VAULT_MILESTONES.some(m => m.id === id))
+        : [],
       collection: saved.collection || {}, market: saved.market || {},
     };
     state.buff.streak = Math.max(0, Math.min(FREE_BUFF.maxStreak, Number(state.buff.streak) || 0));

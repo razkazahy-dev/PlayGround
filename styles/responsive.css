@@ -228,6 +228,8 @@
   .flip-card { width: clamp(112px, 34vw, 156px); }
   .reveal-hand[data-count="7"] .flip-card { width: clamp(96px, 28vw, 140px); }
   .reveal-hand[data-count="8"] .flip-card { width: clamp(88px, 24vw, 124px); }
+  .reveal-hand[data-count="10"] .flip-card { width: clamp(80px, 21vw, 112px); }
+  .reveal-hand[data-count="12"] .flip-card { width: clamp(68px, 18vw, 96px); }
   .readout-name { font-size: 15px; }
   .reveal-readout { padding: 9px 12px; gap: 6px 9px; border-radius: 15px; }
   .reveal-actions .btn { flex: 1 1 auto; }
@@ -239,6 +241,12 @@
   .stat-card .stat-big { font-size: 27px; }
   .stat-card .stat-mid { font-size: 18px; }
   .stat-card > small { font-size: 9.5px; }
+  .vault-panel { padding: 16px; border-radius: 22px; margin-bottom: 18px; }
+  .vault-head { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .vault-head-side { align-items: flex-start; text-align: left; }
+  .vault-progress-row { flex-wrap: wrap; gap: 6px 12px; }
+  .vault-track { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+  .vault-node { min-height: 0; padding: 12px; border-radius: 16px; }
   .bounty-panel { padding: 16px; border-radius: 22px; margin-bottom: 18px; }
   .bounty-head { flex-direction: column; align-items: flex-start; gap: 7px; }
   .bounty-head p { font-size: 12px; }
@@ -336,7 +344,12 @@
   .flip-card { width: clamp(96px, 27vw, 140px); }
   .reveal-hand[data-count="7"] .flip-card { width: clamp(88px, 25vw, 128px); }
   .reveal-hand[data-count="8"] .flip-card { width: clamp(80px, 22vw, 112px); }
+  .reveal-hand[data-count="10"] .flip-card { width: clamp(72px, 20vw, 100px); }
+  .reveal-hand[data-count="12"] .flip-card { width: clamp(61px, 17vw, 84px); }
   .flip-card.flipped.is-big { transform: translateY(-5px) scale(1.04); }
+  .vault-track { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .vault-node { min-height: 0; padding: 11px; }
+  .vault-name { font-size: 14px; }
   .open-stage { padding: 28px 10px 20px; }
   .stage-pack.pack-combo { width: 174px; }
   .hero-visual { min-height: 300px; }

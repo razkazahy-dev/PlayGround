@@ -62,7 +62,7 @@ export function cardModal(cardId) {
       <div class="detail-chart">${sparkline(m.hist, { width: 320, height: 46, color: down ? '#ff7b8a' : '#73efb0' })}</div>
       ${missingInfo}
       <div class="modal-actions">${actions}</div>
-      ${seen ? `<div class="detail-foot">Packs containing this card: ${packsWith ? 'Spark, Standard, Premium, Vintage & Celestial' : 'none — vendor exclusive'}.</div>` : ''}
+      ${seen ? `<div class="detail-foot">Packs containing this card: ${packsWith ? `all ${Object.keys(PACKS).length} shop packs` : 'none — vendor exclusive'}.</div>` : ''}
     </div>
   </div>`;
 }
@@ -109,12 +109,12 @@ export function quickSellModal() {
 
 export function helpModal() {
   const steps = [
-    ['bag', 'Buy packs', 'Five pack tiers — from the budget Spark Pack to the 8-card Celestial Pack with a guaranteed Ultra Rare+. Buy & rip takes you straight to the tearing table.'],
+    ['bag', 'Buy packs', `Seven pack tiers — from the budget Spark Pack up to the 10-card Mythic Pack and the 12-card Eclipse Pack, both with a guaranteed Ultra Rare+ and huge Secret Holo odds. Buy & rip takes you straight to the tearing table.`],
     ['cards', 'Rip & flip', 'Swipe across a pack (or click it) to tear it open, then flip each card — revealed cards swipe down from top to bottom as they turn face-up. Rarer cards bring bigger confetti and payouts.'],
-    ['binder', 'Fill the binder', 'Undiscovered cards show as silhouettes. Claim three rotating bounties whenever you land a target card.'],
+    ['binder', 'Fill the binder', 'Undiscovered cards show as silhouettes. Claim three rotating bounties and one-time Discovery Vault milestones as your collection grows.'],
     ['quest', 'Complete quests & achievements', 'Rotating quests and permanent achievements pay out coin and XP on the Quests tab. Claim rewards whenever they are ready.'],
     ['market', 'Work the market', 'Prices tick every few seconds. Buy missing singles, list duplicates at your price, and accept or decline NPC collector offers.'],
-    ['moon', 'Risk the Night Market', 'Mystery boxes hold junk, cash, packs, or cards. Vendor-exclusive cards only show up after dark.'],
+    ['moon', 'Risk the Night Market', 'Six mystery boxes hold junk, cash, packs, or cards — the Opal, Platinum and Eclipse boxes carry the biggest prizes. Vendor-exclusive cards only show up after dark.'],
   ];
   return `<div class="help-modal">
     ${modalHead('Field guide', 'How to hunt', 'Start with $500. Everything else is instinct, nerve, and a little luck.')}
@@ -126,7 +126,8 @@ export function helpModal() {
       <span>${icon('bolt')} Level-ups grant <b>bonus cash</b></span>
       <span>${icon('sparkle')} Your progress <b>saves automatically</b> in this browser</span>
       <span>${icon('lock')} Bounties never target cards you already hold</span>
-      <span>${icon('sparkle')} Free <b>Lumen Blessing</b> boosts Rare+ odds; the <b>Spark meter</b> guarantees SR+ on a full charge</span>
+      <span>${icon('sparkle')} Free <b>Lumen Blessing</b> more than doubles Rare+ odds and guarantees SR+ on blessed rips; the <b>Spark meter</b> guarantees SR+ on a full charge</span>
+      <span>${icon('gift')} <b>Discovery Vault</b> milestones pay cash, XP and sealed packs as your binder fills</span>
       <span>${icon('quest')} Quests & achievements pay <b>extra coin</b> — check the Quests tab</span>
     </div>
     <div class="modal-foot-row">
@@ -187,9 +188,10 @@ export function boxResultHTML(res) {
     ghost = canAgain ? `<button class="btn btn-ghost" data-action="buy-box-again" data-box="${box.id}">${icon('box')} Open another · ${fmt(box.price)}</button>` : `<button class="btn btn-ghost" data-action="modal-close">Close</button>`;
   } else if (rolled.kind === 'pack') {
     const cfg = PACKS[rolled.tier];
+    const glow = rolled.tier === 'eclipse' ? 'sh' : ['mythic', 'celestial', 'vintage'].includes(rolled.tier) ? 'ur' : rolled.tier === 'premium' ? 'sr' : 'rare';
     title = 'A sealed pack!';
     sub = `${cfg.name} · ${cfg.series} · added to your stash`;
-    body = `<div class="box-result-pack-wrap glow-${rolled.tier === 'vintage' ? 'ur' : rolled.tier === 'premium' ? 'sr' : 'rare'}">
+    body = `<div class="box-result-pack-wrap glow-${glow}">
       <div class="result-pack-big">${packArt(rolled.tier)}</div>
       <div class="result-tags"><span class="tier-chip">${cfg.series}</span><span class="new-badge">SEALED</span></div>
       <b class="result-name">${cfg.name}</b>
