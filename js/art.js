@@ -36,6 +36,9 @@ const UI_PATHS = {
   eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   swap2: '<path d="M7 4 3 8l4 4M3 8h14a3 3 0 0 1 3 3v1M17 20l4-4-4-4M21 16H7a3 3 0 0 1-3-3v-1"/>',
+  quest: '<path d="M7 4h10a2 2 0 0 1 2 2v14l-4-2.4L11 20l-4-2.4V6a2 2 0 0 1 2-2Z"/><path d="M9 9h6M9 13h4"/>',
+  trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0V4Z"/><path d="M8 5H4v2a4 4 0 0 0 4 4M16 5h4v2a4 4 0 0 1-4 4M12 13v4M8.5 20h7M10 17h4"/>',
+  gift: '<rect x="4" y="8" width="16" height="12" rx="2"/><path d="M12 8v12M4 12h16M12 8c-2 0-4-1-4-3 0-1.5 2-1.5 4 3Zm0 0c2 0 4-1 4-3 0-1.5-2-1.5-4 3Z"/>',
 };
 
 export function icon(name, cls = '') {
@@ -107,9 +110,11 @@ export function cardBackHTML() {
 }
 
 const PACK_EMBLEM = {
+  spark: `<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M64 8 36 64h20l-8 48 36-64H64l8-40Z" fill="currentColor"/><g fill="currentColor" opacity=".75"><circle cx="26" cy="30" r="3"/><circle cx="96" cy="38" r="2.4"/><circle cx="92" cy="92" r="3.2"/><circle cx="22" cy="86" r="2.2"/></g><circle cx="60" cy="60" r="44" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="2 6" opacity=".55"/></svg>`,
   standard: `<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="34" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".5"/><circle cx="60" cy="60" r="25" fill="none" stroke="currentColor" stroke-width="1" opacity=".35" stroke-dasharray="2 5"/><path d="M60 26 69 51 94 60 69 67 60 94 51 67 26 60 51 51Z" fill="currentColor"/><path d="M60 38 64 55 81 60 64 64 60 82 56 64 39 60 55 55Z" fill="var(--pack-deep)"/><circle cx="60" cy="60" r="4" fill="currentColor"/></svg>`,
   premium: `<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M60 14 98 42 84 94H36L22 42Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M60 14 52 42 22 42M60 14l8 28 30 0M52 42 60 94l8-52M36 94l16-52M84 94 68 42" fill="none" stroke="currentColor" stroke-width="1.3" opacity=".65"/><circle cx="60" cy="58" r="13" fill="currentColor"/><circle cx="60" cy="58" r="6" fill="var(--pack-deep)"/><path d="M60 6v10M12 60h10M98 60h10M60 104v10" stroke="currentColor" stroke-width="1.6" opacity=".6"/></svg>`,
   vintage: `<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="22" fill="currentColor"/><g stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M60 12v14M60 94v14M12 60h14M94 60h14M26 26l10 10M84 84l10 10M94 26 84 36M36 84 26 94"/></g><circle cx="60" cy="60" r="34" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="1 6" opacity=".8"/><circle cx="60" cy="60" r="8" fill="var(--pack-deep)"/><path d="M40 102h40" stroke="currentColor" stroke-width="2"/></svg>`,
+  celestial: `<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="36" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".55"/><ellipse cx="60" cy="60" rx="48" ry="18" fill="none" stroke="currentColor" stroke-width="1.2" transform="rotate(-28 60 60)" opacity=".6"/><path d="M60 20 68 46 94 54 72 66 66 94 54 70 26 62 48 50Z" fill="currentColor"/><path d="M60 36 64 52 80 58 66 64 60 82 54 64 40 58 54 52Z" fill="var(--pack-deep)"/><g fill="currentColor"><circle cx="98" cy="26" r="2.6"/><circle cx="22" cy="34" r="2"/><circle cx="96" cy="98" r="2.2"/><circle cx="18" cy="92" r="2.6"/></g></svg>`,
 };
 
 export function packArt(tier) {
@@ -119,8 +124,8 @@ export function packArt(tier) {
     <div class="pack-crimp pack-crimp-bottom"></div>
     <div class="pack-noise"></div>
     <div class="pack-topline"><span>LUMENFALL</span><span>TCG</span></div>
-    <div class="pack-emblem">${PACK_EMBLEM[tier]}</div>
-    <div class="pack-wordmark"><span class="pack-super">${tier === 'vintage' ? 'FIRST LIGHT' : tier === 'premium' ? 'OBSIDIAN' : 'AURORA'}</span><span class="pack-big">${tier === 'vintage' ? 'Vintage' : tier === 'premium' ? 'Premium' : 'Standard'}</span><span class="pack-pack">BOOSTER PACK</span></div>
+    <div class="pack-emblem">${PACK_EMBLEM[tier] || PACK_EMBLEM.standard}</div>
+    <div class="pack-wordmark"><span class="pack-super">${cfg.artSuper || cfg.series}</span><span class="pack-big">${cfg.artBig || cfg.name.replace(' Pack', '')}</span><span class="pack-pack">BOOSTER PACK</span></div>
     <div class="pack-bottomline"><span>${cfg.cards} CARDS</span><span>${cfg.guaranteeLabel.toUpperCase()}</span></div>
     <div class="pack-hologram"></div>
   </div>`;

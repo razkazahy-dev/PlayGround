@@ -36,7 +36,7 @@ export function cardModal(cardId) {
       missingInfo = `<div class="detail-callout rare">${icon('moon')} <div><b>Night Market exclusive.</b> ${esc(card.name)} never appears in shop packs. Find it inside mystery boxes or as an occasional ungraded stall single at the Night Market.</div></div>`;
       actions = `<button class="btn btn-primary" data-action="goto-night">${icon('moon')} Take me to the Night Market</button>`;
     } else {
-      missingInfo = `<div class="detail-callout">${icon('sparkle')} <div><b>Not discovered yet.</b> Available in Standard, Premium, and Vintage packs — or buy this single directly from an NPC seller on the Trade Market.</div></div>`;
+      missingInfo = `<div class="detail-callout">${icon('sparkle')} <div><b>Not discovered yet.</b> Available in the Shop's packs — or buy this single directly from an NPC seller on the Trade Market.</div></div>`;
       actions = `<button class="btn btn-primary" data-action="buy-npc-modal" data-id="${cardId}" ${state.cash < price ? 'disabled' : ''}>${state.cash < price ? `${icon('lock')} Need ${fmt(price - state.cash)} more` : `${icon('cart')} Buy from Trade Market · ${fmt(price)}`}</button>`;
     }
   }
@@ -46,7 +46,7 @@ export function cardModal(cardId) {
     <div class="card-modal-visual">
       <div class="modal-glow"></div>
       <div class="modal-card-big">${visual}</div>
-      <div class="modal-card-meta">${rchip(card.rarity)}<span>${card.num} / 36</span>${card.exclusive ? '<span class="r-chip exclusive">Vendor exclusive</span>' : ''}</div>
+      <div class="modal-card-meta">${rchip(card.rarity)}<span>${card.num} / ${CARDS.length}</span>${card.exclusive ? '<span class="r-chip exclusive">Vendor exclusive</span>' : ''}</div>
     </div>
     <div class="card-modal-info">
       <span class="eyebrow">${seen ? `${card.element} · ${card.tribe}` : 'Undiscovered card'}</span>
@@ -62,7 +62,7 @@ export function cardModal(cardId) {
       <div class="detail-chart">${sparkline(m.hist, { width: 320, height: 46, color: down ? '#ff7b8a' : '#73efb0' })}</div>
       ${missingInfo}
       <div class="modal-actions">${actions}</div>
-      ${seen ? `<div class="detail-foot">Packs containing this card: ${packsWith ? 'Standard, Premium & Vintage' : 'none — vendor exclusive'}.</div>` : ''}
+      ${seen ? `<div class="detail-foot">Packs containing this card: ${packsWith ? 'Spark, Standard, Premium, Vintage & Celestial' : 'none — vendor exclusive'}.</div>` : ''}
     </div>
   </div>`;
 }
@@ -109,9 +109,10 @@ export function quickSellModal() {
 
 export function helpModal() {
   const steps = [
-    ['bag', 'Buy packs', 'Three pack tiers guarantee a Rare+ or better. Buy & rip takes you straight to the tearing table.'],
-    ['cards', 'Rip & flip', 'Swipe across a pack (or click it) to tear it open, then flip each card. Rarer cards bring bigger confetti, chimes, and market value.'],
+    ['bag', 'Buy packs', 'Five pack tiers — from the budget Spark Pack to the 8-card Celestial Pack with a guaranteed Ultra Rare+. Buy & rip takes you straight to the tearing table.'],
+    ['cards', 'Rip & flip', 'Swipe across a pack (or click it) to tear it open, then flip each card — revealed cards swipe down from top to bottom as they turn face-up. Rarer cards bring bigger confetti and payouts.'],
     ['binder', 'Fill the binder', 'Undiscovered cards show as silhouettes. Claim three rotating bounties whenever you land a target card.'],
+    ['quest', 'Complete quests & achievements', 'Rotating quests and permanent achievements pay out coin and XP on the Quests tab. Claim rewards whenever they are ready.'],
     ['market', 'Work the market', 'Prices tick every few seconds. Buy missing singles, list duplicates at your price, and accept or decline NPC collector offers.'],
     ['moon', 'Risk the Night Market', 'Mystery boxes hold junk, cash, packs, or cards. Vendor-exclusive cards only show up after dark.'],
   ];
@@ -125,7 +126,8 @@ export function helpModal() {
       <span>${icon('bolt')} Level-ups grant <b>bonus cash</b></span>
       <span>${icon('sparkle')} Your progress <b>saves automatically</b> in this browser</span>
       <span>${icon('lock')} Bounties never target cards you already hold</span>
-      <span>${icon('sparkle')} Claim the free <b>Lumen Blessing</b> in the Shop for boosted pack odds</span>
+      <span>${icon('sparkle')} Free <b>Lumen Blessing</b> boosts Rare+ odds; the <b>Spark meter</b> guarantees SR+ on a full charge</span>
+      <span>${icon('quest')} Quests & achievements pay <b>extra coin</b> — check the Quests tab</span>
     </div>
     <div class="modal-foot-row">
       <button class="btn btn-danger-ghost btn-sm" data-action="reset-ask">${icon('trash')} Reset progress</button>
@@ -137,7 +139,7 @@ export function helpModal() {
 export function resetModal() {
   return `<div class="confirm-modal">
     <div class="confirm-ico danger">${icon('trash')}</div>
-    ${modalHead('Start over', 'Wipe your save?', 'This erases your cash, cards, binder discoveries, bounties, listings and Night Market curios. There is no undo.')}
+    ${modalHead('Start over', 'Wipe your save?', 'This erases your cash, cards, binder discoveries, quests, achievements, bounties, listings and Night Market curios. There is no undo.')}
     <div class="confirm-note danger">${icon('info')} You will restart with <b>$500</b> and an empty binder.</div>
     <div class="modal-actions center">
       <button class="btn btn-ghost" data-action="modal-close">Keep my binder</button>

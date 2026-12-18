@@ -1,11 +1,12 @@
 // Pure view templates. All interactivity is wired in app.js via data-action attributes.
 import {
   CARDS, CARD_BY_ID, RARITIES, RARITY_ORDER, PACKS, PACK_ORDER, VENDORS, BOXES, BOX_ORDER,
-  packSecretChance, packSrPlusChance, levelInfo, FREE_BUFF,
+  packSecretChance, packSrPlusChance, levelInfo, FREE_BUFF, PITY, ACHIEVEMENTS,
 } from './data.js';
 import {
   state, ui, fmt, priceOf, countOf, seenOf, seenCount, dupCount, totalInHand, collectionValue,
   quickSellTotal, LISTING_OPTIONS, offerValue, level, buffStreak, buffReadyIn, buffReadyAt, boostedOdds,
+  questProgress, claimableQuests, achievementStatus, claimedAchievementCount, claimableTotal, pityCharge,
 } from './core.js';
 import {
   icon, renderCard, silhouetteCard, packArt, boxArt, vendorAvatar, sparkline, cardBackHTML, elementIcon,
@@ -25,7 +26,8 @@ export function activePackTier() {
   return first;
 }
 export function packCounts() {
-  const counts = { standard: 0, premium: 0, vintage: 0 };
+  const counts = {};
+  for (const t of PACK_ORDER) counts[t] = 0;
   for (const p of state.packs) counts[p.tier] = (counts[p.tier] || 0) + 1;
   return counts;
 }
@@ -37,7 +39,7 @@ export function renderShop() {
       <div class="hero-copy">
         <div class="eyebrow"><span class="pulse-dot"></span> SERIES 01 · FIRST LIGHT</div>
         <h1>Hunt the <em>rarest light</em><br>in the dark.</h1>
-        <p class="hero-sub">Rip packs, flip for Secret Holos, haggle at the Night Market, and fill a 36-card binder before your bounties go cold.</p>
+        <p class="hero-sub">Rip packs, flip for Secret Holos, haggle at the Night Market, and fill a ${CARDS.length}-card binder before your bounties go cold.</p>
         <div class="hero-cta">
           <button class="btn btn-primary btn-lg" data-action="scroll-packs">${icon('cards')} Pick a pack below ${icon('arrow', 'arrow-down')}</button>
           <button class="btn btn-ghost btn-lg" data-action="help">${icon('help')} How to play</button>
@@ -61,13 +63,14 @@ export function renderShop() {
     </div>
 
     ${freeBuffCard()}
+    ${pityPanel()}
 
     <div class="section-head shelf-head" id="packShelf">
       <div>
         <span class="eyebrow">Step 01 · Choose your pack</span>
-        <h2>Three packs. <span class="muted-serif">One obsession.</span></h2>
+        <h2>${PACK_ORDER.length} packs. <span class="muted-serif">One obsession.</span></h2>
       </div>
-      <p class="section-note">Every pack guarantees a headline card. Buy one and you'll be whisked straight to the ripping stage.</p>
+      <p class="section-note">Every pack guarantees a headline card, with boosted Rare+ odds across the board. Buy one and you'll be whisked straight to the ripping stage.</p>
     </div>
     <div class="pack-grid">
       ${PACK_ORDER.map((tier, i) => shopPack(PACKS[tier], i)).join('')}
@@ -118,6 +121,23 @@ function freeBuffCard() {
   </section>`;
 }
 
+function pityPanel() {
+  const charge = pityCharge();
+  const goal = PITY.threshold - 1;
+  const ready = charge >= goal;
+  return `<section class="pity-panel ${ready ? 'is-ready' : ''}" aria-label="Spark meter">
+    <div class="pity-copy">
+      <span class="eyebrow">${icon('bolt')} Spark meter</span>
+      <strong>${ready ? 'Guaranteed Super Rare+ on your next rip!' : 'Unlucky packs charge the spark meter'}</strong>
+      <small>${ready ? 'The meter is full — your next pack rip is guaranteed to contain Super Rare or better.' : `Every 10th pack is blessed. A Super Rare+ pull resets the charge — ${charge} / ${goal} built up.`}</small>
+    </div>
+    <div class="pity-track">
+      <div class="pity-pips" role="img" aria-label="${charge} of ${goal} spark charge">${Array.from({ length: goal }, (_, i) => `<i class="${i < charge ? 'on' : ''}"></i>`).join('')}</div>
+      <span class="pity-label">${ready ? `${icon('sparkle')} SR+ guaranteed` : `${charge}/${goal} to guaranteed SR+`}</span>
+    </div>
+  </section>`;
+}
+
 function shopPack(cfg, i) {
   const afford = state.cash >= cfg.price;
   const blessed = buffStreak() > 0;
@@ -126,11 +146,11 @@ function shopPack(cfg, i) {
   const pct = Math.round(packSecretChance(shownCfg) * 1000) / 10;
   const srPct = Math.round(packSrPlusChance(shownCfg) * 100);
   const colors = { common: '#a8b3c7', rare: '#58a6ff', sr: '#c17bff', ur: '#ffc24b', sh: '#ff7ad9' };
-  return `<article class="shop-pack ${blessed ? 'is-blessed' : ''}" style="--accent:${cfg.accent};--accent2:${cfg.accent2};--i:${i}">
+  return `<article class="shop-pack pack-${cfg.id} ${blessed ? 'is-blessed' : ''}" style="--accent:${cfg.accent};--accent2:${cfg.accent2};--i:${i}">
     <div class="shop-pack-main">
       <div class="shop-pack-art"><div class="pack-float">${packArt(cfg.id)}</div></div>
       <div class="shop-pack-info">
-        <span class="pack-kicker">${cfg.series}</span>
+        <span class="pack-kicker">${cfg.series}${cfg.tag ? `<em class="pack-tag">${cfg.tag}</em>` : ''}</span>
         <h3>${cfg.name}</h3>
         <p>${cfg.blurb}</p>
         <div class="pack-price-row"><span class="price">${fmt(cfg.price)}</span><span class="pack-count">${cfg.cards} cards · ${fmt(Math.round(cfg.price / cfg.cards))} / card</span></div>
@@ -170,7 +190,7 @@ export function renderOpen() {
         </div>
         <span class="eyebrow">Stash empty</span>
         <h2>No packs, no glory.</h2>
-        <p>Your ripping table is looking a little bare. Pick up a Standard, Premium, or Vintage pack and come back ready to tear foil.</p>
+        <p>Your ripping table is looking a little bare. Pick up a Spark, Standard, Premium, Vintage, or Celestial pack and come back ready to tear foil.</p>
         <button class="btn btn-primary btn-lg" data-action="tab" data-tab="shop">${icon('bag')} Visit the pack shop ${icon('arrow')}</button>
         <div class="empty-steps"><span><b>1</b> Buy a pack</span><span><b>2</b> Swipe to rip</span><span><b>3</b> Flip every card</span></div>
       </div>
@@ -300,7 +320,7 @@ export function renderBinder() {
       <div class="page-title">
         <span class="eyebrow">Collection · Series 01</span>
         <h2>The Binder</h2>
-        <p>Thirty-six cards fell with the First Light. Discover them all and the Archive owes you a very nice plaque.</p>
+        <p>${CARDS.length} cards fell with the First Light. Discover them all and the Archive owes you a very nice plaque.</p>
       </div>
       <div class="stat-row">
         <div class="stat-card stat-completion">
@@ -424,7 +444,7 @@ export function renderMarket() {
       <div class="index-card">
         <div class="index-top"><span class="stat-label">Lumen Index</span><span class="trend-chip ${trend}">${trend === 'up' ? '▲' : trend === 'down' ? '▼' : '•'} ${Math.abs(idxChange).toFixed(2)}%</span></div>
         <div class="index-mid"><b>${state.marketIndex.toFixed(1)}</b>${sparkline(hist, { width: 138, height: 38, color: trend === 'down' ? '#ff7b8a' : '#73efb0' })}</div>
-        <small>Weighted value of all 36 cards · tick #${state.marketTickCount}</small>
+        <small>Weighted value of all ${CARDS.length} cards · tick #${state.marketTickCount}</small>
       </div>
     </div>
     <div class="sub-tabs" role="tablist" aria-label="Trade market sections">
@@ -672,6 +692,106 @@ function stockCard(item) {
         <div class="stock-price"><b>${fmt(item.price)}</b><small>market ${fmt(priceOf(card.id))} (${diff >= 0 ? '+' : '−'}${Math.abs(Math.round(diff))}%)</small></div>
         ${owned ? `<span class="owned-tag">${icon('check')} In binder</span>` : `<button class="btn btn-primary btn-sm" data-action="buy-stock" data-id="${item.id}" ${afford ? '' : 'disabled'}>${afford ? `${icon('cart')} Buy` : `Need ${fmt(item.price - state.cash)}`}</button>`}
       </div>
+    </div>
+  </article>`;
+}
+
+// ── QUESTS & ACHIEVEMENTS ─────────────────────────────────────────────────
+export function renderQuests() {
+  const quests = state.quests.map(questProgress).filter(Boolean);
+  const achs = ACHIEVEMENTS.map(achievementStatus);
+  const readyAch = achs.filter(a => a.ready);
+  const claimedAch = achs.filter(a => a.claimed);
+  const lockedAch = achs.filter(a => !a.ready && !a.claimed);
+  const readyQuests = claimableQuests();
+  const claimableCash = readyQuests.reduce((n, q) => n + q.reward, 0) + readyAch.reduce((n, a) => n + a.def.cash, 0);
+  const ordered = [...readyAch, ...lockedAch, ...claimedAch];
+  const totalClaimable = claimableTotal();
+  return `<section class="tab-view quests-view">
+    <div class="page-head quests-head">
+      <div class="page-title">
+        <span class="eyebrow">${icon('quest')} Journey · Quests & Achievements</span>
+        <h2>Quests & <span class="muted-serif">Achievements</span></h2>
+        <p>Finish rotating quests and hit permanent milestones to earn coin and XP. Claim rewards right here — every completed quest is replaced by a fresh one.</p>
+      </div>
+      <div class="stat-row quests-stats">
+        <div class="stat-card quests-claim-card ${totalClaimable ? 'has-ready' : ''}">
+          <span class="stat-label">Ready to claim</span>
+          <b class="stat-mid">${totalClaimable}</b>
+          <small>${fmt(claimableCash)} waiting in rewards</small>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Achievements</span>
+          <b class="stat-mid">${claimedAchievementCount()}<small>/${ACHIEVEMENTS.length}</small></b>
+          <small>${readyAch.length} ready · ${lockedAch.length} to unlock</small>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Quests completed</span>
+          <b class="stat-mid">${state.stats.questsClaimed || 0}</b>
+          <small>Unlimited rotating quests</small>
+        </div>
+      </div>
+    </div>
+
+    <section class="quest-panel">
+      <div class="section-head quest-section-head">
+        <div>
+          <span class="eyebrow">${icon('bolt')} Rotating quests</span>
+          <h3>Active quests</h3>
+        </div>
+        <p class="section-note">Three quests at a time. Claim a reward the moment its bar fills — a new quest takes its slot immediately.</p>
+      </div>
+      <div class="quest-grid">
+        ${quests.map((q, i) => questCard(q, i)).join('')}
+      </div>
+    </section>
+
+    <section class="ach-panel">
+      <div class="section-head quest-section-head">
+        <div>
+          <span class="eyebrow">${icon('trophy')} Permanent milestones</span>
+          <h3>Achievements</h3>
+        </div>
+        <p class="section-note">${claimedAchievementCount()} of ${ACHIEVEMENTS.length} claimed. Unlocked achievements wait here until you collect their coin reward.</p>
+      </div>
+      <div class="ach-grid">
+        ${ordered.map((a, i) => achCard(a, i)).join('')}
+      </div>
+    </section>
+  </section>`;
+}
+
+function questCard(p, i) {
+  return `<article class="quest-card ${p.done ? 'is-done' : ''}" style="--i:${i}">
+    <div class="quest-top">
+      <span class="quest-ico">${icon(p.def.icon)}</span>
+      <div class="quest-copy"><strong>${p.def.title}</strong><small>${p.def.desc}</small></div>
+      <span class="quest-progress-num">${p.current}<small>/${p.target}</small></span>
+    </div>
+    <div class="quest-bar"><i style="width:${p.pct}%"></i></div>
+    <div class="quest-foot">
+      <div class="quest-rewards"><span class="reward-cash">${icon('coin')} ${fmt(p.reward)}</span><span class="reward-xp">${icon('bolt')} ${p.xp} XP</span></div>
+      ${p.done
+        ? `<button class="btn btn-gold btn-sm quest-claim" data-action="claim-quest" data-id="${p.quest.id}">${icon('sparkle')} Claim reward</button>`
+        : `<span class="quest-status">${icon('clock')} In progress</span>`}
+    </div>
+  </article>`;
+}
+
+function achCard(a, i) {
+  const { def, claimed, ready } = a;
+  return `<article class="ach-card ${claimed ? 'is-claimed' : ready ? 'is-ready' : 'is-locked'}" style="--i:${Math.min(i, 12)}">
+    <div class="ach-top">
+      <span class="ach-ico">${claimed ? icon('check') : icon(def.icon)}</span>
+      <div class="ach-copy"><strong>${def.name}</strong><small>${def.desc}</small></div>
+    </div>
+    <div class="ach-foot">
+      <div class="quest-rewards"><span class="reward-cash">${icon('coin')} ${fmt(def.cash)}</span>${def.xp ? `<span class="reward-xp">${icon('bolt')} ${def.xp} XP</span>` : ''}</div>
+      ${claimed
+        ? `<span class="ach-status claimed">${icon('check')} Claimed</span>`
+        : ready
+          ? `<button class="btn btn-gold btn-xs ach-claim" data-action="claim-achievement" data-id="${def.id}">${icon('gift')} Claim</button>`
+          : `<span class="ach-status locked">${icon('lock')} Locked</span>`}
     </div>
   </article>`;
 }
