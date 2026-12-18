@@ -125,6 +125,7 @@ export function helpModal() {
       <span>${icon('bolt')} Level-ups grant <b>bonus cash</b></span>
       <span>${icon('sparkle')} Your progress <b>saves automatically</b> in this browser</span>
       <span>${icon('lock')} Bounties never target cards you already hold</span>
+      <span>${icon('sparkle')} Claim the free <b>Lumen Blessing</b> in the Shop for boosted pack odds</span>
     </div>
     <div class="modal-foot-row">
       <button class="btn btn-danger-ghost btn-sm" data-action="reset-ask">${icon('trash')} Reset progress</button>

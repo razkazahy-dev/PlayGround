@@ -322,6 +322,17 @@ export const PACKS = {
 
 export const PACK_ORDER = ['standard', 'premium', 'vintage'];
 
+// Free shop item: a recurring no-cost buff that blesses the next few pack rips.
+export const FREE_BUFF = {
+  id: 'lumen-blessing',
+  name: 'Lumen Blessing',
+  tagline: 'A free favor from the Archive',
+  description: 'Arms a Lucky Streak: your next 3 pack rips roll boosted Rare+ odds. Costs nothing — just claim it when the charm recharges.',
+  cooldownMs: 90000,
+  packs: 3,
+  maxStreak: 9,
+};
+
 export const VENDORS = {
   mags: {
     id: 'mags', name: 'Mags Copperpot', stall: "Mags' Copper Cart", species: 'Raccoon magnate',

@@ -1,7 +1,7 @@
 // Game state + economy rules. No DOM here.
 import {
   CARDS, CARD_BY_ID, RARITIES, RARITY_ORDER, PACKS, PACK_ELIGIBLE, VENDORS, BOXES,
-  JUNK_ITEMS, CONDITIONS, TRADE_NPCS, levelInfo,
+  JUNK_ITEMS, CONDITIONS, TRADE_NPCS, FREE_BUFF, levelInfo,
 } from './data.js';
 
 export const SAVE_KEY = 'lumenfall_save_v3';
@@ -158,6 +158,41 @@ export function mergeProgression(results) {
   return out;
 }
 
+// ── free shop buff: Lumen Blessing ────────────────────────────────────────
+export const buffStreak = () => Math.max(0, state?.buff?.streak || 0);
+export const buffReadyAt = () => state?.buff?.readyAt || 0;
+export const buffReadyIn = (now = nowMs()) => Math.max(0, buffReadyAt() - now);
+
+const BLESSING_WEIGHTS = { common: 0.7, rare: 1.15, sr: 1.6, ur: 1.9, sh: 2.3 };
+export function boostedOdds(odds, active = buffStreak() > 0) {
+  if (!active) return { ...odds };
+  const out = {};
+  let total = 0;
+  for (const key of RARITY_ORDER) {
+    out[key] = (odds[key] || 0) * (BLESSING_WEIGHTS[key] || 1);
+    total += out[key];
+  }
+  if (total <= 0) return { ...odds };
+  for (const key of RARITY_ORDER) out[key] = (out[key] / total) * 100;
+  return out;
+}
+
+export function claimFreeBuff() {
+  const now = nowMs();
+  if (!state.buff) state.buff = { streak: 0, readyAt: 0, claimed: 0 };
+  if (now < state.buff.readyAt) return { ok: false, reason: 'cooldown', waitMs: state.buff.readyAt - now };
+  state.buff.streak = Math.min(FREE_BUFF.maxStreak, (state.buff.streak || 0) + FREE_BUFF.packs);
+  state.buff.readyAt = now + FREE_BUFF.cooldownMs;
+  state.buff.claimed = (state.buff.claimed || 0) + 1;
+  return { ok: true, streak: state.buff.streak, readyAt: state.buff.readyAt };
+}
+
+export function consumeBuffPack() {
+  if (!state.buff || state.buff.streak <= 0) return false;
+  state.buff.streak -= 1;
+  return true;
+}
+
 // ── packs ─────────────────────────────────────────────────────────────────
 function rollRarity(odds) {
   const r = Math.random() * 100;
@@ -177,8 +212,9 @@ function randomCardOfRarity(rarity, { includeExclusive = false, exclude = [] } =
 
 export function rollPack(tier) {
   const cfg = PACKS[tier];
+  const odds = boostedOdds(cfg.odds);
   let pulled = [];
-  for (let i = 0; i < cfg.cards; i++) pulled.push(randomCardOfRarity(rollRarity(cfg.odds)));
+  for (let i = 0; i < cfg.cards; i++) pulled.push(randomCardOfRarity(rollRarity(odds)));
   const need = RARITIES[cfg.guarantee].rank;
   if (!pulled.some(c => RARITIES[c.rarity].rank >= need)) {
     let lowIdx = 0;
@@ -570,6 +606,7 @@ export function freshState() {
     bounties: [], offers: [], nextOfferAt: now + 20000, listings: [],
     vendor: { stock: [], restockAt: now + 75000 }, junk: [],
     stats: { packsOpened: 0, boxesOpened: 0, cardsFound: 0, bountiesClaimed: 0, tradesDone: 0, sold: 0, spent: 0, earned: 0 },
+    buff: { streak: 0, readyAt: 0, claimed: 0 },
     sound: true, createdAt: now,
   };
   state = s;
@@ -593,9 +630,13 @@ export function loadState() {
       marketTickCount: 0, bounties: [], offers: [], nextOfferAt: nowMs() + 15000, listings: [],
       vendor: { stock: [], restockAt: nowMs() + 60000 }, junk: [],
       stats: { packsOpened: 0, boxesOpened: 0, cardsFound: 0, bountiesClaimed: 0, tradesDone: 0, sold: 0, spent: 0, earned: 0 },
+      buff: { streak: 0, readyAt: 0, claimed: 0 },
       sound: true, createdAt: nowMs(),
     };
-    state = { ...base, ...saved, vendor: { ...base.vendor, ...(saved.vendor || {}) }, stats: { ...base.stats, ...(saved.stats || {}) }, collection: saved.collection || {}, market: saved.market || {} };
+    state = { ...base, ...saved, vendor: { ...base.vendor, ...(saved.vendor || {}) }, stats: { ...base.stats, ...(saved.stats || {}) }, buff: { ...base.buff, ...(saved.buff || {}) }, collection: saved.collection || {}, market: saved.market || {} };
+    state.buff.streak = Math.max(0, Math.min(FREE_BUFF.maxStreak, Number(state.buff.streak) || 0));
+    state.buff.readyAt = Number(state.buff.readyAt) || 0;
+    state.buff.claimed = Number(state.buff.claimed) || 0;
     if (!Array.isArray(state.packs)) state.packs = [];
     if (!Array.isArray(state.bounties)) state.bounties = [];
     if (!Array.isArray(state.offers)) state.offers = [];

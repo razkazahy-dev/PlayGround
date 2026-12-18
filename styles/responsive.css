@@ -53,6 +53,10 @@
 
 @media (max-width: 960px) {
   .pack-grid { grid-template-columns: 1fr; }
+  .free-buff { grid-template-columns: auto minmax(0, 1fr); }
+  .free-buff-action { grid-column: 1 / -1; flex-direction: row; justify-content: space-between; align-items: center; gap: 12px; }
+  .free-buff-action .btn { width: auto; min-width: 210px; }
+  .free-buff-action small { text-align: right; }
   .shop-pack { padding: 20px; }
   .shop-pack-art { width: 124px; }
   .shop-pack-info h3 { font-size: 26px; }
@@ -144,6 +148,20 @@
   .hero-tag.ht1 { top: 5%; right: 0; font-size: 10px; padding: 6px 9px; }
   .hero-tag.ht2 { display: none; }
   .hero-spark.s2 { right: 1%; }
+
+  .free-buff { padding: 18px 16px; gap: 14px; border-radius: 22px; margin-top: 6px; }
+  .free-buff-medallion { width: 68px; height: 68px; align-self: start; margin-top: 2px; }
+  .free-buff-star .ui-icon { width: 31px; height: 31px; }
+  .free-buff-free { font-size: 7.5px; padding: 2px 7px; bottom: -6px; }
+  .free-buff-copy h3 { font-size: 21px; gap: 6px; margin-bottom: 5px; }
+  .free-buff-copy > p { font-size: 12px; margin-bottom: 9px; }
+  .free-buff-pills > span { font-size: 8.5px; padding: 4px 7px; }
+  .free-buff-action { flex-direction: column; align-items: stretch; gap: 7px; min-width: 0; }
+  .free-buff-action .btn { width: 100%; min-width: 0; }
+  .free-buff-action small { text-align: center; }
+
+  .buff-banner { font-size: 11.5px; padding: 10px 12px; margin-bottom: 12px; border-radius: 14px; }
+  .buff-banner-link { margin-left: 0; }
 
   .shop-pack { padding: 16px; border-radius: 22px; gap: 14px; }
   .shop-pack-main { align-items: flex-start; gap: 14px; }
@@ -341,6 +359,7 @@
   .lvl-badge { padding: 4px 5px; font-size: 9px; }
   .icon-btn { width: 29px; height: 29px; }
   .icon-btn .ui-icon { width: 16px; height: 16px; }
+  .free-buff-copy h3 { font-size: 20px; }
   .hero { padding: 22px 15px 18px; }
   .hero h1 { font-size: 31px; }
   .hero-visual { min-height: 274px; }
@@ -362,6 +381,8 @@
 
 @media (max-width: 350px) {
   .brand-copy strong { display: none; }
+  .free-buff { grid-template-columns: 1fr; justify-items: start; }
+  .free-buff-action { grid-column: auto; }
 }
 
 /* ── touch devices: avoid sticky hover lift ─────────────────────────────── */
