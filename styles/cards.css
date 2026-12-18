@@ -243,9 +243,11 @@
     inset 0 -4cqw 6cqw rgba(0, 0, 0, .35);
   isolation: isolate;
 }
+.pack-art.pack-spark { --pack-a: #ffd166; --pack-b: #ff8a3d; --pack-c: #7c1f3a; --pack-deep: #2a0c16; --pack-glow: #ffe9a3; --pack-ink: #2a1004; }
 .pack-art.pack-standard { --pack-a: #35b9c4; --pack-b: #176f9e; --pack-c: #0d2758; --pack-deep: #062433; --pack-glow: #7df3ff; --pack-ink: #f0fffd; }
 .pack-art.pack-premium { --pack-a: #ff8a58; --pack-b: #7a2fb8; --pack-c: #1a0f3d; --pack-deep: #1c0a33; --pack-glow: #ffb68c; --pack-ink: #fff4ec; }
 .pack-art.pack-vintage { --pack-a: #f6dc9a; --pack-b: #d6a553; --pack-c: #8a4b25; --pack-deep: #3a1c0b; --pack-glow: #fff3c4; --pack-ink: #32190a; }
+.pack-art.pack-celestial { --pack-a: #c9a6ff; --pack-b: #5c4bff; --pack-c: #101a4a; --pack-deep: #070b24; --pack-glow: #9bf6ff; --pack-ink: #f4f1ff; }
 
 .pack-art::before {
   content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none;

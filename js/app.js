@@ -8,6 +8,7 @@ import {
   createListing, cancelListing, processListings, quickSellTotal, quickSellDuplicates, quickSellOne,
   makeOffer, acceptOffer, declineOffer, restockVendor, buyVendorSingle, openBox,
   claimFreeBuff, consumeBuffPack, buffStreak,
+  claimQuest, claimAchievement, claimableTotal, newlyReadyAchievements, markAchievementsNotified,
 } from './core.js';
 import {
   icon, brandMark, packArt, boxArt, vendorAvatar, renderCard, silhouetteCard, cardBackHTML,
@@ -18,7 +19,7 @@ import {
 } from './fx.js';
 import { Sound } from './audio.js';
 import {
-  renderShop, renderOpen, renderBinder, renderMarket, renderNight, readoutHTML, packCounts, activePackTier,
+  renderShop, renderOpen, renderBinder, renderMarket, renderNight, renderQuests, readoutHTML, packCounts, activePackTier,
 } from './views.js';
 import {
   cardModal, listModal, quickSellModal, helpModal, resetModal, boxOpeningHTML, boxResultHTML,
@@ -33,6 +34,7 @@ const TABS = [
   { id: 'binder', label: 'Binder', icon: 'binder' },
   { id: 'market', label: 'Trade Market', icon: 'market' },
   { id: 'night', label: 'Night Market', icon: 'moon' },
+  { id: 'quests', label: 'Quests', icon: 'quest' },
 ];
 
 let view = null;
@@ -83,6 +85,7 @@ function badgeCounts() {
     binder: state.bounties.filter(b => b.achieved).length,
     market: state.offers.length,
     night: 0,
+    quests: claimableTotal(),
   };
 }
 
@@ -130,7 +133,7 @@ function syncNav() {
 }
 
 // ── rendering ─────────────────────────────────────────────────────────────
-const VIEW_RENDERERS = { shop: renderShop, open: renderOpen, binder: renderBinder, market: renderMarket, night: renderNight };
+const VIEW_RENDERERS = { shop: renderShop, open: renderOpen, binder: renderBinder, market: renderMarket, night: renderNight, quests: renderQuests };
 
 function renderView({ scrollTop = false, keepScroll = true } = {}) {
   if (!view) return;
@@ -148,7 +151,22 @@ function renderView({ scrollTop = false, keepScroll = true } = {}) {
 function renderAll({ scrollTop = false } = {}) {
   updateChrome();
   renderView({ scrollTop });
+  checkAchievementNotices();
+  updateChrome();
   saveState();
+}
+
+function checkAchievementNotices() {
+  const fresh = newlyReadyAchievements();
+  if (!fresh.length) return;
+  markAchievementsNotified(fresh.map(a => a.id));
+  const names = fresh.map(a => a.name);
+  setTimeout(() => {
+    Sound.coin();
+    toast(fresh.length === 1 ? `Achievement ready: ${names[0]}` : `${fresh.length} achievements ready!`, {
+      sub: 'Claim your coin & XP rewards on the Quests tab.', type: 'gold', iconName: 'trophy', duration: 4600,
+    });
+  }, 420);
 }
 
 function setTab(tab, { silent = false } = {}) {
@@ -405,6 +423,9 @@ function flipCard(index, fromAll = false) {
   if (rank > RARITIES[op.best].rank) op.best = card.rarity;
   const el = $(`.flip-card[data-index="${index}"]`, view);
   if (el) {
+    // Top-to-bottom swap: the card lifts off, sweeps down, and lands face-up.
+    el.classList.add('is-swapping');
+    setTimeout(() => el.classList.remove('is-swapping'), 760);
     el.classList.add('flipped');
     el.setAttribute('aria-label', `${card.name}, ${RARITIES[card.rarity].label}`);
     el.tabIndex = -1;
@@ -415,7 +436,7 @@ function flipCard(index, fromAll = false) {
       el.classList.add('is-lit');
       if (rank >= 1 && !fromAll) celebrateRarity(card.rarity, x, y);
       else if (rank >= 1 && fromAll) confettiBurst({ x, y, count: rank >= 3 ? 50 : 18, colors: ['#ffe66d', '#fff', ...(rank >= 2 ? ['#c17bff', '#7df9ff'] : ['#58a6ff'])], power: rank >= 3 ? 14 : 9, gravity: 0.32, scalar: 0.85, spread: Math.PI * 1.5 });
-    }, fromAll ? 230 : 260);
+    }, fromAll ? 300 : 340);
     if (rank >= 3) el.classList.add('is-big');
   }
   Sound.flip();
@@ -603,6 +624,37 @@ function declineOfferAction(id) {
   renderAll({ keepScroll: true });
 }
 
+// ── quests & achievements ─────────────────────────────────────────────────
+function claimQuestAction(id) {
+  const res = claimQuest(id);
+  if (!res.ok) {
+    if (res.reason === 'incomplete') errorToast('Quest not finished', 'Keep going — the progress bar is not full yet.');
+    else { errorToast('Quest unavailable', 'That quest has already been replaced.'); renderAll({ keepScroll: true }); }
+    return;
+  }
+  Sound.claim();
+  setTimeout(() => Sound.coin(), 100);
+  coinBurst({ count: 28, power: 13, y: window.innerHeight * 0.36 });
+  toast(`Quest complete: ${res.quest.title}!`, { sub: `+${fmt(res.cash)} cash · +${res.xp} XP · a fresh quest took its place`, type: 'gold', iconName: 'quest', duration: 4400 });
+  renderAll({ keepScroll: true });
+  announce(res, { delay: 150 });
+}
+
+function claimAchAction(id) {
+  const res = claimAchievement(id);
+  if (!res.ok) {
+    if (res.reason === 'claimed') { errorToast('Already claimed', 'You have already collected that achievement reward.'); renderAll({ keepScroll: true }); }
+    else errorToast('Achievement locked', 'Keep hunting — this milestone is still locked.');
+    return;
+  }
+  Sound.claim();
+  setTimeout(() => Sound.coin(), 100);
+  celebrateRarity('ur', window.innerWidth / 2, window.innerHeight * 0.38);
+  toast(`Achievement claimed: ${res.ach.name}!`, { sub: `+${fmt(res.cash)} cash${res.xp ? ` · +${res.xp} XP` : ''}`, type: 'gold', iconName: 'trophy', duration: 4600 });
+  renderAll({ keepScroll: true });
+  announce(res, { delay: 150 });
+}
+
 // ── night market ──────────────────────────────────────────────────────────
 function buyStockAction(stockId) {
   const res = buyVendorSingle(stockId);
@@ -754,6 +806,8 @@ function handleAction(action, el, e) {
     case 'cancel-listing': cancelListingAction(el.dataset.id); break;
     case 'accept-offer': acceptOfferAction(el.dataset.id); break;
     case 'decline-offer': declineOfferAction(el.dataset.id); break;
+    case 'claim-quest': claimQuestAction(el.dataset.id); break;
+    case 'claim-achievement': claimAchAction(el.dataset.id); break;
     case 'buy-stock': buyStockAction(el.dataset.id); break;
     case 'buy-box': startBoxOpening(el.dataset.box); break;
     case 'buy-box-again': {
@@ -846,6 +900,7 @@ function tickSecond() {
     coinBurst({ count: 18 + sold.length * 8, power: 11 });
     announce({ levelUps: sold.reduce((n, s) => n + (s.levelUps || 0), 0), bonus: sold.reduce((n, s) => n + (s.bonus || 0), 0), bountyHits: [] });
     if (ui.tab === 'market' && ui.marketSub === 'market') dirty = true;
+    if (ui.tab === 'quests' && !modalOpen()) dirty = true;
   }
   // vendor restock
   if (now >= state.vendor.restockAt) {

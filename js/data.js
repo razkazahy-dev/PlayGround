@@ -288,39 +288,207 @@ export const CARDS = [
     flavor: 'You have met her before. You just cannot remember when.', motif: 'cat',
     palette: { a: '#06060c', b: '#25113a', c: '#5ff2ff', m: '#c084fc', d: '#030308' },
   },
+
+  // ── SERIES 01 · SECOND LIGHT EXPANSION ───────────────────────────────────
+  {
+    id: 'lantern-mouse', num: 'C12', name: 'Lantern Mouse', epithet: 'Pocket Ember',
+    rarity: 'common', element: 'Ember', tribe: 'Beast', cost: 2, power: 1, basePrice: 7,
+    ability: { name: 'Warm Glow', text: 'Adjacent allies gain +1 Power while this card is in play.' },
+    flavor: 'It hoards birthday candles. Nobody knows where it finds them.', motif: 'rabbit',
+    palette: { a: '#2b160c', b: '#5c2b17', c: '#ffd98a', m: '#e8a06c', d: '#1a0b06' },
+  },
+  {
+    id: 'tide-shell-crab', num: 'C13', name: 'Tide Shell Crab', epithet: 'Carries the Sea',
+    rarity: 'common', element: 'Tide', tribe: 'Beast', cost: 2, power: 2, basePrice: 8,
+    ability: { name: 'Tide Guard', text: 'Takes 1 less damage on the turn it is played.' },
+    flavor: 'Its shell has survived nine summers and one very determined gull.', motif: 'crab',
+    palette: { a: '#08263a', b: '#124b63', c: '#8cf2ff', m: '#ff9b7a', d: '#041521' },
+  },
+  {
+    id: 'rain-courier', num: 'C14', name: 'Rain Courier', epithet: 'Neither Sleet Nor Gloom',
+    rarity: 'common', element: 'Storm', tribe: 'Avian', cost: 2, power: 1, basePrice: 8,
+    ability: { name: 'Second Wind', text: 'When played, draw a card if you control another Storm card.' },
+    flavor: 'The forecast is a suggestion. The parcel is not.', motif: 'bird',
+    palette: { a: '#101a38', b: '#243a74', c: '#ffe98a', m: '#8fb4ff', d: '#080d20' },
+  },
+  {
+    id: 'grove-fox', num: 'C15', name: 'Grove Fox', epithet: 'Hides in Plain Sight',
+    rarity: 'common', element: 'Verdant', tribe: 'Beast', cost: 3, power: 2, basePrice: 9,
+    ability: { name: 'Camouflage', text: 'Cannot be targeted on the turn it is played.' },
+    flavor: 'You have walked past it every day. It has been keeping count.', motif: 'fox',
+    palette: { a: '#0d2e22', b: '#1f5b3c', c: '#c9ffa6', m: '#8fe08a', d: '#06180f' },
+  },
+  {
+    id: 'sapphire-heron', num: 'R10', name: 'Sapphire Heron', epithet: 'Still as Glass',
+    rarity: 'rare', element: 'Tide', tribe: 'Avian', cost: 4, power: 4, basePrice: 40,
+    ability: { name: 'Patient Strike', text: 'Deals +2 damage to cards that have already attacked.' },
+    flavor: 'It waits for the tide. The tide waits for no one, which is awkward.', motif: 'bird',
+    palette: { a: '#071c3b', b: '#123d78', c: '#9be7ff', m: '#4b8dff', d: '#040f22' },
+  },
+  {
+    id: 'cinder-lion', num: 'R11', name: 'Cinder Lion', epithet: 'Mane of Falling Stars',
+    rarity: 'rare', element: 'Ember', tribe: 'Beast', cost: 4, power: 4, basePrice: 42,
+    ability: { name: 'Roaring Blaze', text: 'Deal 1 damage to all opposing cards when played.' },
+    flavor: 'The pride calls it "the warm one".', motif: 'lion',
+    palette: { a: '#34110b', b: '#7a2a14', c: '#ffd27a', m: '#ff9a45', d: '#1e0805' },
+  },
+  {
+    id: 'mirror-sphinx', num: 'R12', name: 'Mirror Sphinx', epithet: 'Answers With Questions',
+    rarity: 'rare', element: 'Aether', tribe: 'Oracle', cost: 4, power: 3, basePrice: 44,
+    ability: { name: 'Reflection', text: 'Copy the last ability an opponent played this turn.' },
+    flavor: 'It asked the mirror who was fairest. The mirror is still thinking.', motif: 'sphinx',
+    palette: { a: '#21143a', b: '#4a2c74', c: '#f0d5ff', m: '#c59bff', d: '#120a20' },
+  },
+  {
+    id: 'stormscale-koi', num: 'SR09', name: 'Stormscale Koi', epithet: 'Thunder in the Shallows',
+    rarity: 'sr', element: 'Storm', tribe: 'Beast', cost: 5, power: 6, basePrice: 105,
+    ability: { name: 'Chain Lightning', text: 'Deal 2 damage to a random opposing card whenever this attacks.' },
+    flavor: 'When it jumps, the clouds applaud.', motif: 'koi',
+    palette: { a: '#0b1636', b: '#1c3c84', c: '#ffe66d', m: '#67d8ff', d: '#050a1e' },
+  },
+  {
+    id: 'emberwing-sphinx', num: 'SR10', name: 'Emberwing Sphinx', epithet: 'Keeper of the Last Gate',
+    rarity: 'sr', element: 'Solar', tribe: 'Oracle', cost: 5, power: 5, basePrice: 112,
+    ability: { name: 'Sunlit Riddle', text: 'Restore 2 Aura whenever you play an Oracle card.' },
+    flavor: 'Every door opens for it. Mostly because it is on fire.', motif: 'sphinx',
+    palette: { a: '#3a1c08', b: '#8a4416', c: '#fff0b0', m: '#ffc24b', d: '#1f0d04' },
+  },
+  {
+    id: 'aurelia-sunlion', num: 'UR06', name: 'Aurelia, the Sunlion', epithet: 'Crown of High Noon',
+    rarity: 'ur', element: 'Solar', tribe: 'Beast', cost: 8, power: 9, basePrice: 330,
+    ability: { name: 'Daybreak', text: 'All friendly Solar cards gain +2 Power while Aurelia is in play.' },
+    flavor: 'The sun does not rise. It simply gets out of her way.', motif: 'lion',
+    palette: { a: '#3d2206', b: '#9a5a12', c: '#fff4c2', m: '#ffd166', d: '#241204' },
+  },
+  {
+    id: 'voltaic-serpent', num: 'UR07', name: 'Voltaic Serpent', epithet: 'The Storm That Coils',
+    rarity: 'ur', element: 'Storm', tribe: 'Serpent', cost: 8, power: 9, basePrice: 345,
+    ability: { name: 'Overcharge', text: 'Deal 3 damage to a random opposing card at the end of your turn.' },
+    flavor: 'The forecast said "scattered showers". The forecast was being optimistic.', motif: 'serpent',
+    palette: { a: '#120a33', b: '#2f1c7a', c: '#7df9ff', m: '#b58cff', d: '#07041a' },
+  },
+  {
+    id: 'aeon-dreaming-deep', num: 'SH04', name: 'Aeon, the Dreaming Deep', epithet: 'Where Every Star Goes to Sleep',
+    rarity: 'sh', element: 'Aether', tribe: 'Drifter', cost: 10, power: 11, basePrice: 940,
+    ability: { name: 'Dream Tide', text: 'Return all cards with Power 4 or less to their owners\' hands.' },
+    flavor: 'It has swallowed a thousand suns and still says goodnight to each one.', motif: 'whale',
+    palette: { a: '#050a1e', b: '#18245c', c: '#a9f6ff', m: '#7b8cff', d: '#02040f' },
+  },
 ];
 
 export const CARD_BY_ID = Object.fromEntries(CARDS.map(c => [c.id, c]));
 export const PACK_ELIGIBLE = CARDS.filter(c => !c.exclusive);
 
 export const PACKS = {
+  spark: {
+    id: 'spark', name: 'Spark Pack', series: 'Ember Series', price: 45, cards: 3,
+    guarantee: 'rare', guaranteeLabel: 'Rare+ guaranteed', tag: 'Budget pick',
+    odds: { common: 76, rare: 20, sr: 3.5, ur: 0.4, sh: 0.1 },
+    blurb: 'Three bright cards for the price of a sandwich. A guaranteed Rare or better and boosted odds on something shiny.',
+    perks: ['3 cards per pack', 'Rare or better guaranteed', 'Lowest entry price'],
+    accent: '#ffd166', accent2: '#ff7a59', artSuper: 'EMBER', artBig: 'Spark',
+  },
   standard: {
-    id: 'standard', name: 'Standard Pack', series: 'Aurora Series', price: 65, cards: 5,
-    guarantee: 'rare', guaranteeLabel: 'Rare+ guaranteed',
-    odds: { common: 80, rare: 16, sr: 3.3, ur: 0.6, sh: 0.1 },
-    blurb: 'Five cards from the Aurora Series with a guaranteed Rare or better. The people\'s pack.',
+    id: 'standard', name: 'Standard Pack', series: 'Aurora Series', price: 75, cards: 5,
+    guarantee: 'rare', guaranteeLabel: 'Rare+ guaranteed', tag: 'Fan favourite',
+    odds: { common: 77, rare: 18, sr: 3.9, ur: 0.85, sh: 0.25 },
+    blurb: 'Five cards from the Aurora Series with a guaranteed Rare or better. The people\'s pack, now with friendlier odds.',
     perks: ['5 cards per pack', 'Rare or better guaranteed', 'Aurora Series artwork'],
-    accent: '#5fe0c2', accent2: '#2b7fff',
+    accent: '#5fe0c2', accent2: '#2b7fff', artSuper: 'AURORA', artBig: 'Standard',
   },
   premium: {
-    id: 'premium', name: 'Premium Pack', series: 'Obsidian Series', price: 180, cards: 5,
-    guarantee: 'sr', guaranteeLabel: 'Super Rare+ guaranteed',
-    odds: { common: 45, rare: 38, sr: 14, ur: 2.5, sh: 0.5 },
+    id: 'premium', name: 'Premium Pack', series: 'Obsidian Series', price: 240, cards: 5,
+    guarantee: 'sr', guaranteeLabel: 'Super Rare+ guaranteed', tag: 'SR+ guaranteed',
+    odds: { common: 34, rare: 38, sr: 21, ur: 5.5, sh: 1.5 },
     blurb: 'Five cards. One Super Rare or better guaranteed. For hunters who dislike leaving things to chance.',
     perks: ['5 cards per pack', 'Super Rare or better guaranteed', 'Obsidian Series artwork'],
-    accent: '#ff7b54', accent2: '#b05cff',
+    accent: '#ff7b54', accent2: '#b05cff', artSuper: 'OBSIDIAN', artBig: 'Premium',
   },
   vintage: {
-    id: 'vintage', name: 'Vintage Pack', series: 'First Light · 1998', price: 395, cards: 7,
-    guarantee: 'sr', guaranteeLabel: 'Super Rare+ guaranteed',
-    odds: { common: 22, rare: 38, sr: 32, ur: 6.5, sh: 1.5 },
-    blurb: 'Seven cards from the original 1998 print run. Deep odds, thick packs, dangerous potential.',
+    id: 'vintage', name: 'Vintage Pack', series: 'First Light · 1998', price: 450, cards: 7,
+    guarantee: 'sr', guaranteeLabel: 'Super Rare+ guaranteed', tag: '7 cards',
+    odds: { common: 18, rare: 36, sr: 36, ur: 8, sh: 2 },
+    blurb: 'Seven cards from the original 1998 print run. Thick packs, deep odds, and a real shot at the rainbow.',
     perks: ['7 cards per pack', 'Super Rare or better guaranteed', '1998 First Light foil treatment'],
-    accent: '#f4c95d', accent2: '#c4472f',
+    accent: '#f4c95d', accent2: '#c4472f', artSuper: 'FIRST LIGHT', artBig: 'Vintage',
+  },
+  celestial: {
+    id: 'celestial', name: 'Celestial Pack', series: 'Celestial Vault', price: 680, cards: 8,
+    guarantee: 'ur', guaranteeLabel: 'Ultra Rare+ guaranteed', tag: 'Top-tier pulls',
+    odds: { common: 11, rare: 28, sr: 44, ur: 14, sh: 3 },
+    blurb: 'Eight vault-sealed cards with an Ultra Rare or better guaranteed. The Archive\'s most generous pack.',
+    perks: ['8 cards per pack', 'Ultra Rare or better guaranteed', '44% Super Rare per card'],
+    accent: '#b388ff', accent2: '#5ff2ff', artSuper: 'CELESTIAL VAULT', artBig: 'Celestial',
   },
 };
 
-export const PACK_ORDER = ['standard', 'premium', 'vintage'];
+export const PACK_ORDER = ['spark', 'standard', 'premium', 'vintage', 'celestial'];
+
+// Pity meter: unlucky packs build charge; a full meter guarantees SR+ on the next rip.
+export const PITY = { threshold: 10 };
+
+// Rotating quests — paid in cash + XP. Each active quest tracks progress from a stats baseline.
+export const QUESTS = [
+  { id: 'q-open-2', title: 'Pack Therapy', desc: 'Open 2 card packs', metric: 'packsOpened', target: 2, cash: 70, xp: 40, icon: 'cards' },
+  { id: 'q-open-4', title: 'Foil Frenzy', desc: 'Open 4 card packs', metric: 'packsOpened', target: 4, cash: 150, xp: 80, icon: 'cards' },
+  { id: 'q-find-2', title: 'Fresh Ink', desc: 'Discover 2 new cards', metric: 'newDiscoveries', target: 2, cash: 80, xp: 45, icon: 'eye' },
+  { id: 'q-find-4', title: 'Binder Bloom', desc: 'Discover 4 new cards', metric: 'newDiscoveries', target: 4, cash: 180, xp: 95, icon: 'binder' },
+  { id: 'q-sell-3', title: 'Clear the Spares', desc: 'Quick-sell 3 duplicates', metric: 'dupesSold', target: 3, cash: 60, xp: 35, icon: 'coin' },
+  { id: 'q-trade-1', title: 'Handshake Deal', desc: 'Accept 1 collector trade', metric: 'tradesDone', target: 1, cash: 95, xp: 50, icon: 'swap' },
+  { id: 'q-trade-2', title: 'Dealmaker', desc: 'Accept 2 collector trades', metric: 'tradesDone', target: 2, cash: 190, xp: 95, icon: 'swap' },
+  { id: 'q-bounty-1', title: 'Bounty Hunter', desc: 'Claim 1 bounty reward', metric: 'bountiesClaimed', target: 1, cash: 110, xp: 55, icon: 'crown' },
+  { id: 'q-box-1', title: 'Curiosity Killed the Wallet', desc: 'Open 1 mystery box', metric: 'boxesOpened', target: 1, cash: 120, xp: 60, icon: 'box' },
+  { id: 'q-stall-1', title: 'Night Shopper', desc: 'Buy 1 card from a Night Market stall', metric: 'vendorBought', target: 1, cash: 90, xp: 45, icon: 'moon' },
+  { id: 'q-market-1', title: 'Market Sniping', desc: 'Buy 1 single from the Trade Market', metric: 'marketBought', target: 1, cash: 80, xp: 40, icon: 'market' },
+  { id: 'q-list-1', title: 'Stall Owner', desc: 'Sell 1 card from your stall', metric: 'listingsSold', target: 1, cash: 100, xp: 50, icon: 'tag' },
+  { id: 'q-rare-1', title: 'Lucky Glimmer', desc: 'Obtain a Super Rare or better card', metric: 'rarePlusFound', target: 1, cash: 90, xp: 50, icon: 'sparkle' },
+  { id: 'q-ur-1', title: 'Crown Jewel', desc: 'Obtain an Ultra Rare or better card', metric: 'urPlusFound', target: 1, cash: 200, xp: 110, icon: 'star' },
+  { id: 'q-spend-150', title: 'Support the Shop', desc: 'Spend $150 at shops and stalls', metric: 'spent', target: 150, cash: 65, xp: 35, icon: 'bag' },
+];
+
+// Permanent achievements — one-time coin + XP payouts.
+export const ACHIEVEMENTS = [
+  { id: 'a-first-rip', name: 'First Tear', desc: 'Open your first pack', icon: 'cards', cash: 50, xp: 25,
+    check: s => s.stats.packsOpened >= 1 },
+  { id: 'a-rip-10', name: 'Foil Habit', desc: 'Open 10 packs', icon: 'cards', cash: 150, xp: 70,
+    check: s => s.stats.packsOpened >= 10 },
+  { id: 'a-rip-25', name: 'Ripmaster', desc: 'Open 25 packs', icon: 'cards', cash: 400, xp: 180,
+    check: s => s.stats.packsOpened >= 25 },
+  { id: 'a-sr', name: 'Rare Air', desc: 'Discover a Super Rare or better card', icon: 'sparkle', cash: 100, xp: 50,
+    check: s => CARDS.some(c => RARITIES[c.rarity].rank >= 2 && s.collection[c.id]?.seen) },
+  { id: 'a-ur', name: 'Ultra Instinct', desc: 'Discover an Ultra Rare or better card', icon: 'star', cash: 260, xp: 120,
+    check: s => CARDS.some(c => RARITIES[c.rarity].rank >= 3 && s.collection[c.id]?.seen) },
+  { id: 'a-sh', name: 'Rainbow Hunter', desc: 'Discover a Secret Holo card', icon: 'crown', cash: 800, xp: 300,
+    check: s => CARDS.some(c => RARITIES[c.rarity].rank >= 4 && s.collection[c.id]?.seen) },
+  { id: 'a-binder-25', name: 'Quarter Binder', desc: 'Discover 25% of the set', icon: 'binder', cash: 150, xp: 80,
+    check: s => CARDS.filter(c => s.collection[c.id]?.seen).length >= Math.ceil(CARDS.length * 0.25) },
+  { id: 'a-binder-50', name: 'Halfway to Glory', desc: 'Discover 50% of the set', icon: 'binder', cash: 450, xp: 200,
+    check: s => CARDS.filter(c => s.collection[c.id]?.seen).length >= Math.ceil(CARDS.length * 0.5) },
+  { id: 'a-binder-100', name: 'Master Curator', desc: 'Discover every card in the set', icon: 'crown', cash: 2500, xp: 800,
+    check: s => CARDS.every(c => s.collection[c.id]?.seen) },
+  { id: 'a-trade-1', name: 'Good Handshake', desc: 'Accept your first collector trade', icon: 'swap', cash: 100, xp: 50,
+    check: s => s.stats.tradesDone >= 1 },
+  { id: 'a-trade-5', name: 'Deal Broker', desc: 'Accept 5 collector trades', icon: 'swap', cash: 320, xp: 150,
+    check: s => s.stats.tradesDone >= 5 },
+  { id: 'a-bounty-1', name: 'On the Board', desc: 'Claim a bounty reward', icon: 'crown', cash: 120, xp: 60,
+    check: s => s.stats.bountiesClaimed >= 1 },
+  { id: 'a-bounty-5', name: 'Bounty Legend', desc: 'Claim 5 bounty rewards', icon: 'crown', cash: 420, xp: 190,
+    check: s => s.stats.bountiesClaimed >= 5 },
+  { id: 'a-box-1', name: 'Night Owl', desc: 'Open a Night Market mystery box', icon: 'box', cash: 85, xp: 45,
+    check: s => s.stats.boxesOpened >= 1 },
+  { id: 'a-exclusive', name: 'Off the Books', desc: 'Own a vendor-exclusive card', icon: 'moon', cash: 350, xp: 160,
+    check: s => CARDS.some(c => c.exclusive && (s.collection[c.id]?.count || 0) > 0) },
+  { id: 'a-dupes-10', name: 'Dupe Dealer', desc: 'Quick-sell 10 duplicates', icon: 'coin', cash: 150, xp: 70,
+    check: s => s.stats.dupesSold >= 10 },
+  { id: 'a-list-5', name: 'Market Mogul', desc: 'Sell 5 listings from your stall', icon: 'tag', cash: 300, xp: 140,
+    check: s => s.stats.listingsSold >= 5 },
+  { id: 'a-buff', name: 'Blessed', desc: 'Claim a free Lumen Blessing', icon: 'sparkle', cash: 50, xp: 25,
+    check: s => (s.buff?.claimed || 0) >= 1 },
+  { id: 'a-earn-2500', name: 'Coin Collector', desc: 'Earn $2,500 in total', icon: 'coin', cash: 220, xp: 100,
+    check: s => s.stats.earned >= 2500 },
+  { id: 'a-level-5', name: 'Seasoned Hunter', desc: 'Reach collector level 5', icon: 'bolt', cash: 200, xp: 0,
+    check: s => levelInfo(s.xp).level >= 5 },
+];
 
 // Free shop item: a recurring no-cost buff that blesses the next few pack rips.
 export const FREE_BUFF = {

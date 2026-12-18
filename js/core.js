@@ -1,8 +1,14 @@
 // Game state + economy rules. No DOM here.
 import {
   CARDS, CARD_BY_ID, RARITIES, RARITY_ORDER, PACKS, PACK_ELIGIBLE, VENDORS, BOXES,
-  JUNK_ITEMS, CONDITIONS, TRADE_NPCS, FREE_BUFF, levelInfo,
+  JUNK_ITEMS, CONDITIONS, TRADE_NPCS, FREE_BUFF, PITY, QUESTS, ACHIEVEMENTS, levelInfo,
 } from './data.js';
+
+const defaultStats = () => ({
+  packsOpened: 0, boxesOpened: 0, cardsFound: 0, bountiesClaimed: 0, tradesDone: 0, sold: 0, spent: 0, earned: 0,
+  newDiscoveries: 0, dupesSold: 0, marketBought: 0, vendorBought: 0, listingsSold: 0, rarePlusFound: 0, urPlusFound: 0,
+  questsClaimed: 0,
+});
 
 export const SAVE_KEY = 'lumenfall_save_v3';
 const VERSION = 3;
@@ -129,6 +135,9 @@ export function acquireCard(cardId, { xp = true } = {}) {
   entry.seen = true;
   state.collection[cardId] = entry;
   state.stats.cardsFound += 1;
+  if (!wasSeen) state.stats.newDiscoveries = (state.stats.newDiscoveries || 0) + 1;
+  if (RARITIES[card.rarity].rank >= 2) state.stats.rarePlusFound = (state.stats.rarePlusFound || 0) + 1;
+  if (RARITIES[card.rarity].rank >= 3) state.stats.urPlusFound = (state.stats.urPlusFound || 0) + 1;
   const bountyHits = [];
   if (entry.count === 1) {
     for (const b of state.bounties) {
@@ -213,6 +222,7 @@ function randomCardOfRarity(rarity, { includeExclusive = false, exclude = [] } =
 export function rollPack(tier) {
   const cfg = PACKS[tier];
   const odds = boostedOdds(cfg.odds);
+  const pityReady = (state.pity?.charge || 0) >= PITY.threshold - 1;
   let pulled = [];
   for (let i = 0; i < cfg.cards; i++) pulled.push(randomCardOfRarity(rollRarity(odds)));
   const need = RARITIES[cfg.guarantee].rank;
@@ -223,6 +233,17 @@ export function rollPack(tier) {
     }
     pulled[lowIdx] = randomCardOfRarity(cfg.guarantee);
   }
+  if (pityReady && !pulled.some(c => RARITIES[c.rarity].rank >= 2)) {
+    let lowIdx = 0;
+    for (let i = 1; i < pulled.length; i++) {
+      if (RARITIES[pulled[i].rarity].rank < RARITIES[pulled[lowIdx].rarity].rank) lowIdx = i;
+    }
+    pulled[lowIdx] = randomCardOfRarity('sr');
+  }
+  // Update spark meter: any SR+ resets it, otherwise it charges by one.
+  if (!state.pity) state.pity = { charge: 0 };
+  const gotSrPlus = pulled.some(c => RARITIES[c.rarity].rank >= 2);
+  state.pity.charge = gotSrPlus ? 0 : Math.min(PITY.threshold, (state.pity.charge || 0) + 1);
   return pulled
     .map(c => ({ id: c.id, r: RARITIES[c.rarity].rank, k: Math.random() }))
     .sort((a, b) => a.r - b.r || a.k - b.k)
@@ -310,6 +331,7 @@ export function processListings() {
       state.listings.splice(i, 1);
       addCash(l.price);
       state.stats.sold += 1;
+      state.stats.listingsSold = (state.stats.listingsSold || 0) + 1;
       const xpRes = addXp(8);
       sold.push({ listing: l, card: CARD_BY_ID[l.cardId], ...xpRes });
     }
@@ -335,7 +357,7 @@ export function quickSellDuplicates() {
     }
   }
   let xpRes = { xp: 0, levelUps: 0, bonus: 0 };
-  if (count) { addCash(total); state.stats.sold += count; xpRes = addXp(count * 2); }
+  if (count) { addCash(total); state.stats.sold += count; state.stats.dupesSold = (state.stats.dupesSold || 0) + count; xpRes = addXp(count * 2); }
   return { count, total, ...xpRes };
 }
 export const quickSellOneAmount = cardId => Math.floor(priceOf(cardId) * 0.65);
@@ -345,6 +367,7 @@ export function quickSellOne(cardId) {
   removeOne(cardId);
   addCash(amount);
   state.stats.sold += 1;
+  state.stats.dupesSold = (state.stats.dupesSold || 0) + 1;
   return { ok: true, amount, card: CARD_BY_ID[cardId] };
 }
 export function buyFromMarket(cardId) {
@@ -355,6 +378,7 @@ export function buyFromMarket(cardId) {
   const price = priceOf(cardId);
   if (state.cash < price) return { ok: false, reason: 'cash', need: price - state.cash };
   spendCash(price);
+  state.stats.marketBought = (state.stats.marketBought || 0) + 1;
   const acq = acquireCard(cardId, { xp: true });
   const tradeXp = addXp(8);
   return { ok: true, card, price, ...acq, levelUps: acq.levelUps + tradeXp.levelUps, bonus: acq.bonus + tradeXp.bonus };
@@ -505,6 +529,7 @@ export function buyVendorSingle(stockId) {
   if (countOf(item.cardId) > 0) return { ok: false, reason: 'owned' };
   if (state.cash < item.price) return { ok: false, reason: 'cash', need: item.price - state.cash };
   spendCash(item.price);
+  state.stats.vendorBought = (state.stats.vendorBought || 0) + 1;
   state.vendor.stock.splice(idx, 1);
   const acq = acquireCard(item.cardId, { xp: true });
   return { ok: true, item, card, ...acq };
@@ -589,6 +614,85 @@ export function openBox(boxId) {
   return out;
 }
 
+// ── quests & achievements ─────────────────────────────────────────────────
+export const pityCharge = () => Math.max(0, Math.min(PITY.threshold, state?.pity?.charge || 0));
+
+export const questStat = metric => {
+  if (metric === 'seen') return seenCount();
+  return Number(state.stats?.[metric]) || 0;
+};
+export const questDef = defId => QUESTS.find(q => q.id === defId);
+export function ensureQuests(avoidDefIds = []) {
+  if (!Array.isArray(state.quests)) state.quests = [];
+  state.quests = state.quests.filter(q => q && questDef(q.defId));
+  let guard = 0;
+  while (state.quests.length < 3 && guard++ < 20) {
+    const active = state.quests.map(q => q.defId);
+    let pool = QUESTS.filter(q => !active.includes(q.id) && !avoidDefIds.includes(q.id));
+    if (!pool.length) pool = QUESTS.filter(q => !active.includes(q.id));
+    if (!pool.length) pool = QUESTS;
+    const def = pick(pool);
+    state.quests.push({ id: uid('q'), defId: def.id, baseline: questStat(def.metric), createdAt: nowMs() });
+  }
+}
+export function questProgress(q) {
+  const def = questDef(q.defId);
+  if (!def) return null;
+  const current = Math.min(def.target, Math.max(0, questStat(def.metric) - (q.baseline || 0)));
+  return {
+    quest: q, def, current, target: def.target, done: current >= def.target,
+    pct: Math.min(100, (current / def.target) * 100), reward: def.cash, xp: def.xp,
+  };
+}
+export function claimQuest(id) {
+  const idx = state.quests.findIndex(q => q.id === id);
+  if (idx < 0) return { ok: false, reason: 'missing' };
+  const prog = questProgress(state.quests[idx]);
+  if (!prog) return { ok: false, reason: 'missing' };
+  if (!prog.done) return { ok: false, reason: 'incomplete' };
+  state.quests.splice(idx, 1);
+  addCash(prog.def.cash);
+  const xpRes = addXp(prog.def.xp);
+  state.stats.questsClaimed = (state.stats.questsClaimed || 0) + 1;
+  ensureQuests([prog.def.id]);
+  return { ok: true, quest: prog.def, cash: prog.def.cash, xp: prog.def.xp, ...xpRes };
+}
+export const claimableQuests = () => (state.quests || []).map(questProgress).filter(p => p && p.done);
+
+export function achievementClaimed(id) { return !!state.achievements?.[id]?.claimedAt; }
+export function achievementDone(def) { try { return !!def.check(state); } catch { return false; } }
+export function achievementStatus(def) {
+  const claimed = achievementClaimed(def.id);
+  const done = achievementDone(def);
+  return { def, claimed, done, ready: done && !claimed };
+}
+export function claimAchievement(id) {
+  const def = ACHIEVEMENTS.find(a => a.id === id);
+  if (!def) return { ok: false, reason: 'missing' };
+  if (!state.achievements) state.achievements = {};
+  if (achievementClaimed(id)) return { ok: false, reason: 'claimed' };
+  if (!achievementDone(def)) return { ok: false, reason: 'locked' };
+  state.achievements[id] = { claimedAt: nowMs() };
+  addCash(def.cash);
+  const xpRes = def.xp
+    ? addXp(def.xp)
+    : { xp: 0, levelUps: 0, bonus: 0, level: levelInfo(state.xp).level, info: levelInfo(state.xp) };
+  return { ok: true, ach: def, cash: def.cash, xp: def.xp, ...xpRes };
+}
+export function claimableAchievements() {
+  return ACHIEVEMENTS.filter(a => !achievementClaimed(a.id) && achievementDone(a));
+}
+export function newlyReadyAchievements() {
+  if (!Array.isArray(state.achNotified)) state.achNotified = [];
+  return ACHIEVEMENTS.filter(a => !achievementClaimed(a.id) && achievementDone(a) && !state.achNotified.includes(a.id));
+}
+export function markAchievementsNotified(ids) {
+  if (!Array.isArray(state.achNotified)) state.achNotified = [];
+  for (const id of ids) if (!state.achNotified.includes(id)) state.achNotified.push(id);
+}
+export const claimableTotal = () => claimableQuests().length + claimableAchievements().length;
+export const claimedAchievementCount = () => ACHIEVEMENTS.filter(a => achievementClaimed(a.id)).length;
+
 // ── misc ──────────────────────────────────────────────────────────────────
 export function ensureSolvent() {
   if (state.cash < 25 && state.packs.length === 0 && totalInHand() === 0) {
@@ -605,8 +709,10 @@ export function freshState() {
     marketIndex: 0, prevIndex: 0, marketTickCount: 0,
     bounties: [], offers: [], nextOfferAt: now + 20000, listings: [],
     vendor: { stock: [], restockAt: now + 75000 }, junk: [],
-    stats: { packsOpened: 0, boxesOpened: 0, cardsFound: 0, bountiesClaimed: 0, tradesDone: 0, sold: 0, spent: 0, earned: 0 },
+    stats: defaultStats(),
     buff: { streak: 0, readyAt: 0, claimed: 0 },
+    pity: { charge: 0 },
+    quests: [], achievements: {}, achNotified: [],
     sound: true, createdAt: now,
   };
   state = s;
@@ -616,6 +722,7 @@ export function freshState() {
   ensureBounties();
   ensureOffers(2);
   restockVendor(true);
+  ensureQuests();
   return s;
 }
 
@@ -629,20 +736,36 @@ export function loadState() {
       version: VERSION, cash: 500, xp: 0, packs: [], collection: {}, market: {}, marketIndex: 0, prevIndex: 0,
       marketTickCount: 0, bounties: [], offers: [], nextOfferAt: nowMs() + 15000, listings: [],
       vendor: { stock: [], restockAt: nowMs() + 60000 }, junk: [],
-      stats: { packsOpened: 0, boxesOpened: 0, cardsFound: 0, bountiesClaimed: 0, tradesDone: 0, sold: 0, spent: 0, earned: 0 },
+      stats: defaultStats(),
       buff: { streak: 0, readyAt: 0, claimed: 0 },
+      pity: { charge: 0 },
+      quests: [], achievements: {}, achNotified: [],
       sound: true, createdAt: nowMs(),
     };
-    state = { ...base, ...saved, vendor: { ...base.vendor, ...(saved.vendor || {}) }, stats: { ...base.stats, ...(saved.stats || {}) }, buff: { ...base.buff, ...(saved.buff || {}) }, collection: saved.collection || {}, market: saved.market || {} };
+    state = {
+      ...base, ...saved,
+      vendor: { ...base.vendor, ...(saved.vendor || {}) },
+      stats: { ...base.stats, ...(saved.stats || {}) },
+      buff: { ...base.buff, ...(saved.buff || {}) },
+      pity: { ...base.pity, ...(saved.pity || {}) },
+      quests: Array.isArray(saved.quests) ? saved.quests : [],
+      achievements: saved.achievements && typeof saved.achievements === 'object' ? saved.achievements : {},
+      achNotified: Array.isArray(saved.achNotified) ? saved.achNotified : [],
+      collection: saved.collection || {}, market: saved.market || {},
+    };
     state.buff.streak = Math.max(0, Math.min(FREE_BUFF.maxStreak, Number(state.buff.streak) || 0));
     state.buff.readyAt = Number(state.buff.readyAt) || 0;
     state.buff.claimed = Number(state.buff.claimed) || 0;
+    state.pity.charge = Math.max(0, Math.min(PITY.threshold, Number(state.pity.charge) || 0));
     if (!Array.isArray(state.packs)) state.packs = [];
     if (!Array.isArray(state.bounties)) state.bounties = [];
     if (!Array.isArray(state.offers)) state.offers = [];
     if (!Array.isArray(state.listings)) state.listings = [];
     if (!Array.isArray(state.junk)) state.junk = [];
     if (!Array.isArray(state.vendor.stock)) state.vendor.stock = [];
+    for (const key of Object.keys(defaultStats())) {
+      state.stats[key] = Number(state.stats[key]) || 0;
+    }
     for (const c of CARDS) {
       if (!state.market[c.id] || typeof state.market[c.id].price !== 'number') state.market[c.id] = initMarketEntry(c);
       const m = state.market[c.id];
@@ -658,6 +781,7 @@ export function loadState() {
     state.listings = state.listings.filter(l => l && CARD_BY_ID[l.cardId]);
     state.vendor.stock = state.vendor.stock.filter(s => s && CARD_BY_ID[s.cardId]);
     ensureBounties();
+    ensureQuests();
     if (state.offers.length === 0) ensureOffers(2);
     if (!state.vendor.stock.length || now >= state.vendor.restockAt) restockVendor(true);
     return state;
