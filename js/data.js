@@ -4,8 +4,9 @@
 // ============================================================
 
 export const START_DATE = '2026-12-19';
-export const APP_VERSION = 2; // v2: migrasi otomatis dari save v1 tanpa reset progres
+export const APP_VERSION = 3; // v3: Negotiation Engine 3.0 + migrasi otomatis save v1/v2 tanpa reset progres
 export const SAVE_KEY = 'second-chance-save-v1';
+export const NEGOTIATION_ENGINE_VERSION = 3;
 
 export const DAY_NAMES = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 export const MONTH_NAMES = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
@@ -310,52 +311,52 @@ export const DEFECT_IDS_BY_CATEGORY = {
 // ============================================================
 export const SELLER_TYPES = {
   urgent: {
-    label: 'Butuh uang cepat', personality: 'Terburu-buru & mudah cemas', knowledge: 0.55, honesty: 0.82,
+    label: 'Butuh uang cepat', personality: 'Terburu-buru & mudah cemas', personalityKey: 'desperate', knowledge: 0.55, honesty: 0.82,
     ask: [0.7, 0.84], floor: [0.8, 0.9], patience: 3, counterStep: 0.42, lowball: 0.72,
     lines: ['Saya butuh dana cepat, jadi harga bisa dibantu dikit.', 'Lagi kepepet nih, kalau bisa cepat jadi.', 'Bisa lebih cepat makin bagus, saya ada kebutuhan.'],
   },
   market_aware: {
-    label: 'Paham harga pasar', personality: 'Tegas & tahu nilai barang', knowledge: 0.95, honesty: 0.86,
+    label: 'Paham harga pasar', personality: 'Tegas & tahu nilai barang', personalityKey: 'firm', knowledge: 0.95, honesty: 0.86,
     ask: [0.95, 1.06], floor: [0.9, 0.95], patience: 4, counterStep: 0.24, lowball: 0.8,
     lines: ['Saya cek pasaran sebelum pasang harga.', 'Harga segitu belum masuk akal, saya tahu nilainya.', 'Boleh nego tipis, yang penting masuk akal.'],
   },
   unhurried: {
-    label: 'Tidak terburu-buru', personality: 'Santai & sabar', knowledge: 0.72, honesty: 0.9,
+    label: 'Tidak terburu-buru', personality: 'Santai & sabar', personalityKey: 'firm', knowledge: 0.72, honesty: 0.9,
     ask: [0.9, 1.02], floor: [0.86, 0.94], patience: 6, counterStep: 0.16, lowball: 0.78,
     lines: ['Santai saja, barang ini nggak saya kejar jual.', 'Kalau cocok ya diambil, kalau nggak ya nggak apa-apa.', 'Saya masih pakai kok, jadi nggak buru-buru.'],
   },
   sentimental: {
-    label: 'Kolektor sentimental', personality: 'Sentimental & protektif', knowledge: 0.82, honesty: 0.95,
+    label: 'Kolektor sentimental', personality: 'Sentimental & protektif', personalityKey: 'emotional', knowledge: 0.82, honesty: 0.95,
     ask: [0.9, 1.04], floor: [0.9, 0.97], patience: 3, counterStep: 0.18, lowball: 0.85,
     lines: ['Barang ini saya pelihara sendiri, makanya nggak asal lepas.', 'Saya lebih rela simpan daripada dijual terlalu murah.', 'Kalau Anda ngerti barangnya, saya bisa pertimbangkan.'],
   },
   dealer: {
-    label: 'Dealer profesional', personality: 'Profesional & dingin', knowledge: 0.9, honesty: 0.76,
+    label: 'Dealer profesional', personality: 'Profesional & dingin', personalityKey: 'professional', knowledge: 0.9, honesty: 0.76,
     ask: [0.86, 0.99], floor: [0.86, 0.93], patience: 5, counterStep: 0.3, lowball: 0.8,
     lines: ['Harga sudah termasuk margin tipis kami, Pak.', 'Kami beli untuk stok, bukan barang titipan.', 'Bisa nego, tapi jangan di bawah harga modal.'],
   },
   clueless: {
-    label: 'Tidak tahu nilai barang', personality: 'Ramah & polos', knowledge: 0.25, honesty: 0.88,
+    label: 'Tidak tahu nilai barang', personality: 'Ramah & polos', personalityKey: 'uninformed', knowledge: 0.25, honesty: 0.88,
     ask: [0.56, 0.74], floor: [0.72, 0.86], patience: 5, counterStep: 0.45, lowball: 0.65,
     lines: ['Saya kurang paham harga pasaran, ini dapat dari saudara.', 'Wah, kalau menurut Anda segitu ya... boleh diobrolin.', 'Saya cuma mau lepas barangnya, nggak ngerti pasarnya.'],
   },
   stubborn: {
-    label: 'Sulit dinegosiasikan', personality: 'Keras & curiga', knowledge: 0.76, honesty: 0.72,
+    label: 'Sulit dinegosiasikan', personality: 'Keras & curiga', personalityKey: 'firm', knowledge: 0.76, honesty: 0.72,
     ask: [0.96, 1.1], floor: [0.95, 1.0], patience: 2, counterStep: 0.08, lowball: 0.86,
     lines: ['Harga sudah pas, nggak usah nawar jauh-jauh.', 'Jangan ditawar aneh-aneh ya, saya sudah pasang harga wajar.', 'Kalau nggak cocok silakan cari yang lain.'],
   },
   estate: {
-    label: 'Menjual barang warisan', personality: 'Praktis & ingin cepat beres', knowledge: 0.45, honesty: 0.92,
+    label: 'Menjual barang warisan', personality: 'Praktis & ingin cepat beres', personalityKey: 'indecisive', knowledge: 0.45, honesty: 0.92,
     ask: [0.66, 0.82], floor: [0.78, 0.88], patience: 4, counterStep: 0.36, lowball: 0.7,
     lines: ['Ini barang peninggalan keluarga, saya ingin cepat beres.', 'Saya nggak sempat cek semuanya, kondisi apa adanya.', 'Yang penting barangnya ke orang yang cocok.'],
   },
   thrift: {
-    label: 'Pedagang thrift', personality: 'Akrab & lincah', knowledge: 0.64, honesty: 0.8,
+    label: 'Pedagang thrift', personality: 'Akrab & lincah', personalityKey: 'opportunistic', knowledge: 0.64, honesty: 0.8,
     ask: [0.78, 0.93], floor: [0.8, 0.9], patience: 4, counterStep: 0.32, lowball: 0.74,
     lines: ['Ini baru masuk dari bal ball, lumayan langka.', 'Boleh nawar, tapi jangan bikin saya rugi ya, Bang.', 'Saya jual cepat, stok baru terus datang.'],
   },
   distressed: {
-    label: 'Terdesak kebutuhan', personality: 'Ragu & butuh kepastian', knowledge: 0.55, honesty: 0.84,
+    label: 'Terdesak kebutuhan', personality: 'Ragu & butuh kepastian', personalityKey: 'desperate', knowledge: 0.55, honesty: 0.84,
     ask: [0.68, 0.84], floor: [0.76, 0.88], patience: 3, counterStep: 0.4, lowball: 0.7,
     lines: ['Saya lagi butuh buat bayar kebutuhan, mohon pengertiannya.', 'Kalau harganya masuk, bisa langsung transaksi hari ini.', 'Saya butuh kepastian, bukan sekadar tanya-tanya.'],
   },
@@ -368,17 +369,122 @@ export const SELLER_LAST = ['Pratama', 'Saputra', 'Wijaya', 'Lestari', 'Nugroho'
 // TIPE PEMBELI
 // ============================================================
 export const BUYER_TYPES = {
-  retail: { label: 'Retail customer', desc: 'Beli untuk dipakai, mau bayar harga wajar.', willingness: [0.94, 1.03], discount: [0.0, 0.05], directChance: 0.72, patience: 2, categories: null },
-  enthusiast: { label: 'Enthusiast', desc: 'Paham barang, toleran minus kecil, harga wajar.', willingness: [0.9, 1.0], discount: [0.05, 0.12], directChance: 0.42, patience: 2, categories: ['electronics', 'vehicles', 'collectibles', 'watches'] },
-  collector: { label: 'Collector', desc: 'Mengejar barang langka, berani bayar lebih untuk yang lengkap.', willingness: [0.97, 1.08], discount: [0.02, 0.09], directChance: 0.55, patience: 3, categories: ['collectibles', 'watches', 'fashion'] },
-  luxury: { label: 'Luxury buyer', desc: 'Pembeli barang premium, sangat memperhatikan keaslian.', willingness: [0.96, 1.06], discount: [0.02, 0.07], directChance: 0.6, patience: 2, categories: ['watches', 'fashion', 'vehicles'] },
-  bargain: { label: 'Bargain hunter', desc: 'Suka menawar agresif dan membandingkan harga.', willingness: [0.86, 0.96], discount: [0.12, 0.24], directChance: 0.05, patience: 2, categories: null },
-  budget: { label: 'Budget buyer', desc: 'Dananya terbatas, mencari harga paling murah.', willingness: [0.8, 0.9], discount: [0.15, 0.28], directChance: 0.02, patience: 1, categories: null },
-  reseller: { label: 'Professional reseller', desc: 'Beli untuk dijual lagi, berani ambil kalau marginnya ada.', willingness: [0.72, 0.83], discount: [0.2, 0.34], directChance: 0.0, patience: 2, categories: null },
-  vip: { label: 'VIP buyer', desc: 'Kolektor kakap yang mencari barang tertentu, dana bukan masalah.', willingness: [1.02, 1.12], discount: [0.0, 0.03], directChance: 0.8, patience: 3, categories: null },
+  retail: { label: 'Retail customer', personalityKey: 'casual_shopper', desc: 'Beli untuk dipakai, mau bayar harga wajar.', willingness: [0.94, 1.03], discount: [0.0, 0.05], directChance: 0.72, patience: 2, categories: null },
+  enthusiast: { label: 'Enthusiast', personalityKey: 'collector', desc: 'Paham barang, toleran minus kecil, harga wajar.', willingness: [0.9, 1.0], discount: [0.05, 0.12], directChance: 0.42, patience: 2, categories: ['electronics', 'vehicles', 'collectibles', 'watches'] },
+  collector: { label: 'Collector', personalityKey: 'collector', desc: 'Mengejar barang langka, berani bayar lebih untuk yang lengkap.', willingness: [0.97, 1.08], discount: [0.02, 0.09], directChance: 0.55, patience: 3, categories: ['collectibles', 'watches', 'fashion'] },
+  luxury: { label: 'Luxury buyer', personalityKey: 'luxury_buyer', desc: 'Pembeli barang premium, sangat memperhatikan keaslian.', willingness: [0.96, 1.06], discount: [0.02, 0.07], directChance: 0.6, patience: 2, categories: ['watches', 'fashion', 'vehicles'] },
+  bargain: { label: 'Bargain hunter', personalityKey: 'hard_negotiator', desc: 'Suka menawar agresif dan membandingkan harga.', willingness: [0.86, 0.96], discount: [0.12, 0.24], directChance: 0.05, patience: 2, categories: null },
+  budget: { label: 'Budget buyer', personalityKey: 'budget_conscious', desc: 'Dananya terbatas, mencari harga paling murah.', willingness: [0.8, 0.9], discount: [0.15, 0.28], directChance: 0.02, patience: 1, categories: null },
+  impulse: { label: 'Impulse buyer', personalityKey: 'impulse_buyer', desc: 'Mudah tertarik kalau barangnya cocok, cepat memutuskan tanpa banyak hitungan.', willingness: [0.96, 1.09], discount: [0.03, 0.13], directChance: 0.5, patience: 2, categories: null },
+  reseller: { label: 'Professional reseller', personalityKey: 'professional_reseller', desc: 'Beli untuk dijual lagi, berani ambil kalau marginnya ada.', willingness: [0.72, 0.83], discount: [0.2, 0.34], directChance: 0.0, patience: 2, categories: null },
+  vip: { label: 'VIP buyer', personalityKey: 'luxury_buyer', desc: 'Kolektor kakap yang mencari barang tertentu, dana bukan masalah.', willingness: [1.02, 1.12], discount: [0.0, 0.03], directChance: 0.8, patience: 3, categories: null },
 };
 
 export const BUYER_NAMES = ['Alif', 'Bianca', 'Chandra', 'Dinda', 'Eko', 'Farah', 'Gilang', 'Hana', 'Iqbal', 'Jihan', 'Kevin', 'Laras', 'Miko', 'Nabila', 'Oscar', 'Putri', 'Qori', 'Rafi', 'Salsa', 'Tegar', 'Umar', 'Vina', 'Wahyu', 'Yasmin', 'Zaki', 'Alya', 'Bima', 'Cindy', 'Daffa', 'Elsa', 'Fikri', 'Gita', 'Hafiz', 'Intan', 'Joko', 'Kiara'];
+
+
+// ============================================================
+// NEGOTIATION ENGINE 3.0 — KEPRIBADIAN, REAKSI & RELASI
+// Semua angka di sini adalah parameter internal simulasi (0..1),
+// tidak pernah ditampilkan sebagai nilai mentah ke pemain.
+// ============================================================
+export const SELLER_PERSONALITIES = {
+  desperate: {
+    label: 'Penjual Terdesak', desc: 'Butuh dana cepat, mudah goyah kalau ada pembeli serius, tetapi bisa panik saat ditinggal.',
+    flexibility: 0.72, patienceMod: 0, trustGain: 1.15, trustLoss: 0.85, emotional: 0.35, skill: 0.28,
+    attachment: 0.2, walkRisk: 0.22, concession: 0.56, lowball: 0.64, chase: 0.72, need: 0.82, urgency: 0.84,
+    lines: ['Saya lagi butuh dana cepat, jadi kalau bisa hari ini juga.', 'Yang penting cepat jadi, saya ada kebutuhan mendesak.', 'Saya usahakan masuk kalau pembayarannya jelas.'],
+  },
+  firm: {
+    label: 'Penjual Keras', desc: 'Punya harga minimum yang dipegang. Tidak mudah dipengaruhi ancaman pergi.',
+    flexibility: 0.22, patienceMod: 1, trustGain: 0.78, trustLoss: 1.08, emotional: 0.25, skill: 0.66,
+    attachment: 0.32, walkRisk: 0.3, concession: 0.18, lowball: 0.78, chase: 0.14, need: 0.28, urgency: 0.25,
+    lines: ['Harga saya sudah pas, Mas. Nggak usah nawar jauh-jauh.', 'Saya pegang harga ini, kalau nggak cocok ya nggak apa-apa.', 'Barang ini nggak saya kejar jual, jadi harga tetap.'],
+  },
+  professional: {
+    label: 'Dealer Profesional', desc: 'Paham harga pasar, tenang, dan menghitung margin sebelum bergerak.',
+    flexibility: 0.4, patienceMod: 2, trustGain: 0.9, trustLoss: 1.15, emotional: 0.12, skill: 0.86,
+    attachment: 0.08, walkRisk: 0.35, concession: 0.28, lowball: 0.76, chase: 0.22, need: 0.42, urgency: 0.35,
+    lines: ['Kami main di margin tipis, jadi harga harus masuk hitungan.', 'Saya sudah cek pasaran sebelum pasang harga.', 'Bisa nego selama angkanya masih sehat untuk toko.'],
+  },
+  emotional: {
+    label: 'Penjual Emosional', desc: 'Ada ikatan dengan barang. Responsif pada sikap dan penghargaan, bukan cuma angka.',
+    flexibility: 0.34, patienceMod: 1, trustGain: 0.68, trustLoss: 1.38, emotional: 0.92, skill: 0.34,
+    attachment: 0.88, walkRisk: 0.22, concession: 0.24, lowball: 0.74, chase: 0.3, need: 0.22, urgency: 0.3,
+    lines: ['Barang ini saya pelihara sendiri, jadi bukan cuma soal uang.', 'Saya lebih rela simpan daripada dijual ke orang yang nggak menghargai.', 'Kalau Anda ngerti barangnya, saya bisa pertimbangkan.'],
+  },
+  opportunistic: {
+    label: 'Penjual Oportunis', desc: 'Membaca seberapa besar minat pembeli. Menahan harga saat merasa dicari.',
+    flexibility: 0.44, patienceMod: 1, trustGain: 0.65, trustLoss: 1.2, emotional: 0.22, skill: 0.68,
+    attachment: 0.18, walkRisk: 0.34, concession: 0.24, lowball: 0.72, chase: 0.38, need: 0.36, urgency: 0.32,
+    lines: ['Barang seperti ini nggak banyak, jadi harga wajar di sini.', 'Saya lihat masih ada yang minat, jadi belum perlu buru-buru turun.', 'Kalau serius, kita cari angka yang sama-sama enak.'],
+  },
+  uninformed: {
+    label: 'Penjual Tidak Tahu Nilai', desc: 'Tidak paham harga pasar. Bisa terlalu rendah atau terlalu tinggi, dan mudah terpengaruh argumen.',
+    flexibility: 0.58, patienceMod: 1, trustGain: 1.2, trustLoss: 0.95, emotional: 0.38, skill: 0.14,
+    attachment: 0.28, walkRisk: 0.3, concession: 0.4, lowball: 0.6, chase: 0.5, need: 0.44, urgency: 0.38,
+    lines: ['Saya kurang paham harga pasaran, ini dapat dari saudara.', 'Wah, kalau menurut Anda segitu ya... boleh diobrolin.', 'Saya cuma mau lepas barangnya, nggak ngerti pasarnya.'],
+  },
+  indecisive: {
+    label: 'Penjual Ragu', desc: 'Sering menimbang ulang. Bisa berubah pikiran setelah berpikir, termasuk menghubungi lagi.',
+    flexibility: 0.46, patienceMod: 2, trustGain: 0.96, trustLoss: 1.0, emotional: 0.5, skill: 0.24,
+    attachment: 0.42, walkRisk: 0.2, concession: 0.36, lowball: 0.68, chase: 0.56, need: 0.35, urgency: 0.22,
+    lines: ['Hmm, saya masih mikir-mikir sebenarnya mau lepas atau simpan.', 'Coba saya timbang dulu ya, jangan buru-buru.', 'Saya belum benar-benar yakin, tapi kalau cocok...'],
+  },
+};
+
+export const BUYER_PERSONALITIES = {
+  budget_conscious: {
+    label: 'Budget Conscious', desc: 'Dananya terbatas dan sangat menjaga pengeluaran.',
+    flexibility: 0.24, patienceMod: 0, trustGain: 0.9, trustLoss: 1.0, emotional: 0.2, skill: 0.4,
+    attachment: 0.22, walkRisk: 0.22, concession: 0.22, lowball: 0.72, chase: 0.38, need: 0.6, urgency: 0.5,
+    lines: ['Budget saya terbatas, jadi harus pas di kantong.', 'Saya memang cari yang paling ramah di kantong.', 'Kalau bisa di bawah itu, saya pertimbangkan.'],
+  },
+  impulse_buyer: {
+    label: 'Impulse Buyer', desc: 'Cepat jatuh hati, cepat memutuskan, tapi bisa berubah arah kalau bingung.',
+    flexibility: 0.68, patienceMod: 0, trustGain: 1.25, trustLoss: 1.1, emotional: 0.68, skill: 0.16,
+    attachment: 0.42, walkRisk: 0.26, concession: 0.42, lowball: 0.66, chase: 0.48, need: 0.7, urgency: 0.78,
+    lines: ['Barangnya cocok banget, saya langsung kepengin ambil.', 'Kalau kondisinya oke, saya rasa bisa cepat cocok.', 'Jujur saya suka barangnya, jadi pengin segera beres.'],
+  },
+  professional_reseller: {
+    label: 'Professional Reseller', desc: 'Beli untuk dijual lagi. Menghitung margin dan membandingkan harga.',
+    flexibility: 0.26, patienceMod: 1, trustGain: 0.72, trustLoss: 1.15, emotional: 0.1, skill: 0.88,
+    attachment: 0.04, walkRisk: 0.42, concession: 0.2, lowball: 0.78, chase: 0.24, need: 0.45, urgency: 0.35,
+    lines: ['Saya ambil untuk dijual lagi, jadi harus ada margin.', 'Kalau harga segitu, setelah fee dan modal saya nggak untung.', 'Saya tahu hitungan pasarnya, jadi tawaran saya masuk akal untuk resale.'],
+  },
+  collector: {
+    label: 'Collector', desc: 'Mengejar barang incaran. Peduli keaslian, kelengkapan, dan cerita barang.',
+    flexibility: 0.4, patienceMod: 2, trustGain: 0.95, trustLoss: 1.2, emotional: 0.72, skill: 0.5,
+    attachment: 0.78, walkRisk: 0.22, concession: 0.26, lowball: 0.7, chase: 0.3, need: 0.4, urgency: 0.3,
+    lines: ['Saya memang mengoleksi barang ini, yang penting asli dan lengkap.', 'Kalau box dan kelengkapannya utuh, nilai buat saya beda.', 'Saya nggak asal tawar, tapi perlu yakin keasliannya.'],
+  },
+  luxury_buyer: {
+    label: 'Luxury Buyer', desc: 'Mementingkan barang premium, original, dan bersih. Terganggu kalau diragukan.',
+    flexibility: 0.32, patienceMod: 1, trustGain: 0.82, trustLoss: 1.3, emotional: 0.48, skill: 0.58,
+    attachment: 0.34, walkRisk: 0.36, concession: 0.22, lowball: 0.8, chase: 0.18, need: 0.3, urgency: 0.32,
+    lines: ['Saya hanya mau barang yang benar-benar original dan mulus.', 'Untuk barang premium, kepastian keaslian bukan yang bisa ditawar.', 'Harga boleh dibicarakan, asal kualitasnya memang kelas atas.'],
+  },
+  hard_negotiator: {
+    label: 'Hard Negotiator', desc: 'Suka menekan harga, membandingkan toko lain, dan jeli membaca gertakan.',
+    flexibility: 0.28, patienceMod: 1, trustGain: 0.62, trustLoss: 1.2, emotional: 0.14, skill: 0.9,
+    attachment: 0.1, walkRisk: 0.46, concession: 0.16, lowball: 0.8, chase: 0.22, need: 0.38, urgency: 0.3,
+    lines: ['Saya sudah bandingkan beberapa toko, harga segitu masih bisa turun.', 'Nego itu wajar, yang penting harganya masuk.', 'Saya nggak buru-buru, masih banyak pilihan lain.'],
+  },
+  casual_shopper: {
+    label: 'Casual Shopper', desc: 'Melihat-lihat sambil lalu. Ramah, tapi gampang pindah kalau ribet.',
+    flexibility: 0.46, patienceMod: 0, trustGain: 1.05, trustLoss: 1.0, emotional: 0.3, skill: 0.22,
+    attachment: 0.2, walkRisk: 0.34, concession: 0.3, lowball: 0.68, chase: 0.4, need: 0.4, urgency: 0.38,
+    lines: ['Saya lagi lihat-lihat aja sih, kalau cocok ya ambil.', 'Harganya boleh kurang dikit nggak? Saya pembeli santai.', 'Kalau di tempat lain lebih murah, ya saya pertimbangkan lagi.'],
+  },
+};
+
+export const RELATIONSHIP_STAGES = [
+  { key: 'first_contact', label: 'First Contact', labelId: 'Kontak Pertama', minDeals: 0, minTrust: 0, minInteractions: 0 },
+  { key: 'acquaintance', label: 'Acquaintance', labelId: 'Kenalan', minDeals: 0, minTrust: 42, minInteractions: 2 },
+  { key: 'regular_customer', label: 'Regular Customer', labelId: 'Pelanggan Tetap', minDeals: 2, minTrust: 58, minInteractions: 4 },
+  { key: 'trusted_customer', label: 'Trusted Customer', labelId: 'Pelanggan Tepercaya', minDeals: 4, minTrust: 72, minInteractions: 7 },
+  { key: 'business_partner', label: 'Business Partner', labelId: 'Mitra Bisnis', minDeals: 6, minTrust: 86, minInteractions: 10 },
+];
 
 // ============================================================
 // LEVEL BISNIS
