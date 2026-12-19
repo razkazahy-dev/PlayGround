@@ -4,7 +4,7 @@
 // ============================================================
 
 export const START_DATE = '2026-12-19';
-export const APP_VERSION = 1;
+export const APP_VERSION = 2; // v2: migrasi otomatis dari save v1 tanpa reset progres
 export const SAVE_KEY = 'second-chance-save-v1';
 
 export const DAY_NAMES = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
@@ -514,3 +514,207 @@ export const STORAGE_QUOTES = [
   'Pembeli tidak selalu membayar harga listing. Siapkan ruang nego.',
   'Reputasi dibangun dari transaksi jujur, bukan dari janji manis.',
 ];
+
+// ============================================================
+// SECOND CHANCE 2.0 — DATA UPGRADE
+// ============================================================
+
+// Metode HUNT (A–G). Semua data harga adalah simulasi internal.
+export const HUNT_METHODS = {
+  all: { label: 'Semua Metode', short: 'Semua', icon: 'search', desc: 'Gabungan seluruh kanal pencarian barang.' },
+  online: { label: 'Online Marketplace', short: 'Online', icon: 'store', desc: 'Listing marketplace online dengan jangkauan penjual luas.' },
+  local: { label: 'Local Sellers', short: 'Lokal', icon: 'home', desc: 'Penjual lokal, garage sale, dan pemilik yang butuh uang cepat.' },
+  thrift: { label: 'Thrift & Secondhand Stores', short: 'Thrift', icon: 'tag', desc: 'Toko thrift dan barang bekas kurasi.' },
+  auctions: { label: 'Auctions', short: 'Lelang', icon: 'gavel', desc: 'Lot lelang Balai Lelang SCBD.' },
+  dealer: { label: 'Dealer Listings', short: 'Dealer', icon: 'building', desc: 'Dealer, distributor, dan clearance sale.' },
+  collectors: { label: 'Private Collectors', short: 'Kolektor', icon: 'star', desc: 'Kolektor pribadi dan titipan barang langka.' },
+  supplier: { label: 'Supplier Offers', short: 'Supplier', icon: 'box', desc: 'Paket grosir dan stok supplier.' },
+};
+
+export const CHANNEL_ORDER = ['online', 'local', 'thrift', 'dealer', 'collectors', 'auctions', 'supplier'];
+
+export const SOURCE_CHANNEL = {
+  'Marketplace Online': 'online',
+  'Pemilik butuh uang cepat': 'local',
+  'Garage Sale': 'local',
+  'Pasar Loak': 'local',
+  'Thrift Shop': 'thrift',
+  'Toko Barang Bekas': 'thrift',
+  'Distributor': 'dealer',
+  'Supplier': 'supplier',
+  'Dealer Kendaraan': 'dealer',
+  'Dealer Jam': 'dealer',
+  'Clearance Sale': 'dealer',
+  'Kolektor Pribadi': 'collectors',
+  'Titipan Kolektor': 'collectors',
+  'Lelang': 'auctions',
+};
+
+export const CHANNEL_SOURCES = {
+  online: ['Marketplace Online', 'Marketplace Online', 'Marketplace Online', 'Garage Sale'],
+  local: ['Pemilik butuh uang cepat', 'Garage Sale', 'Pasar Loak'],
+  thrift: ['Thrift Shop', 'Toko Barang Bekas', 'Thrift Shop'],
+  dealer: ['Distributor', 'Dealer Kendaraan', 'Dealer Jam', 'Clearance Sale'],
+  collectors: ['Kolektor Pribadi', 'Titipan Kolektor', 'Kolektor Pribadi'],
+  supplier: ['Supplier', 'Distributor'],
+};
+
+// Pilihan inspeksi: hasil selalu dibaca dari kondisi tersembunyi engine.
+export const INSPECTION_TIERS = {
+  basic: {
+    key: 'basic', label: 'Basic Inspection', short: 'Basic', icon: 'search',
+    desc: 'Pemeriksaan fisik cepat: kondisi tampak, kosmetik, dan kelengkapan luar.',
+    feeMult: 0.35, minFee: 20000, timeMult: 0.5,
+    reveals: ['condition', 'cosmetic'],
+  },
+  detailed: {
+    key: 'detailed', label: 'Detailed Inspection', short: 'Detailed', icon: 'eye',
+    desc: 'Pemeriksaan menyeluruh: seluruh minus, kelengkapan, dan nilai aktual.',
+    feeMult: 1, minFee: 50000, timeMult: 1,
+    reveals: ['condition', 'defects', 'completeness', 'value'],
+  },
+  professional: {
+    key: 'professional', label: 'Professional Authentication', short: 'Authentication', icon: 'shield',
+    desc: 'Verifikasi keaslian, nomor seri, dan legalitas dokumen oleh profesional.',
+    feeMult: 1.8, minFee: 120000, timeMult: 1.4,
+    reveals: ['condition', 'defects', 'completeness', 'value', 'authenticity', 'legal'],
+  },
+  technical: {
+    key: 'technical', label: 'Technical Testing', short: 'Technical', icon: 'wrench',
+    desc: 'Uji fungsi, performa, dan komponen mekanikal/elektronik secara teknis.',
+    feeMult: 1.45, minFee: 80000, timeMult: 1.8,
+    reveals: ['condition', 'defects', 'completeness', 'value', 'technical'],
+  },
+};
+export const INSPECTION_TIER_ORDER = ['basic', 'detailed', 'professional', 'technical'];
+
+export const INVENTORY_STATUSES = {
+  in_storage: { label: 'In Storage', tone: 'muted' },
+  under_inspection: { label: 'Under Inspection', tone: 'blue' },
+  under_repair: { label: 'Under Repair', tone: 'orange' },
+  listed: { label: 'Listed', tone: 'lime' },
+  reserved: { label: 'Reserved', tone: 'purple' },
+  sold: { label: 'Sold', tone: 'green' },
+  returned: { label: 'Returned', tone: 'red' },
+};
+
+// Platform jual marketplace. fee = biaya platform atas harga jual.
+export const PLATFORMS = {
+  online_marketplace: { key: 'online_marketplace', label: 'Marketplace Online', fee: 0.03, reach: 1.0, desc: 'Jangkauan luas, fee 3%.' },
+  social: { key: 'social', label: 'Media Sosial', fee: 0.01, reach: 1.12, desc: 'Fee 1%, jangkauan organik lebih tinggi.' },
+  community: { key: 'community', label: 'Komunitas Kolektor', fee: 0.02, reach: 1.1, desc: 'Fee 2%, buyer paham barang.' },
+  own_store: { key: 'own_store', label: 'Toko Online Sendiri', fee: 0.01, reach: 1.22, requires: 'online_store', desc: 'Butuh ekspansi Online Store. Fee 1%, jangkauan tinggi.' },
+};
+export const PLATFORM_ORDER = ['online_marketplace', 'social', 'community', 'own_store'];
+
+export const LISTING_DISCLOSURES = [
+  { value: 'honest', label: 'Jujur sesuai kondisi & minus' },
+  { value: 'cosmetic', label: 'Ada minus kosmetik ringan' },
+  { value: 'functional', label: 'Ada minus fungsi / perlu perbaikan' },
+  { value: 'as_is', label: 'Dijual apa adanya / belum dicek ulang' },
+];
+export const SHIPPING_OPTIONS = {
+  courier: { key: 'courier', label: 'Kirim kurir' },
+  pickup: { key: 'pickup', label: 'Ambil sendiri' },
+};
+
+// Ekspansi bisnis (7 tahap)
+export const EXPANSIONS = {
+  workspace: {
+    key: 'workspace', name: 'Personal Workspace', icon: '🏠', minLevel: 1, setup: 0, daily: 0, slots: 0, capacity: 12, staffSlots: 1,
+    desc: 'Ruang kerja pribadi di rumah Razz.', effect: 'Basis awal: 6 slot listing, kapasitas 12 unit, 1 staf.',
+  },
+  small_storage: {
+    key: 'small_storage', name: 'Small Storage', icon: '📦', minLevel: 1, setup: 3000000, daily: 90000, slots: 4, capacity: 25, staffSlots: 1,
+    desc: 'Gudang kecil untuk stok yang mulai menumpuk.', effect: '+4 slot listing, kapasitas 25 unit, ongkir -10%.',
+  },
+  warehouse: {
+    key: 'warehouse', name: 'Warehouse', icon: '🏭', minLevel: 3, setup: 12000000, daily: 320000, slots: 10, capacity: 80, staffSlots: 2,
+    desc: 'Gudang Cakung dengan rak dan area packing.', effect: '+10 slot listing, kapasitas 80 unit, ongkir -25%, +2 staf.',
+  },
+  physical_store: {
+    key: 'physical_store', name: 'Physical Store', icon: '🏪', minLevel: 3, setup: 18000000, daily: 550000, slots: 6, capacity: 35, staffSlots: 2,
+    desc: 'Toko fisik kecil di distrik ramai pembeli.', effect: '+6 slot listing, peluang pembeli +20%, harga jual +2%.',
+  },
+  online_store: {
+    key: 'online_store', name: 'Online Store', icon: '🌐', minLevel: 2, setup: 10000000, daily: 180000, slots: 5, capacity: 30, staffSlots: 1,
+    desc: 'Website toko sendiri dengan pembayaran langsung.', effect: '+5 slot listing, fee platform sendiri 1%, peluang pembeli +12%.',
+  },
+  multiple_branches: {
+    key: 'multiple_branches', name: 'Multiple Branches', icon: '🏬', minLevel: 4, setup: 45000000, daily: 1200000, slots: 12, capacity: 60, staffSlots: 3,
+    desc: 'Jaringan cabang di beberapa distrik pembeli kelas atas.', effect: '+12 slot listing, peluang pembeli +25%, harga jual +2%, +3 staf.',
+  },
+  national_company: {
+    key: 'national_company', name: 'National Resale Company', icon: '🚚', minLevel: 5, setup: 120000000, daily: 3000000, slots: 25, capacity: 150, staffSlots: 5,
+    desc: 'Gudang dan mitra distribusi di kota-kota besar.', effect: '+25 slot listing, peluang pembeli +30%, harga jual +3%, +5 staf.',
+  },
+};
+export const EXPANSION_ORDER = ['workspace', 'small_storage', 'warehouse', 'physical_store', 'online_store', 'multiple_branches', 'national_company'];
+
+export const EMPLOYEE_ROLES = {
+  appraiser: {
+    key: 'appraiser', label: 'Appraiser', icon: '🔍', salary: 220000, hireFee: 450000,
+    desc: 'Menilai kondisi, pasar, dan keaslian barang.',
+    effect: 'Tiap Appraiser: biaya inspeksi -10%, waktu inspeksi -8%.',
+  },
+  technician: {
+    key: 'technician', label: 'Technician', icon: '🔧', salary: 200000, hireFee: 400000,
+    desc: 'Memperbaiki minus kosmetik dan mekanikal.',
+    effect: 'Tiap Technician: biaya perbaikan -10%, waktu perbaikan -8%.',
+  },
+  salesperson: {
+    key: 'salesperson', label: 'Salesperson', icon: '🤝', salary: 180000, hireFee: 350000,
+    desc: 'Mencari pembeli dan menjaga hubungan pelanggan.',
+    effect: 'Tiap Salesperson: peluang pembeli +8%, harga jual +1%.',
+  },
+  warehouse_staff: {
+    key: 'warehouse_staff', label: 'Warehouse Staff', icon: '📦', salary: 150000, hireFee: 300000,
+    desc: 'Mengelola stok, packing, dan pengiriman.',
+    effect: 'Tiap Warehouse Staff: +2 slot listing, ongkir -5%.',
+  },
+  accountant: {
+    key: 'accountant', label: 'Accountant', icon: '🧮', salary: 230000, hireFee: 450000,
+    desc: 'Merapikan pembukuan dan menekan biaya operasional.',
+    effect: 'Tiap Accountant: beban operasional harian -6%.',
+  },
+  store_manager: {
+    key: 'store_manager', label: 'Store Manager', icon: '🧑‍💼', salary: 350000, hireFee: 800000,
+    desc: 'Memimpin operasional toko dan tim penjualan.',
+    effect: 'Tiap Store Manager: peluang pembeli +10%, harga jual +2,5%.',
+  },
+};
+export const EMPLOYEE_ROLE_ORDER = ['appraiser', 'technician', 'salesperson', 'warehouse_staff', 'accountant', 'store_manager'];
+
+export const MESSAGE_ROLES = {
+  seller: { label: 'Seller', icon: 'user' },
+  buyer: { label: 'Buyer', icon: 'users' },
+  supplier: { label: 'Supplier', icon: 'box' },
+  auction: { label: 'Auction House', icon: 'gavel' },
+  partner: { label: 'Business Partner', icon: 'building' },
+  employee: { label: 'Employee', icon: 'user' },
+};
+
+export const NOTIFICATION_TYPES = {
+  offer: { label: 'New offer received', icon: 'bell', tone: 'lime' },
+  inquiry: { label: 'Buyer inquiry', icon: 'users', tone: 'blue' },
+  sold: { label: 'Listing sold', icon: 'checkCircle', tone: 'green' },
+  supplier: { label: 'Supplier offer', icon: 'box', tone: 'purple' },
+  auction: { label: 'Auction opportunity', icon: 'gavel', tone: 'purple' },
+  market: { label: 'Market price change', icon: 'trendUp', tone: 'orange' },
+  repair: { label: 'Repair completed', icon: 'wrench', tone: 'green' },
+  shipment: { label: 'Shipment arrived', icon: 'truck', tone: 'blue' },
+  competitor: { label: 'Competitor price change', icon: 'users', tone: 'orange' },
+  business: { label: 'Business update', icon: 'building', tone: 'lime' },
+  employee: { label: 'Employee update', icon: 'user', tone: 'blue' },
+  message: { label: 'New message', icon: 'mail', tone: 'blue' },
+  system: { label: 'System', icon: 'info', tone: 'muted' },
+};
+
+export const SAVE_COMMANDS = [
+  'SAVE GAME', 'LOAD GAME', 'GAME STATUS', 'FINANCIAL REPORT', 'INVENTORY REPORT', 'MARKET REPORT', 'EXPORT GAME STATE',
+];
+
+// Waktu & biaya pencarian per kanal HUNT (menit).
+export const HUNT_TIME = {
+  all: 20, online: 15, local: 25, thrift: 20, dealer: 25, collectors: 25, auctions: 20, supplier: 20,
+};
