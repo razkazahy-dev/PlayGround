@@ -698,7 +698,12 @@ table.data tr:hover td { background: rgba(244, 241, 232, 0.025); }
 .neg-verdict { display: flex; gap: 9px; align-items: flex-start; padding: 11px 12px; border-radius: 12px; font-size: 12px; line-height: 1.5; margin-top: 12px; }
 .neg-verdict.ok { background: rgba(123, 228, 149, 0.09); border: 1px solid rgba(123, 228, 149, 0.24); color: #c5f0d1; }
 .neg-verdict.final { background: rgba(255, 138, 61, 0.09); border: 1px solid rgba(255, 138, 61, 0.22); color: #ffd0ad; }
+.neg-verdict.neutral { background: rgba(244, 241, 232, 0.04); border: 1px solid var(--line); color: var(--muted); }
 .neg-verdict svg { width: 16px; height: 16px; flex-shrink: 0; margin-top: 2px; }
+.neg-verdict:empty { display: none; }
+.modal .link-btn { color: var(--muted); font-size: 11px; }
+.modal .link-btn:hover { color: var(--lime); }
+.modal .link-btn svg { width: 12px; height: 12px; }
 
 /* ============ REPORT MODAL ============ */
 .report-hero { background: linear-gradient(135deg, #1c2415, #141920 65%); border: 1px solid rgba(217, 255, 91, 0.2); border-radius: 17px; padding: 17px 18px; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }

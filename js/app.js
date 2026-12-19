@@ -4,6 +4,9 @@
 import {
   SAVE_KEY, APP_VERSION, TEMPLATE_BY_ID, CATEGORIES, HUBS, HOME_HUB, getHub,
   BUYER_TYPES, SELLER_TYPES, CONDITION_LABELS,
+  HUNT_METHODS, CHANNEL_ORDER, INSPECTION_TIERS, INSPECTION_TIER_ORDER,
+  PLATFORMS, PLATFORM_ORDER, LISTING_DISCLOSURES, EMPLOYEE_ROLES, EMPLOYEE_ROLE_ORDER,
+  MESSAGE_ROLES, NOTIFICATION_TYPES, EXPANSIONS, EXPANSION_ORDER, SAVE_COMMANDS,
 } from './data.js';
 import * as E from './engine.js';
 import * as V from './views.js';
@@ -12,7 +15,7 @@ import {
 } from './format.js';
 
 // ---------------- STATE & PERSISTENSI ----------------
-const ARRAY_KEYS = ['inventory', 'transit', 'listings', 'sales', 'marketListings', 'auctions', 'specialOffers', 'ledger', 'news', 'eventsLog', 'competitors'];
+const ARRAY_KEYS = ['inventory', 'transit', 'listings', 'sales', 'marketListings', 'auctions', 'specialOffers', 'ledger', 'news', 'eventsLog', 'competitors', 'messages', 'notifications', 'employees'];
 
 function freshState() {
   return E.createInitialState();
@@ -23,14 +26,9 @@ function loadState() {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return freshState();
     const parsed = JSON.parse(raw);
-    if (!parsed || parsed.version !== APP_VERSION || !parsed.player || !parsed.finance || !parsed.market) {
-      return freshState();
-    }
-    for (const key of ARRAY_KEYS) if (!Array.isArray(parsed[key])) parsed[key] = [];
-    if (!parsed.market.index || !parsed.market.history) return freshState();
-    if (!parsed.daily) parsed.daily = E.makeEmptyDaily();
-    if (!parsed.stats) parsed.stats = {};
-    return parsed;
+    const migrated = E.migrateState(parsed);
+    if (!migrated) return freshState();
+    return migrated;
   } catch (err) {
     return freshState();
   }
@@ -41,6 +39,7 @@ let saveFailed = false;
 
 function saveState() {
   try {
+    state.version = APP_VERSION;
     localStorage.setItem(SAVE_KEY, JSON.stringify(state, (key, value) => (key.startsWith('__') ? undefined : value)));
     saveFailed = false;
   } catch (err) {
@@ -49,11 +48,48 @@ function saveState() {
   }
 }
 
+function downloadFile(filename, content, mime = 'application/json') {
+  try {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+    return true;
+  } catch (err) {
+    toast('Browser tidak mengizinkan unduhan file.', 'error');
+    return false;
+  }
+}
+
+function exportStateFile() {
+  const payload = JSON.stringify(state, null, 2);
+  const ok = downloadFile(`second-chance-save-hari${state.day}-v${APP_VERSION}.json`, payload, 'application/json');
+  if (ok) toast('Save berhasil diekspor sebagai file JSON.', 'ok');
+}
+
+function exportFinanceCsv() {
+  const r = E.getFinanceReport(state, ui.financePeriod || 7);
+  const rows = [['Laporan Keuangan Second Chance'], ['Periode', `Hari ${r.fromDay} - ${r.toDay}`], ['Versi', APP_VERSION], [],
+    ['Metrik', 'Nilai'], ['Omzet', r.revenue], ['HPP', r.cogs], ['Laba Kotor', r.grossProfit], ['Fee & packing', r.fees], ['Beban', r.opex], ['Laba Bersih', r.netProfit], ['Margin (%)', r.marginPct.toFixed(1)], [],
+    ['Kategori', 'Unit Terjual', 'Omzet', 'Laba'], ...Object.entries(r.byCategory).map(([k, v]) => [CATEGORIES[k]?.label || k, v.count, v.revenue, v.profit]), [],
+    ['Hari', 'Omzet', 'HPP', 'Beban', 'Laba Bersih', 'Transaksi'], ...r.byDay.map(d => [d.day, d.revenue, d.cogs, d.opex, d.netProfit, d.sales])];
+  const csv = rows.map(row => row.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+  if (downloadFile(`second-chance-laporan-hari${state.day}.csv`, csv, 'text/csv;charset=utf-8')) toast('Laporan keuangan CSV diunduh.', 'ok');
+}
+
 // ---------------- UI STATE ----------------
 const ui = {
   page: 'dashboard',
-  market: { q: '', category: 'all', hub: 'all', sort: 'recommended', only: 'all' },
+  market: { q: '', category: 'all', hub: 'all', sort: 'recommended', only: 'all', channel: 'all' },
   listingsTab: 'offers',
+  financePeriod: 7,
+  messageThread: null,
+  messageFilter: 'all',
 };
 
 let modal = null;
@@ -202,6 +238,16 @@ function claimVerdict(listing, claim) {
   return `<span class="tag tag-muted">—</span>`;
 }
 
+const INSPECT_REVEAL_LABELS = {
+  condition: 'Kondisi fisik & kosmetik',
+  defects: 'Seluruh minus tersembunyi',
+  completeness: 'Kelengkapan aksesori / box',
+  value: 'Nilai pasar aktual',
+  authenticity: 'Keaslian & nomor seri',
+  legal: 'Legalitas dokumen',
+  technical: 'Hasil uji fungsi teknis',
+};
+
 function buildInspect(m) {
   const { kind, id } = m.data;
   const target = kind === 'auction' ? E.findAuction(state, id) : E.findMarketListing(state, id);
@@ -217,18 +263,34 @@ function buildInspect(m) {
   const sourceLabel = kind === 'auction' ? 'Lot lelang' : 'Listing pasar';
 
   if (!target.inspected) {
-    const q = E.inspectionQuote(state, target);
+    const tierKey = INSPECTION_TIERS[m.data.tier] ? m.data.tier : 'detailed';
+    m.data.tier = tierKey;
+    const tier = INSPECTION_TIERS[tierKey];
+    const q = E.inspectionQuote(state, target, tierKey);
     const fs = E.financeSummary(state);
     const timeOk = E.canSpendTime(state, q.minutes);
     const fundsOk = fs.liquid >= q.totalCost;
     const ok = timeOk && fundsOk;
+    const tierOpts = INSPECTION_TIER_ORDER.map((key) => {
+      const def = INSPECTION_TIERS[key];
+      const tq = E.inspectionQuote(state, target, key);
+      return optCard({
+        group: 'tier', value: key, active: tierKey === key,
+        strong: `${icon(def.icon)} ${def.label}`,
+        lines: [esc(def.desc), `Waktu ${E.formatMinutes(tq.minutes)} · Biaya ${fmt(tq.totalCost)}`],
+        meta: `${def.reveals.map(f => INSPECT_REVEAL_LABELS[f] || f).join(' · ')}`,
+      });
+    }).join('');
     const body = `
       ${itemHero(target.templateId, `${t.brand} ${t.model}`, `${t.subcat} · ${hub.short} · ${sourceLabel}`, `
-        <span class="tag tag-muted">${esc(CONDITION_LABELS[target.condition] || target.condition)}</span>
-        <span class="tag tag-muted">${esc(E.completenessLabel(t.category, target.completeness))}</span>
+        <span class="tag tag-muted">${esc(CONDITION_LABELS[target.knownCondition || target.condition] || target.condition)}</span>
         <span class="tag tag-blue">Belum dicek</span>`)}
       <div class="modal-section">
-        <div class="modal-section-title">${icon('search')}Rencana Inspeksi</div>
+        <div class="modal-section-title">${icon('search')}Pilih Tier Inspeksi</div>
+        <div class="opt-grid">${tierOpts}</div>
+      </div>
+      <div class="modal-section">
+        <div class="modal-section-title">${icon('eye')}Rencana ${esc(tier.label)}</div>
         <div class="info-box">
           <div class="kv"><span>Biaya inspeksi</span><strong class="mono">${fmt(q.fee)}</strong></div>
           <div class="kv"><span>Transport ke ${esc(q.destName)}</span><strong class="mono">${fmt(q.travelCost)}</strong></div>
@@ -241,47 +303,85 @@ function buildInspect(m) {
       <div class="modal-section">
         <div class="modal-section-title">${icon('eye')}Yang Akan Terungkap</div>
         <div class="checklist">
-          <div class="check-item">${icon('checkCircle')}Kondisi aktual dan seluruh minus tersembunyi</div>
-          <div class="check-item">${icon('checkCircle')}Keaslian barang dan kelengkapan aksesori</div>
-          <div class="check-item">${icon('checkCircle')}Status dokumen serta nilai pasar aktual</div>
-          <div class="check-item">${icon('checkCircle')}Klaim penjual akan diverifikasi terhadap temuan</div>
+          ${tier.reveals.map((f) => `<div class="check-item">${icon('checkCircle')}${esc(INSPECT_REVEAL_LABELS[f] || f)}</div>`).join('')}
+          <div class="check-item">${icon('checkCircle')}Klaim penjual diverifikasi terhadap temuan yang terungkap</div>
         </div>
+        <div class="hint small muted mt-8">Inspeksi hanya bisa dilakukan sekali per listing. Pilih tier sesuai risiko barang.</div>
       </div>
-      ${!ok ? `<div class="modal-section"><div class="info-box red">${icon('alert')} ${!timeOk ? 'Waktu hari ini tidak cukup untuk inspeksi ini.' : 'Dana likuid tidak cukup untuk biaya inspeksi & transport.'} Coba akhiri hari atau pilih barang di lokasi yang lebih dekat.</div></div>` : ''}`;
+      ${!ok ? `<div class="modal-section"><div class="info-box red">${icon('alert')} ${!timeOk ? 'Waktu hari ini tidak cukup untuk inspeksi ini.' : 'Dana likuid tidak cukup untuk biaya inspeksi & transport.'} Coba akhiri hari, pilih tier lebih ringan, atau pilih barang yang lebih dekat.</div></div>` : ''}`;
     return {
       kicker: 'Inspeksi Langsung', title: 'Periksa Sebelum Membeli',
-      sub: `${t.brand} ${t.model} · ${hub.short}`,
+      sub: `${t.brand} ${t.model} · ${hub.short} · ${tier.short}`,
       size: 'md', form: 'confirmInspect', body,
-      foot: `${closeBtn()}<button type="submit" class="btn btn-lime" ${ok ? '' : 'disabled'}>${icon('search')}Inspeksi · ${fmt(q.totalCost)} · ${E.formatMinutes(q.minutes)}</button>`,
+      foot: `${closeBtn()}<button type="submit" class="btn btn-lime" ${ok ? '' : 'disabled'}>${icon(tier.icon)}${esc(tier.short)} · ${fmt(q.totalCost)} · ${E.formatMinutes(q.minutes)}</button>`,
     };
   }
 
-  // Hasil inspeksi
+  // Hasil inspeksi — hanya tampilkan field yang diungkap tier inspeksi.
+  const inspected = target.inspected;
+  const fields = inspected.revealedFields || INSPECTION_TIERS[inspected.tier || 'detailed']?.reveals || [];
+  const has = (f) => fields.includes(f);
+  const tierLabel = E.inspectionTier(inspected.tier || 'detailed').label;
   const defects = target.defects || [];
   const openDefects = defects.filter((d) => !d.repaired);
+  const canJudgeSellable = has('authenticity') || has('legal');
   const sellable = E.isSellableItem(target);
-  const value = E.computeItemValue(state, {
-    templateId: target.templateId, condition: target.condition, completeness: target.completeness,
-    defects, authenticity: target.authenticity, legal: target.legal,
-  });
+  const value = has('value')
+    ? E.computeItemValue(state, {
+      templateId: target.templateId, condition: target.condition, completeness: target.completeness,
+      defects, authenticity: target.authenticity, legal: target.legal,
+    })
+    : E.apparentValue(state, { templateId: target.templateId, condition: target.condition, completeness: has('completeness') ? target.completeness : 0.6 });
   const priceRef = kind === 'auction' ? E.minNextBid(target) : E.effectiveAsking(target);
 
-  const defectHtml = defects.length ? `<div class="defect-list">${defects.map((d) => {
-    const canFix = !d.repaired && d.repairable && d.repairCost;
-    const meta = d.repaired ? 'Sudah diperbaiki'
-      : canFix ? `Bisa diperbaiki ±${fmt(d.repairCost)} · ${E.formatMinutes(d.timeMin)}`
-        : `Tidak dapat diperbaiki · nilai ×${Number(d.penalty || 1).toFixed(2)}`;
-    return `<div class="defect${d.repaired ? ' fixed' : ''}"><div class="defect-info"><strong>${esc(d.label)}</strong><span>${meta}</span></div></div>`;
-  }).join('')}</div>` : `<div class="status-line pos">${icon('checkCircle')}<span>${openDefects.length ? '' : 'Tidak ada minus yang tercatat.'}</span></div>`;
+  const conditionTag = `<span class="tag tag-muted">${esc(CONDITION_LABELS[target.condition] || target.condition)}</span>`;
+  const completenessTag = has('completeness')
+    ? `<span class="tag tag-muted">${esc(E.completenessLabel(t.category, target.completeness))}</span>`
+    : '<span class="tag tag-muted">Kelengkapan belum diungkap</span>';
+  const verdictTag = !canJudgeSellable ? '<span class="tag tag-blue">Keaslian / legal belum diverifikasi</span>'
+    : !sellable ? '<span class="tag tag-red">Tidak layak jual</span>'
+      : (has('defects') && openDefects.length ? `<span class="tag tag-orange">${openDefects.length} minus</span>` : '<span class="tag tag-green">Lolos inspeksi</span>');
 
-  let authLine;
-  if (target.authenticity === 'counterfeit') authLine = `<div class="check-item bad">${icon('alert')}<span>Terindikasi <strong>tidak autentik / replika</strong>. Barang tidak layak dijual kembali.</span></div>`;
-  else if (target.authenticity === 'modified') authLine = `<div class="check-item warn">${icon('alert')}<span>Barang pernah dimodifikasi / parts aftermarket. Nilai pasar dikurangi.</span></div>`;
-  else authLine = `<div class="check-item ok">${icon('checkCircle')}<span>Autentik — keaslian sesuai.</span></div>`;
+  let defectHtml = '';
+  if (has('defects')) {
+    defectHtml = defects.length ? `<div class="defect-list">${defects.map((d) => {
+      const canFix = !d.repaired && d.repairable && d.repairCost;
+      const meta = d.repaired ? 'Sudah diperbaiki'
+        : canFix ? `Bisa diperbaiki ±${fmt(E.repairQuote(state, d).cost)} · ${E.formatMinutes(E.repairQuote(state, d).minutes)}`
+          : `Tidak dapat diperbaiki · nilai ×${Number(d.penalty || 1).toFixed(2)}`;
+      return `<div class="defect${d.repaired ? ' fixed' : ''}"><div class="defect-info"><strong>${esc(d.label)}</strong><span>${meta}</span></div></div>`;
+    }).join('')}</div>` : `<div class="status-line pos">${icon('checkCircle')}<span>Tidak ada minus yang tercatat.</span></div>`;
+  } else {
+    defectHtml = `<div class="info-box blue">${icon('info')} Tier <strong>${esc(tierLabel)}</strong> tidak memeriksa seluruh minus tersembunyi. Gunakan Detailed atau lebih tinggi untuk hasil lengkap.</div>`;
+  }
 
-  const legalLine = target.legal && target.legal.ok === false
-    ? `<div class="check-item bad">${icon('alert')}<span>Dokumen bermasalah: ${esc(target.legal.note || 'tidak valid')}. Tidak layak dijual.</span></div>`
-    : `<div class="check-item ok">${icon('checkCircle')}<span>${esc(target.legal?.note || 'Dokumen aman')}</span></div>`;
+  let authHtml = '';
+  if (has('authenticity')) {
+    const authLine = target.authenticity === 'counterfeit'
+      ? `<div class="check-item bad">${icon('alert')}<span>Terindikasi <strong>tidak autentik / replika</strong>. Barang tidak layak dijual kembali.</span></div>`
+      : target.authenticity === 'modified'
+        ? `<div class="check-item warn">${icon('alert')}<span>Barang pernah dimodifikasi / parts aftermarket. Nilai pasar dikurangi.</span></div>`
+        : `<div class="check-item ok">${icon('checkCircle')}<span>Autentik — keaslian sesuai.</span></div>`;
+    authHtml += authLine;
+  } else {
+    authHtml += `<div class="check-item warn">${icon('alert')}<span>Keaslian belum diverifikasi pada tier ini.</span></div>`;
+  }
+  if (has('legal')) {
+    authHtml += target.legal && target.legal.ok === false
+      ? `<div class="check-item bad">${icon('alert')}<span>Dokumen bermasalah: ${esc(target.legal.note || 'tidak valid')}. Tidak layak dijual.</span></div>`
+      : `<div class="check-item ok">${icon('checkCircle')}<span>${esc(target.legal?.note || 'Dokumen aman')}</span></div>`;
+  } else {
+    authHtml += `<div class="check-item warn">${icon('alert')}<span>Legalitas dokumen belum diverifikasi pada tier ini.</span></div>`;
+  }
+  const technicalHtml = has('technical')
+    ? `<div class="modal-section">
+        <div class="modal-section-title">${icon('wrench')}Hasil Uji Teknis</div>
+        <div class="info-box">
+          <div class="kv"><span>Fungsi utama</span><strong>${openDefects.some(d => !d.cosmetic) ? 'Ada catatan fungsi' : 'Lolos uji fungsi'}</strong></div>
+          <div class="kv"><span>Komponen / mekanikal</span><strong>${openDefects.length ? `${openDefects.length} temuan tercatat` : 'Normal'}</strong></div>
+          <div class="kv"><span>Auth & dokumen</span><strong>${has('authenticity') ? (target.authenticity === 'counterfeit' ? 'Bermasalah' : 'Sesuai') : 'Belum diuji'}</strong></div>
+        </div>
+      </div>` : '';
 
   let claimsHtml = '';
   if (kind === 'listing' && target.claims && Object.keys(target.claims).length) {
@@ -298,20 +398,22 @@ function buildInspect(m) {
   }
 
   let verdictBox = '';
-  if (!sellable) {
+  if (canJudgeSellable && !sellable) {
     verdictBox = `<div class="info-box red mt-12"><strong>${icon('alert')} Tidak layak jual.</strong> Barang ini tidak bisa dipasang listing. Jangan dibeli untuk dijual kembali.</div>`;
-  } else {
+  } else if (has('value')) {
     const diff = value - priceRef;
     verdictBox = `<div class="info-box ${diff >= 0 ? 'lime' : 'orange'} mt-12">
       <div class="kv"><span>Nilai pasar aktual</span><strong class="mono">${fmt(value)}</strong></div>
       <div class="kv"><span>${kind === 'auction' ? 'Bid minimal berikutnya' : 'Harga penjual saat ini'}</span><strong class="mono">${fmt(priceRef)}</strong></div>
       <div class="kv big"><span>Potensi selisih</span><strong class="${diff >= 0 ? '' : 'neg'}">${fmtSigned(diff)}</strong></div>
     </div>`;
+  } else {
+    verdictBox = `<div class="info-box blue mt-12">${icon('info')} Nilai pasar aktual belum diungkap pada tier ${esc(tierLabel)}. Estimasi tampak ${fmt(value)}.</div>`;
   }
 
   const footerBtns = [];
   if (kind === 'listing') {
-    if (sellable) {
+    if (!canJudgeSellable || sellable) {
       footerBtns.push(`<button type="button" class="btn btn-soft" data-action="openNegotiation" data-listing-id="${target.id}">${icon('scales')}Nego</button>`);
       footerBtns.push(`<button type="button" class="btn btn-lime" data-action="openBuy" data-listing-id="${target.id}">${icon('cash')}Beli</button>`);
     }
@@ -323,13 +425,10 @@ function buildInspect(m) {
   return {
     kicker: kind === 'auction' ? 'Hasil Inspeksi Lelang' : 'Hasil Inspeksi',
     title: `${t.brand} ${t.model}`,
-    sub: `Diperiksa Hari ${target.inspected.day} · ${formatClock(target.inspected.clock)} · biaya ${fmt(target.inspected.totalCost)}`,
+    sub: `Diperiksa Hari ${target.inspected.day} · ${formatClock(target.inspected.clock)} · ${tierLabel} · biaya ${fmt(target.inspected.totalCost)}`,
     size: 'md',
     body: `
-      ${itemHero(target.templateId, `${t.brand} ${t.model}`, `${t.subcat} · ${hub.short} · ${sourceLabel}`, `
-        <span class="tag tag-muted">${esc(CONDITION_LABELS[target.condition] || target.condition)}</span>
-        <span class="tag tag-muted">${esc(E.completenessLabel(t.category, target.completeness))}</span>
-        ${sellable ? (openDefects.length ? `<span class="tag tag-orange">${openDefects.length} minus</span>` : '<span class="tag tag-green">Lolos inspeksi</span>') : '<span class="tag tag-red">Tidak layak jual</span>'}`)}
+      ${itemHero(target.templateId, `${t.brand} ${t.model}`, `${t.subcat} · ${hub.short} · ${sourceLabel}`, `${conditionTag}${completenessTag}${verdictTag}`)}
       ${verdictBox}
       <div class="modal-section">
         <div class="modal-section-title">${icon('wrench')}Temuan Fisik</div>
@@ -337,8 +436,9 @@ function buildInspect(m) {
       </div>
       <div class="modal-section">
         <div class="modal-section-title">${icon('shield')}Keaslian & Dokumen</div>
-        <div class="checklist">${authLine}${legalLine}</div>
+        <div class="checklist">${authHtml}</div>
       </div>
+      ${technicalHtml}
       ${claimsHtml}`,
     foot: footerBtns.join(''),
   };
@@ -388,32 +488,50 @@ function buildClaims(m) {
   };
 }
 
+function chatBubble(h, playerRole) {
+  if (h.from === 'system' || h.kind === 'system') return `<div class="chat-msg system">${esc(h.text)}</div>`;
+  const cls = h.from === playerRole ? 'buyer' : 'seller';
+  const amt = h.amount ? `<span class="amt">${fmt(h.amount)}</span>` : '';
+  return `<div class="chat-msg ${cls}">${esc(h.text)}${amt}</div>`;
+}
+
+function negotiationPatienceHtml(neg, label) {
+  const patienceLeft = Math.max(0, neg.patienceLeft ?? 0);
+  const patienceMax = Math.max(1, neg.patienceMax || 1);
+  const dots = Array.from({ length: patienceMax }, (_, i) => `<i class="${i < patienceLeft ? '' : 'off'}"></i>`).join('');
+  return `<div class="patience">${icon('clock')}${esc(label)}
+    <span class="patience-dots${patienceLeft <= 1 ? ' low' : ''}">${dots}</span>
+    <span>· sisa ${patienceLeft}/${patienceMax}</span>
+  </div>`;
+}
+
 function buildNegotiation(m) {
   const listing = E.findMarketListing(state, m.data.listingId);
   if (!listing) return { title: 'Listing tidak tersedia', size: 'sm', body: '<div class="info-box">Listing sudah tidak ada di pasar.</div>', foot: closeBtn() };
   const neg = listing.negotiation;
   if (!neg) return { title: 'Negosiasi belum dimulai', size: 'sm', body: '<div class="info-box">Mulai negosiasi untuk melihat obrolan dengan penjual.</div>', foot: closeBtn() };
   const t = TEMPLATE_BY_ID[listing.templateId];
-  const st = SELLER_TYPES[listing.seller.type] || { label: listing.seller.type };
-  const dealPrice = neg.status === 'accepted' || neg.status === 'final' ? (neg.finalPrice || neg.currentAsk) : null;
-  const askShown = dealPrice || neg.currentAsk || listing.askingPrice;
-  const canTalk = E.canSpendTime(state, 10);
-
-  const msgs = (neg.history || []).map((h) => {
-    const cls = h.from === 'buyer' ? 'buyer' : h.from === 'seller' ? 'seller' : 'system';
-    const amt = h.from === 'buyer' && h.amount ? `<span class="amt">${fmt(h.amount)}</span>` : '';
-    return `<div class="chat-msg ${cls}">${esc(h.text)}${amt}</div>`;
-  }).join('');
-
-  const patienceLeft = Math.max(0, neg.patienceLeft ?? 0);
-  const patienceMax = Math.max(1, neg.patienceMax || 1);
-  const dots = Array.from({ length: patienceMax }, (_, i) => `<i class="${i < patienceLeft ? '' : 'off'}"></i>`).join('');
+  const st = E.sellerProfileInfo(listing.seller);
+  const rel = E.sellerRelationship(state, listing.seller.id);
+  const status = neg.status || 'open';
+  const isDeal = status === 'accepted' || status === 'final';
+  const dealPrice = isDeal ? (neg.finalPrice || neg.currentAsk) : null;
+  const askShown = isDeal ? dealPrice : status === 'walked' ? listing.askingPrice : (neg.currentAsk || listing.askingPrice);
+  const canChat = E.canSpendTime(state, 5);
+  const canOffer = E.canSpendTime(state, 10);
+  const msgs = (neg.history || []).map((h) => chatBubble(h, 'buyer')).join('');
 
   let verdict = '';
-  if (neg.status === 'accepted') {
-    verdict = `<div class="neg-verdict ok">${icon('checkCircle')}<div><strong>Deal di ${fmt(dealPrice)}.</strong> Harga ini akan dipakai saat kamu membeli barang. Stok dikunci untukmu sampai hari berganti.</div></div>`;
-  } else if (neg.status === 'final') {
-    verdict = `<div class="neg-verdict final">${icon('alert')}<div><strong>Harga final penjual: ${fmt(dealPrice)}.</strong> Penjual tidak akan menurunkan harga lagi. Putuskan ambil atau tinggalkan.</div></div>`;
+  if (status === 'accepted') {
+    verdict = `<div class="neg-verdict ok">${icon('checkCircle')}<div><strong>Deal di ${fmt(dealPrice)}.</strong> Harga sudah disepakati, tetapi uang dan stok belum berubah. Konfirmasi pembelian untuk menyelesaikan transaksi.</div></div>`;
+  } else if (status === 'final') {
+    verdict = `<div class="neg-verdict final">${icon('alert')}<div><strong>Harga final penjual: ${fmt(dealPrice)}.</strong> Penjual tidak akan menurunkan harga lagi. Konfirmasi pembelian untuk mengambil di harga ini, atau batalkan negosiasi.</div></div>`;
+  } else if (status === 'walked') {
+    verdict = `<div class="neg-verdict final">${icon('alert')}<div><strong>Penjual mundur dari negosiasi.</strong> Listing tetap ada di pasar dengan harga awal ${fmt(listing.askingPrice)}. Kamu masih bisa membeli langsung tanpa nego.</div></div>`;
+  } else if (status === 'left') {
+    verdict = `<div class="neg-verdict neutral">${icon('info')}<div><strong>Negosiasi kamu tutup.</strong> Tidak ada transaksi yang tercatat. Buka lagi untuk melanjutkan obrolan.</div></div>`;
+  } else if (status === 'completed') {
+    verdict = `<div class="neg-verdict ok">${icon('checkCircle')}<div><strong>Transaksi selesai.</strong> Pembelian sudah tercatat di buku besar.</div></div>`;
   }
 
   const quickVals = [...new Set([
@@ -427,45 +545,161 @@ function buildNegotiation(m) {
     return quickChip(lbl, 'neg-offer', v);
   }).join('');
 
-  const openBody = neg.status === 'open' ? `
+  const openBody = status === 'open' ? `
     <div class="modal-section">
-      <div class="patience">${icon('clock')}Kesabaran penjual
-        <span class="patience-dots${patienceLeft <= 1 ? ' low' : ''}">${dots}</span>
-        <span>· sisa ${patienceLeft}/${patienceMax}</span>
-      </div>
+      ${negotiationPatienceHtml(neg, 'Kesabaran penjual')}
       <div class="field mt-12" style="margin-bottom:0">
-        <label for="neg-offer">Tawaranmu</label>
+        <label for="neg-offer">Tawaran terstruktur</label>
         ${amountInput('neg-offer', '', { min: 10000, step: 1000, placeholder: 'contoh: 4500000' })}
         ${quickChips(quick)}
-        <div class="hint">Tawaran terlalu rendah bisa menghabiskan 2 poin kesabaran. Setiap tawaran memakan 10 menit. Sisa waktu: ${E.formatMinutes(E.timeLeft(state))}.</div>
+        <div class="hint">Tawaran terlalu rendah bisa menghabiskan 2 poin kesabaran dan menurunkan kepercayaan. Butuh 10 menit.</div>
+      </div>
+      <div class="field mt-12" style="margin-bottom:0">
+        <label for="neg-message">Tulis pesan bebas</label>
+        <textarea class="input textarea" id="neg-message" name="message" rows="2" maxlength="600" placeholder="Tanya kondisi, sebut alasan tawaran, atau bujuk penjual..."></textarea>
+        <div class="hint">Obrolan bebas memakan 5 menit. Penjual mengingat kepribadian, kesepakatan, dan caramu berbicara.</div>
+      </div>
+      <div class="row between mt-8" style="gap:8px">
+        <span class="hint small muted">Sisa waktu ${E.formatMinutes(E.timeLeft(state))}.</span>
+        <button type="button" class="link-btn" data-action="walkSellerNego" data-listing-id="${listing.id}">${icon('x')}Batalkan / tutup negosiasi</button>
       </div>
     </div>` : '';
 
   const footer = [];
-  if (neg.status === 'accepted' || neg.status === 'final') {
-    footer.push(`<button type="button" class="btn btn-lime" data-action="buyAfterNego" data-listing-id="${listing.id}">${icon('cash')}Beli di ${fmt(dealPrice)}</button>`);
+  if (status === 'accepted' || status === 'final') {
     footer.push(closeBtn());
+    footer.push(`<button type="button" class="btn btn-lime" data-action="buyAfterNego" data-listing-id="${listing.id}">${icon('cash')}Konfirmasi &amp; Beli di ${fmt(dealPrice)}</button>`);
+  } else if (status === 'open') {
+    footer.push(closeBtn());
+    footer.push(`<button type="submit" name="intent" value="chat" class="btn btn-outline" ${canChat ? '' : 'disabled'}>${icon('send')}Kirim Pesan · 5 mnt</button>`);
+    footer.push(`<button type="submit" name="intent" value="offer" class="btn btn-lime" ${canOffer ? '' : 'disabled'}>${icon('scales')}Kirim Tawaran · 10 mnt</button>`);
+  } else if (status === 'left') {
+    footer.push(closeBtn());
+    footer.push(`<button type="button" class="btn btn-outline" data-action="openNegotiation" data-listing-id="${listing.id}">${icon('scales')}Buka Nego Lagi</button>`);
+    footer.push(`<button type="button" class="btn btn-lime" data-action="openBuy" data-listing-id="${listing.id}">${icon('cash')}Beli di ${fmt(listing.askingPrice)}</button>`);
+  } else if (status === 'walked') {
+    footer.push(closeBtn());
+    footer.push(`<button type="button" class="btn btn-lime" data-action="openBuy" data-listing-id="${listing.id}">${icon('cash')}Beli di ${fmt(listing.askingPrice)}</button>`);
   } else {
     footer.push(closeBtn());
-    footer.push(`<button type="button" class="btn btn-outline" data-action="openBuy" data-listing-id="${listing.id}">${icon('cash')}Beli di ${fmt(E.effectiveAsking(listing))}</button>`);
-    footer.push(`<button type="submit" class="btn btn-lime" ${canTalk ? '' : 'disabled'}>${icon('scales')}Kirim Tawaran · 10 mnt</button>`);
   }
 
   return {
     kicker: 'Negosiasi Penjual',
     title: `Nego ${t.brand} ${t.model}`,
-    sub: `${esc(listing.seller.name)} · ${esc(st.label || '')} · ${esc(st.personality || '')}`,
+    sub: `${esc(listing.seller.name)} · ${esc(st.typeLabel || '')} · ${esc(st.label || '')} · Relasi ${esc(rel.labelId || rel.label || 'Kontak Pertama')}`,
     size: 'md',
-    form: 'sellerOffer',
-    focus: neg.status === 'open' ? 'neg-offer' : null,
+    form: status === 'open' ? 'sellerOffer' : null,
+    focus: status === 'open' ? 'neg-message' : null,
     body: `
       <div class="neg-head">
         <div class="avatar sm">${initials(listing.seller.name)}</div>
         <div style="min-width:0">
           <div class="lc-seller-name">${esc(listing.seller.name)}</div>
-          <div class="lc-seller-type">Harga awal ${fmt(neg.initialAsk || listing.askingPrice)}</div>
+          <div class="lc-seller-type">Harga awal ${fmt(neg.initialAsk || listing.askingPrice)} · ${esc(st.label || '')}</div>
         </div>
-        <div class="neg-ask"><span>${neg.status === 'open' ? 'Minta saat ini' : 'Harga deal'}</span><strong>${fmt(askShown)}</strong></div>
+        <div class="neg-ask"><span>${isDeal ? 'Harga deal' : status === 'walked' ? 'Harga pasar' : 'Minta saat ini'}</span><strong>${fmt(askShown)}</strong></div>
+      </div>
+      <div class="modal-section">
+        <div class="chat">${msgs}</div>
+      </div>
+      ${verdict}
+      ${openBody}`,
+    foot: footer.join(''),
+  };
+}
+
+function buildBuyerNegotiation(m) {
+  const listing = state.listings.find((l) => l.id === m.data.listingId);
+  const offer = listing?.offers?.find((o) => o.id === m.data.offerId);
+  if (!listing || !offer) {
+    return { title: 'Penawaran tidak tersedia', size: 'sm', body: '<div class="info-box">Penawaran atau listing ini sudah tidak tersedia.</div>', foot: closeBtn() };
+  }
+  const neg = offer.negotiation || null;
+  const profile = E.buyerProfileInfo(offer);
+  const rel = E.buyerRelationship(state, offer.buyer?.id || '');
+  const status = neg?.status || (offer.status === 'pending' ? 'open' : offer.status);
+  const expired = offer.expiresDay < state.day || (offer.expiresDay === state.day && state.clock >= DAY_END);
+  const agreed = status === 'agreed' || offer.status === 'agreed';
+  const open = !agreed && !expired && status === 'open' && offer.status === 'pending';
+  const dealPrice = agreed ? Number(offer.dealPrice ?? neg?.dealPrice ?? offer.amount) : null;
+  const shownPrice = agreed ? dealPrice : Number(offer.amount) || 0;
+  const canTalk = E.canSpendTime(state, 5);
+  const hist = neg?.history || offer.history || [];
+  const msgs = hist.map((h) => chatBubble(h, 'seller')).join('');
+
+  let verdict = '';
+  if (agreed) {
+    verdict = `<div class="neg-verdict ok">${icon('checkCircle')}<div><strong>Harga disepakati di ${fmt(dealPrice)}.</strong> Uang dan stok belum berubah. Konfirmasi penjualan untuk menyelesaikan transaksi.</div></div>`;
+  } else if (status === 'walked') {
+    verdict = `<div class="neg-verdict final">${icon('alert')}<div><strong>Pembeli mundur dari negosiasi.</strong> Tidak ada transaksi yang tercatat. Kamu bisa menunggu penawaran pembeli berikutnya.</div></div>`;
+  } else if (status === 'left') {
+    verdict = `<div class="neg-verdict neutral">${icon('info')}<div><strong>Negosiasi ditutup.</strong> Penawaran ini tidak dilanjutkan dan tidak ada transaksi yang tercatat.</div></div>`;
+  } else if (status === 'expired' || offer.status === 'expired' || (expired && offer.status !== 'agreed')) {
+    verdict = `<div class="neg-verdict final">${icon('alert')}<div><strong>Penawaran kedaluwarsa.</strong> Pembeli tidak menunggu lebih lama. Tidak ada transaksi yang tercatat.</div></div>`;
+  } else if (status === 'rejected' || offer.status === 'rejected') {
+    verdict = `<div class="neg-verdict neutral">${icon('info')}<div><strong>Penawaran ditolak.</strong> Tidak ada transaksi yang tercatat.</div></div>`;
+  } else if (status === 'completed' || offer.status === 'accepted') {
+    verdict = `<div class="neg-verdict ok">${icon('checkCircle')}<div><strong>Transaksi selesai.</strong> Penjualan sudah tercatat di riwayat.</div></div>`;
+  }
+
+  const gap = Math.max(1000, listing.price - offer.amount);
+  const suggested = Math.min(listing.price, Math.max(offer.amount + 1000, E.roundTo(offer.amount + gap * 0.5, 1000)));
+  const counterVals = [...new Set([
+    Math.min(listing.price, Math.max(offer.amount + 1000, E.roundTo(offer.amount + gap * 0.25, 1000))),
+    suggested,
+    listing.price,
+  ].filter((v) => v > offer.amount && v <= listing.price))];
+  const counterChips = counterVals.map((v) => quickChip(`${fmtShort(v)}`, 'buyer-counter-amount', v)).join('');
+
+  const openBody = open ? `
+    <div class="modal-section">
+      ${negotiationPatienceHtml(neg || { patienceLeft: 0, patienceMax: 1 }, 'Kesabaran pembeli')}
+      <div class="field mt-12" style="margin-bottom:0">
+        <label for="buyer-counter-amount">Counter harga terstruktur</label>
+        ${amountInput('buyer-counter-amount', '', { min: 10000, step: 1000, placeholder: String(suggested) })}
+        ${quickChips(counterChips)}
+        <div class="hint">Counter di atas tawaran pembeli. Jika kamu menyebut angka di bawah tawarannya, pembeli akan menerima tawarannya sendiri. Butuh 5 menit.</div>
+      </div>
+      <div class="field mt-12" style="margin-bottom:0">
+        <label for="buyer-chat-message">Tulis pesan bebas</label>
+        <textarea class="input textarea" id="buyer-chat-message" name="message" rows="2" maxlength="600" placeholder="Jawab pertanyaan pembeli, jelaskan kondisi, atau tahan harga..."></textarea>
+        <div class="hint">Obrolan bebas memakan 5 menit. Pembeli punya kepribadian dan mengingat cara kamu menawar.</div>
+      </div>
+      <div class="row between mt-8" style="gap:8px">
+        <span class="hint small muted">Sisa waktu ${E.formatMinutes(E.timeLeft(state))}.</span>
+        <button type="button" class="link-btn" data-action="rejectOfferPrompt" data-listing-id="${listing.id}" data-offer-id="${offer.id}">${icon('x')}Tolak / tutup penawaran</button>
+      </div>
+    </div>` : '';
+
+  const footer = [];
+  if (agreed) {
+    footer.push(closeBtn());
+    footer.push(`<button type="button" class="btn btn-danger" data-action="rejectOfferPrompt" data-listing-id="${listing.id}" data-offer-id="${offer.id}">${icon('x')}Batalkan Kesepakatan</button>`);
+    footer.push(`<button type="button" class="btn btn-lime" data-action="acceptOffer" data-listing-id="${listing.id}" data-offer-id="${offer.id}" ${expired ? 'disabled' : ''}>${icon('check')}Konfirmasi Penjualan · ${fmt(dealPrice)}</button>`);
+  } else if (open) {
+    footer.push(closeBtn());
+    footer.push(`<button type="submit" name="intent" value="chat" class="btn btn-outline" ${canTalk ? '' : 'disabled'}>${icon('send')}Kirim Pesan · 5 mnt</button>`);
+    footer.push(`<button type="submit" name="intent" value="counter" class="btn btn-lime" ${canTalk ? '' : 'disabled'}>${icon('scales')}Kirim Counter · 5 mnt</button>`);
+  } else {
+    footer.push(closeBtn());
+  }
+
+  return {
+    kicker: 'Negosiasi Pembeli',
+    title: `Nego ${offer.buyer.name}`,
+    sub: `${esc(listing.itemName)} · harga listing ${fmt(listing.price)} · ${offer.fulfillment === 'pickup' ? 'Ambil sendiri' : 'Kirim kurir'}${expired ? ' · kedaluwarsa' : ''}`,
+    size: 'md',
+    form: open ? 'buyerNegotiation' : null,
+    focus: open ? 'buyer-chat-message' : null,
+    body: `
+      <div class="neg-head">
+        <div class="avatar sm">${initials(offer.buyer.name)}</div>
+        <div style="min-width:0">
+          <div class="lc-seller-name">${esc(offer.buyer.name)}</div>
+          <div class="lc-seller-type">${esc([offer.buyer.label || 'Pembeli', profile.label, `Relasi ${rel.labelId || rel.label || 'Kontak Pertama'}`].filter((v, i, a) => v && a.indexOf(v) === i).join(' · '))}</div>
+        </div>
+        <div class="neg-ask"><span>${agreed ? 'Harga deal' : 'Tawaran pembeli'}</span><strong>${fmt(shownPrice)}</strong></div>
       </div>
       <div class="modal-section">
         <div class="chat">${msgs}</div>
@@ -588,19 +822,21 @@ function buildPurchaseSuccess(m) {
   };
 }
 
-function listEstimate(item, price) {
+function listEstimate(item, price, platform = 'online_marketplace') {
   const capsV = E.caps(state);
   const p = Math.max(0, Math.round(Number(price) || 0));
-  const fee = Math.max(capsV.platformFee < 0.02 ? 5000 : 10000, E.roundTo(p * capsV.platformFee, 500));
+  const pdef = PLATFORMS[platform] || PLATFORMS.online_marketplace;
+  const rate = pdef.fee;
+  const fee = Math.max(rate < 0.02 ? 5000 : 10000, E.roundTo(p * rate, 500));
   const packing = E.roundTo(E.shippingForTemplate(item.templateId, 'cakung') * capsV.shippingMult, 1000);
   const net = p - fee - packing;
-  return { p, fee, packing, net, profit: net - item.costBasis };
+  return { p, fee, packing, net, profit: net - item.costBasis, rate };
 }
 
-function listingPreviewHtml(item, price) {
-  const e = listEstimate(item, price);
+function listingPreviewHtml(item, price, platform = 'online_marketplace') {
+  const e = listEstimate(item, price, platform);
   return `
-    <div class="kv"><span>Fee platform ${(E.caps(state).platformFee * 100).toFixed(0)}%</span><strong class="mono">−${fmt(e.fee)}</strong></div>
+    <div class="kv"><span>Fee platform ${(e.rate * 100).toFixed(0)}%</span><strong class="mono">−${fmt(e.fee)}</strong></div>
     <div class="kv"><span>Estimasi packing / kirim</span><strong class="mono">−${fmt(e.packing)}</strong></div>
     <div class="kv"><span>Estimasi diterima (bank)</span><strong class="mono">${fmt(e.net)}</strong></div>
     <div class="kv big"><span>Estimasi laba bersih</span><strong class="${e.profit >= 0 ? '' : 'neg'}">${fmtSigned(e.profit)}</strong></div>`;
@@ -616,12 +852,32 @@ function buildListItem(m) {
   const slotsFull = activeCount >= capsV.listingSlots;
   const price = m.data.price ?? Math.max(10000, Math.round(value / 1000) * 1000);
   m.data.price = price;
+  const platform = PLATFORMS[m.data.platform] && E.platformAvailable(state, m.data.platform)
+    ? m.data.platform
+    : (E.platformAvailable(state, 'own_store') ? 'own_store' : 'online_marketplace');
+  m.data.platform = platform;
+  const disclosure = LISTING_DISCLOSURES.some(d => d.value === m.data.disclosure) ? m.data.disclosure : 'honest';
+  m.data.disclosure = disclosure;
   const canList = item.revealed && E.isSellableItem(item) && !state.listings.some((l) => l.itemUid === item.uid && l.status === 'active') && !slotsFull;
   const chips = [0.9, 0.95, 1, 1.05, 1.1].map((f) => quickChip(`${Math.round(f * 100)}% · ${fmtShort(value * f)}`, 'list-price', E.roundTo(value * f, 1000))).join('');
+  const platformOpts = PLATFORM_ORDER.map((key) => {
+    const def = PLATFORMS[key];
+    const available = E.platformAvailable(state, key);
+    return optCard({
+      group: 'platform', value: key, active: platform === key, disabled: !available,
+      strong: `${esc(def.label)}`,
+      lines: [`Fee ${(def.fee * 100).toFixed(0)}% · jangkauan ×${def.reach}`],
+      meta: available ? def.desc : 'Butuh ekspansi Online Store',
+    });
+  }).join('');
+  const disclosureOpts = LISTING_DISCLOSURES.map((def) => optCard({
+    group: 'disclosure', value: def.value, active: disclosure === def.value,
+    strong: esc(def.label), lines: [def.value === 'honest' ? 'Pembeli lebih percaya dan peluang tawaran sedikit naik.' : 'Jujur tentang kekurangan membuat pembeli menawar sesuai kondisi.'],
+  })).join('');
   return {
     kicker: 'Pasang Listing', title: `Jual ${item.name}`,
     sub: `${esc(CATEGORIES[item.category].short)} · ${esc(CONDITION_LABELS[item.condition] || item.condition)} · nilai pasar ${fmt(value)}`,
-    size: 'md', form: 'createListing', focus: 'list-price',
+    size: 'lg', form: 'createListing', focus: 'list-price',
     body: `
       ${itemHero(item.templateId, item.name, `Modal total ${fmt(item.costBasis)} · ${E.completenessLabel(item.category, item.completeness)}`, `
         <span class="tag tag-muted">${CATEGORIES[item.category].icon} ${esc(CATEGORIES[item.category].short)}</span>
@@ -636,8 +892,16 @@ function buildListItem(m) {
         </div>
       </div>
       <div class="modal-section">
+        <div class="modal-section-title">${icon('building')}Platform Penjualan</div>
+        <div class="opt-grid">${platformOpts}</div>
+      </div>
+      <div class="modal-section">
+        <div class="modal-section-title">${icon('info')}Pengungkapan Kondisi</div>
+        <div class="opt-grid">${disclosureOpts}</div>
+      </div>
+      <div class="modal-section">
         <div class="modal-section-title">${icon('wallet')}Estimasi Hasil Penjualan</div>
-        <div class="info-box" id="list-preview">${listingPreviewHtml(item, price)}</div>
+        <div class="info-box" id="list-preview">${listingPreviewHtml(item, price, platform)}</div>
       </div>
       <div class="modal-section">
         <label class="check-row">
@@ -1059,11 +1323,103 @@ function buildConfirm(m) {
   };
 }
 
+function buildMenu() {
+  const fs = E.financeSummary(state);
+  const unread = E.unreadNotifications(state).length;
+  const threads = E.unreadMessages(state);
+  const nav = V.navItems().map((n) => `<button type="button" class="btn btn-outline btn-sm" data-action="goTab" data-page="${n.id}">${icon(n.icon)}${esc(n.label)}</button>`).join('');
+  return {
+    kicker: `Second Chance ${APP_VERSION}.0 · Menu Navigasi & Save`, title: 'Menu Permainan',
+    sub: `Hari ${state.day} · Level ${state.player.level} · Kekayaan ${fmtShort(fs.netWorth)}`,
+    size: 'lg',
+    body: `
+      <div class="modal-section">
+        <div class="modal-section-title">${icon('dashboard')}Navigasi Cepat</div>
+        <div class="menu-grid">${nav}</div>
+      </div>
+      <div class="modal-section">
+        <div class="modal-section-title">${icon('shield')}Simpan, Muat & Ekspor</div>
+        <div class="info-box">
+          <div class="kv"><span>Save otomatis</span><strong>LocalStorage · ${SAVE_KEY}</strong></div>
+          <div class="kv"><span>Versi save</span><strong>v${APP_VERSION} (migrasi otomatis dari v1)</strong></div>
+          <div class="kv"><span>Data</span><strong>Tersimpan lokal di browser ini, bukan server eksternal</strong></div>
+        </div>
+        <div class="menu-actions">
+          <button type="button" class="btn btn-lime btn-sm" data-action="saveNow">${icon('check')}SAVE GAME</button>
+          <button type="button" class="btn btn-outline btn-sm" data-action="loadSaved">${icon('reset')}LOAD GAME</button>
+          <button type="button" class="btn btn-outline btn-sm" data-action="exportState">${icon('box')}EXPORT GAME STATE</button>
+          <button type="button" class="btn btn-outline btn-sm" data-action="openImport">${icon('plus')}Impor Save</button>
+          <button type="button" class="btn btn-soft btn-sm" data-action="goTab" data-page="notifications">${icon('bell')}Notifikasi (${unread})</button>
+          <button type="button" class="btn btn-soft btn-sm" data-action="goTab" data-page="messages">${icon('mail')}Pesan (${threads} belum dibaca)</button>
+        </div>
+        <div class="hint small muted mt-8">Perintah: ${SAVE_COMMANDS.map(c => `<code>${esc(c)}</code>`).join(' · ')}</div>
+      </div>
+      <div class="modal-section">
+        <div class="modal-section-title">${icon('info')}Catatan Simulasi</div>
+        <div class="info-box">Semua harga, berita, pesan, dan pergerakan pasar adalah simulasi internal game. Data tidak dikirim ke pihak luar dan tidak merepresentasikan harga real-time.</div>
+      </div>`,
+    foot: `${closeBtn('Tutup Menu')}<button type="button" class="btn btn-outline" data-action="resetPrompt">${icon('reset')}Mulai Ulang</button>`,
+  };
+}
+
+function buildImport() {
+  return {
+    kicker: 'Impor Save / Export', title: 'Muat Data Permainan',
+    sub: 'Tempel isi file ekspor JSON atau pilih file .json dari perangkatmu.',
+    size: 'md', form: 'importState',
+    body: `
+      <div class="modal-section">
+        <div class="field">
+          <label for="import-file">Pilih file ekspor (JSON)</label>
+          <input class="input" id="import-file" type="file" accept="application/json,.json" />
+        </div>
+        <div class="field mt-12">
+          <label for="import-json">Atau tempel JSON save di sini</label>
+          <textarea class="input textarea" id="import-json" name="stateJson" rows="9" placeholder='{"version":1,"player":...,"finance":...}'></textarea>
+        </div>
+        <div class="hint">Save v1 dan v2 didukung. Migrasi mempertahankan saldo, inventaris, listing, riwayat, NPC, reputasi, lokasi, bisnis, dan keputusanmu.</div>
+      </div>
+      <div class="info-box orange">${icon('alert')} Impor akan mengganti progres yang sedang aktif di browser ini. Ekspor dulu jika perlu cadangan.</div>`,
+    foot: `${closeBtn('Batal')}<button type="submit" class="btn btn-lime">${icon('check')}Impor & Migrasikan</button>`,
+  };
+}
+
+function buildNewMessage() {
+  const roleOpts = Object.entries(MESSAGE_ROLES).map(([key, def]) => `<option value="${key}">${esc(def.label)}</option>`).join('');
+  return {
+    kicker: 'Pesan Baru', title: 'Kirim Pesan',
+    sub: 'Mulai percakapan baru dengan penjual, pembeli, supplier, balai lelang, mitra, atau karyawan.',
+    size: 'md', form: 'sendMessage',
+    body: `
+      <div class="modal-section">
+        <div class="field">
+          <label for="msg-role">Peran tujuan</label>
+          <select class="select" id="msg-role" name="role">${roleOpts}</select>
+        </div>
+        <div class="field mt-12">
+          <label for="msg-name">Nama kontak (opsional)</label>
+          <input class="input" id="msg-name" name="name" type="text" maxlength="60" placeholder="contoh: Toko Maju Jaya" />
+        </div>
+        <div class="field mt-12">
+          <label for="msg-subject">Subjek</label>
+          <input class="input" id="msg-subject" name="subject" type="text" maxlength="80" placeholder="contoh: Tanya stok grosir" />
+        </div>
+        <div class="field mt-12">
+          <label for="msg-text">Isi pesan</label>
+          <textarea class="input textarea" id="msg-text" name="text" rows="4" maxlength="600" placeholder="Tulis pesan singkat dan jelas..." required></textarea>
+        </div>
+        <div class="hint">Semua balasan bersifat simulasi internal dan langsung masuk ke kotak pesan.</div>
+      </div>`,
+    foot: `${closeBtn('Batal')}<button type="submit" class="btn btn-lime">${icon('mail')}Kirim Pesan</button>`,
+  };
+}
+
 function buildModal(m) {
   switch (m.type) {
     case 'inspect': return buildInspect(m);
     case 'claims': return buildClaims(m);
     case 'negotiation': return buildNegotiation(m);
+    case 'buyerNegotiation': return buildBuyerNegotiation(m);
     case 'buy': return buildBuy(m);
     case 'purchaseSuccess': return buildPurchaseSuccess(m);
     case 'listItem': return buildListItem(m);
@@ -1077,13 +1433,16 @@ function buildModal(m) {
     case 'bid': return buildBid(m);
     case 'report': return buildReport(m);
     case 'confirm': return buildConfirm(m);
+    case 'menu': return buildMenu(m);
+    case 'importState': return buildImport(m);
+    case 'newMessage': return buildNewMessage(m);
     default: return { title: 'Dialog', body: '', foot: closeBtn() };
   }
 }
 
 // ---------------- MODAL PEMBUKA ----------------
 function openInspectModal(kind, id) {
-  openModal({ type: 'inspect', data: { kind, id } });
+  openModal({ type: 'inspect', data: { kind, id, tier: 'detailed' } });
 }
 
 function openBuyModal(listingId) {
@@ -1146,7 +1505,7 @@ function updatePreviews() {
     const priceEl = document.getElementById('list-price');
     const box = document.getElementById('list-preview');
     const item = E.getItem(state, modal.data.itemUid);
-    if (priceEl && box && item) box.innerHTML = listingPreviewHtml(item, priceEl.value);
+    if (priceEl && box && item) box.innerHTML = listingPreviewHtml(item, priceEl.value, modal.data.platform || 'online_marketplace');
   } else if (modal.type === 'bid') {
     const amountEl = document.getElementById('bid-amount');
     const box = document.getElementById('bid-preview');
@@ -1189,7 +1548,7 @@ function handleAction(action, btn) {
         return;
       }
       ui.page = 'market';
-      ui.market = { q: '', category: 'all', hub: 'all', sort: 'recommended', only: 'all' };
+      ui.market = { q: '', category: 'all', hub: 'all', sort: 'recommended', only: 'all', channel: 'all' };
       state.__highlight = id;
       render();
       delete state.__highlight;
@@ -1205,7 +1564,7 @@ function handleAction(action, btn) {
       return;
     }
     case 'resetMarketFilters': {
-      ui.market = { q: '', category: 'all', hub: 'all', sort: 'recommended', only: 'all' };
+      ui.market = { q: '', category: 'all', hub: 'all', sort: 'recommended', only: 'all', channel: 'all' };
       render();
       return;
     }
@@ -1237,6 +1596,22 @@ function handleAction(action, btn) {
       if (!res.ok) { resultToast(res); return; }
       saveState();
       openModal({ type: 'negotiation', data: { listingId: d.listingId } });
+      render();
+      return;
+    }
+    case 'walkSellerNego': {
+      const res = E.sellerChat(state, d.listingId, 'Saya tidak jadi, saya mundur dari negosiasi ini.');
+      if (!res.ok) { resultToast(res); return; }
+      saveState();
+      toast('Kamu menutup negosiasi. Tidak ada transaksi yang tercatat.', 'info');
+      render();
+      return;
+    }
+    case 'openBuyerNegotiation': {
+      const res = E.openBuyerNegotiation(state, d.listingId, d.offerId);
+      if (!res.ok) { resultToast(res); return; }
+      saveState();
+      openModal({ type: 'buyerNegotiation', data: { listingId: d.listingId, offerId: d.offerId } });
       render();
       return;
     }
@@ -1346,21 +1721,53 @@ function handleAction(action, btn) {
       return;
     }
     case 'acceptOffer': {
-      const res = E.acceptOffer(state, d.listingId, d.offerId);
-      if (!res.ok) { saveState(); resultToast(res); render(); return; }
-      saveState();
-      const sale = res;
-      modal = {
-        type: 'saleSuccess',
-        data: {
-          itemName: sale.item.name, templateId: sale.item.templateId, price: sale.price, fee: sale.fee,
-          packing: sale.packing, net: sale.net, cogs: sale.cogs, profit: sale.profit,
-          buyerName: sale.offer.buyer.name, buyerType: sale.offer.type, fulfillment: sale.offer.fulfillment,
-          levelUp: sale.levelUp,
+      const listing = state.listings.find((l) => l.id === d.listingId);
+      const offer = listing?.offers?.find((o) => o.id === d.offerId);
+      if (!listing || listing.status !== 'active' || !offer) {
+        toast('Penawaran ini sudah tidak berlaku.', 'error');
+        render();
+        return;
+      }
+      if (offer.status !== 'pending' && offer.status !== 'agreed') {
+        toast('Penawaran ini sudah diproses atau kedaluwarsa.', 'info');
+        render();
+        return;
+      }
+      const agreed = offer.status === 'agreed';
+      const price = agreed
+        ? Number(offer.dealPrice ?? offer.negotiation?.dealPrice ?? offer.amount)
+        : Number(offer.amount);
+      const net = offerNet(state, listing, offer);
+      confirmDialog({
+        kicker: 'Konfirmasi Penjualan',
+        title: `Jual ${listing.itemName}?`,
+        sub: `${offer.buyer.name} · ${fmt(price)} · ${offer.fulfillment === 'pickup' ? 'Ambil sendiri' : 'Kirim kurir'}`,
+        body: `<div class="info-box lime">${icon('alert')}<div><strong>Transaksi ini langsung mengubah stok dan saldo.</strong>
+            <div class="kv mt-8"><span>${agreed ? 'Harga hasil kesepakatan' : 'Harga penawaran pembeli'}</span><strong class="mono">${fmt(price)}</strong></div>
+            ${net ? `<div class="kv"><span>Perkiraan bersih diterima</span><strong class="mono">${fmt(net.net)}</strong></div>
+            <div class="kv"><span>Perkiraan laba</span><strong class="mono ${net.profit >= 0 ? 'pos' : 'neg'}">${fmtSigned(net.profit)}</strong></div>` : ''}
+            <div class="kv"><span>Stok</span><strong>Barang keluar dari inventaris</strong></div>
+          </div></div>
+          <div class="hint small muted mt-12">${agreed ? 'Kesepakatan harga sudah tercapai. Konfirmasi ini adalah langkah akhir sebelum dana masuk bank.' : 'Dengan mengonfirmasi, kamu menerima tawaran pembeli dan transaksi langsung diselesaikan.'}</div>`,
+        confirmLabel: `Konfirmasi Jual · ${fmt(price)}`,
+        onConfirm: () => {
+          const res = E.acceptOffer(state, listing.id, offer.id);
+          if (!res.ok) { closeModal(); saveState(); resultToast(res); render(); return; }
+          saveState();
+          const sale = res;
+          modal = {
+            type: 'saleSuccess',
+            data: {
+              itemName: sale.item.name, templateId: sale.item.templateId, price: sale.price, fee: sale.fee,
+              packing: sale.packing, net: sale.net, cogs: sale.cogs, profit: sale.profit,
+              buyerName: sale.offer.buyer.name, buyerType: sale.offer.type, fulfillment: sale.offer.fulfillment,
+              levelUp: sale.levelUp,
+            },
+          };
+          if (ui.page === 'listings') ui.listingsTab = 'offers';
+          render();
         },
-      };
-      if (ui.page === 'listings') ui.listingsTab = 'offers';
-      render();
+      });
       return;
     }
     case 'openCounter': {
@@ -1371,17 +1778,20 @@ function handleAction(action, btn) {
       const listing = state.listings.find((l) => l.id === d.listingId);
       const offer = listing?.offers?.find((o) => o.id === d.offerId);
       if (!listing || !offer) return;
+      const agreed = offer.status === 'agreed';
+      const price = agreed ? Number(offer.dealPrice ?? offer.negotiation?.dealPrice ?? offer.amount) : Number(offer.amount);
       confirmDialog({
-        kicker: 'Tolak Penawaran', title: 'Tolak tawaran pembeli?',
-        sub: `${offer.buyer.name} · ${fmt(offer.amount)}`,
-        body: `<div class="info-box">Penawaran ${esc(offer.buyer.name)} untuk ${esc(listing.itemName)} akan ditolak dan tidak bisa dibuka kembali.</div>`,
-        confirmLabel: 'Tolak Penawaran', danger: true,
+        kicker: agreed ? 'Batalkan Kesepakatan' : 'Tolak Penawaran',
+        title: agreed ? 'Batalkan kesepakatan harga?' : 'Tolak tawaran pembeli?',
+        sub: `${offer.buyer.name} · ${fmt(price)}`,
+        body: `<div class="info-box ${agreed ? 'orange' : ''}">${icon('alert')} ${agreed ? `Kesepakatan ${fmt(price)} untuk ${esc(listing.itemName)} akan dibatalkan. Pembeli bisa mundur dan listing tetap aktif.` : `Penawaran ${esc(offer.buyer.name)} untuk ${esc(listing.itemName)} akan ditolak dan tidak bisa dibuka kembali.`}</div>`,
+        confirmLabel: agreed ? 'Batalkan Kesepakatan' : 'Tolak Penawaran', danger: true,
         onConfirm: () => {
           const res = E.rejectOffer(state, listing.id, offer.id);
           if (!res.ok) { closeModal(); resultToast(res); return; }
           saveState();
           closeModal();
-          toast('Penawaran ditolak.', 'info');
+          toast(agreed ? 'Kesepakatan dibatalkan. Tidak ada transaksi.' : 'Penawaran ditolak. Tidak ada transaksi.', 'info');
           render();
         },
       });
@@ -1447,7 +1857,7 @@ function handleAction(action, btn) {
     }
     case 'endDayPrompt': {
       const pending = E.pendingOffers(state).length;
-      const expiring = state.listings.reduce((acc, l) => l.status === 'active' ? acc + (l.offers || []).filter((o) => o.status === 'pending' && o.expiresDay <= state.day).length : acc, 0);
+      const expiring = state.listings.reduce((acc, l) => l.status === 'active' ? acc + (l.offers || []).filter((o) => (o.status === 'pending' || o.status === 'agreed') && o.expiresDay <= state.day).length : acc, 0);
       const warnings = [];
       if (pending) warnings.push(`${pending} penawaran pembeli masih menunggu jawaban${expiring ? `, ${expiring} di antaranya kedaluwarsa malam ini` : ''}.`);
       if (state.auctions.some((a) => a.status === 'open' && a.endsDay <= state.day)) warnings.push('Ada lelang yang ditutup malam ini.');
@@ -1479,7 +1889,7 @@ function handleAction(action, btn) {
           state = freshState();
           saveState();
           ui.page = 'dashboard';
-          ui.market = { q: '', category: 'all', hub: 'all', sort: 'recommended', only: 'all' };
+          ui.market = { q: '', category: 'all', hub: 'all', sort: 'recommended', only: 'all', channel: 'all' };
           ui.listingsTab = 'offers';
           closeModal();
           window.scrollTo({ top: 0, behavior: 'auto' });
@@ -1487,6 +1897,187 @@ function handleAction(action, btn) {
           toast('Permainan dimulai ulang. Modal awal Rp10.000.000 siap dipakai.', 'ok');
         },
       });
+      return;
+    }
+    case 'hunt': {
+      const channel = d.channel || 'all';
+      const res = E.huntMarket(state, channel, { hubId: d.hubId || null });
+      if (!res.ok) { resultToast(res); return; }
+      saveState();
+      ui.page = 'market';
+      const bits = [];
+      if (res.listings.length) bits.push(`${res.listings.length} listing`);
+      if (res.auctions.length) bits.push(`${res.auctions.length} lelang`);
+      if (res.offer) bits.push('penawaran supplier');
+      toast(`HUNT ${HUNT_METHODS[res.channel]?.short || res.channel} · ${res.minutes} mnt · ${bits.join(', ') || 'tidak ada hasil baru'}`, res.listings.length || res.auctions.length || res.offer ? 'ok' : 'info');
+      render();
+      return;
+    }
+    case 'setHuntChannel': {
+      ui.market.channel = d.channel || 'all';
+      render();
+      return;
+    }
+    case 'toggleWatchlist': {
+      const res = E.toggleWatchlist(state, d.listingId);
+      if (!res.ok) { resultToast(res); return; }
+      saveState();
+      toast(res.watching ? 'Listing ditambahkan ke daftar pantau.' : 'Listing dihapus dari daftar pantau.', 'info');
+      render();
+      return;
+    }
+    case 'openMenu': {
+      openModal({ type: 'menu', data: {} });
+      return;
+    }
+    case 'saveNow': {
+      saveState();
+      toast(`GAME SAVED · progres Hari ${state.day} tersimpan di browser ini.`, 'ok');
+      return;
+    }
+    case 'loadSaved': {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) { toast('Belum ada save di browser ini.', 'warn'); return; }
+        const migrated = E.migrateState(JSON.parse(raw));
+        if (!migrated) { toast('Save tidak valid atau rusak.', 'error'); return; }
+        state = migrated;
+        saveState();
+        closeModal();
+        ui.market = { q: '', category: 'all', hub: 'all', sort: 'recommended', only: 'all', channel: 'all' };
+        render();
+        toast(`GAME LOADED · Hari ${state.day} · saldo & progres dipulihkan.`, 'ok');
+      } catch (err) {
+        toast('Gagal memuat save dari browser.', 'error');
+      }
+      return;
+    }
+    case 'exportState': {
+      exportStateFile();
+      return;
+    }
+    case 'openImport': {
+      openModal({ type: 'importState', data: {} });
+      return;
+    }
+    case 'openNewMessage': {
+      openModal({ type: 'newMessage', data: {} });
+      return;
+    }
+    case 'openThread': {
+      ui.page = 'messages';
+      ui.messageThread = d.threadId || null;
+      E.markThreadRead(state, ui.messageThread);
+      saveState();
+      closeModal();
+      render();
+      return;
+    }
+    case 'markThreadRead': {
+      E.markThreadRead(state, d.threadId);
+      saveState();
+      render();
+      return;
+    }
+    case 'markAllMessagesRead': {
+      for (const th of E.getMessageThreads(state)) E.markThreadRead(state, th.id);
+      saveState();
+      toast('Semua pesan ditandai sudah dibaca.', 'info');
+      render();
+      return;
+    }
+    case 'markNotificationRead': {
+      E.markNotificationRead(state, d.notificationId);
+      saveState();
+      render();
+      return;
+    }
+    case 'markAllRead': {
+      const res = E.markAllNotificationsRead(state);
+      saveState();
+      toast(res.count ? `${res.count} notifikasi ditandai sudah dibaca.` : 'Semua notifikasi sudah terbaca.', 'info');
+      render();
+      return;
+    }
+    case 'openNotification': {
+      const n = (state.notifications || []).find(x => x.id === d.notificationId);
+      if (!n) return;
+      E.markNotificationRead(state, n.id);
+      const kind = n.related?.kind;
+      const rid = n.related?.id;
+      if (kind === 'listing' && state.marketListings.some(l => l.id === rid)) {
+        ui.page = 'market'; ui.market = { q: '', category: 'all', hub: 'all', sort: 'recommended', only: 'all', channel: 'all' };
+        state.__highlight = rid;
+      } else if (kind === 'auction') ui.page = 'auctions';
+      else if (kind === 'item') ui.page = 'inventory';
+      else if (kind === 'special' || kind === 'listing') ui.page = 'market';
+      else if (kind === 'employee' || kind === 'business') ui.page = 'business';
+      saveState();
+      closeModal();
+      render();
+      delete state.__highlight;
+      if (kind === 'listing' && rid) {
+        window.requestAnimationFrame(() => document.getElementById(`listing-${rid}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+      }
+      return;
+    }
+    case 'buyExpansion': {
+      const key = d.key;
+      const def = EXPANSIONS[key];
+      if (!def) return;
+      const fs = E.financeSummary(state);
+      confirmDialog({
+        kicker: 'Ekspansi Bisnis', title: `Buka ${def.name}?`,
+        sub: `Setup ${fmt(def.setup)} · harian ${fmt(def.daily)} · butuh Level ${def.minLevel}`,
+        body: `<div class="info-box"><div class="kv"><span>Efek</span><strong>${esc(def.effect)}</strong></div><div class="kv"><span>Dana likuid</span><strong class="mono">${fmt(fs.liquid)}</strong></div></div>
+          <div class="hint small muted mt-12">Biaya setup tercatat sebagai beban operasional. Biaya harian ditagih setiap pergantian hari.</div>`,
+        confirmLabel: `Buka · ${fmtShort(def.setup)}`,
+        onConfirm: () => {
+          const res = E.buyExpansion(state, key);
+          if (!res.ok) { closeModal(); resultToast(res); return; }
+          saveState();
+          closeModal();
+          render();
+          toast(`${res.expansion.name} aktif! ${res.expansion.effect}`, 'ok');
+        },
+      });
+      return;
+    }
+    case 'hireEmployee': {
+      const res = E.hireEmployee(state, d.role);
+      if (!res.ok) { resultToast(res); return; }
+      saveState();
+      render();
+      toast(`${res.employee.name} bergabung sebagai ${res.role.label}. ${res.role.effect}`, 'ok');
+      return;
+    }
+    case 'fireEmployeePrompt': {
+      const emp = (state.employees || []).find(e => e.id === d.empId);
+      if (!emp) return;
+      const def = EMPLOYEE_ROLES[emp.role];
+      confirmDialog({
+        kicker: 'Karyawan', title: `Berhentikan ${emp.name}?`,
+        sub: `${def?.label || emp.role} · gaji ${fmt(emp.salary)}/hari`,
+        body: `<div class="info-box orange">${icon('alert')} Efek karyawan ini (${esc(def?.effect || '')}) langsung berhenti dan gajinya tidak lagi masuk biaya harian.</div>`,
+        confirmLabel: 'Berhentikan', danger: true,
+        onConfirm: () => {
+          const res = E.fireEmployee(state, emp.id);
+          if (!res.ok) { closeModal(); resultToast(res); return; }
+          saveState();
+          closeModal();
+          render();
+          toast(`${res.employee.name} diberhentikan.`, 'info');
+        },
+      });
+      return;
+    }
+    case 'setFinancePeriod': {
+      ui.financePeriod = Number(d.days) || 7;
+      render();
+      return;
+    }
+    case 'exportFinanceCsv': {
+      exportFinanceCsv();
       return;
     }
     case 'confirmYes': {
@@ -1500,13 +2091,35 @@ function handleAction(action, btn) {
 }
 
 // ---------------- HANDLER FORM MODAL ----------------
+function toastSellerResult(res) {
+  const price = Number(res.finalPrice || res.negotiation?.finalPrice || res.negotiation?.agreedPrice || 0);
+  if (res.result === 'accepted') toast(`Deal di ${fmt(price)}. Konfirmasi pembelian untuk menyelesaikan transaksi.`, 'ok');
+  else if (res.result === 'final') toast(`Harga final penjual ${fmt(price)}. Putuskan ambil atau tinggalkan.`, 'warn');
+  else if (res.result === 'walked') toast('Penjual mundur dari negosiasi.', 'warn');
+  else if (res.result === 'left') toast('Negosiasi ditutup. Tidak ada transaksi.', 'info');
+  else if (res.result === 'counter') toast(res.counter ? `Penjual menanggapi di ${fmt(res.counter)}.` : 'Penjual menanggapi tawaranmu.', 'info');
+  else toast('Pesan terkirim ke penjual.', 'info');
+}
+
+function toastBuyerResult(res) {
+  const price = Number(res.price || res.offer?.dealPrice || res.offer?.amount || 0);
+  if (res.result === 'agreed') toast(`Harga disepakati di ${fmt(price)}. Konfirmasi penjualan untuk menyelesaikan transaksi.`, 'ok');
+  else if (res.result === 'walked') toast('Pembeli mundur dari negosiasi.', 'warn');
+  else if (res.result === 'countered') toast(`Pembeli menaikkan tawaran ke ${fmt(res.counter || res.offer?.amount || 0)}.`, 'info');
+  else if (res.result === 'held') toast(`Pembeli menahan tawaran di ${fmt(res.offer?.amount || 0)}.`, 'info');
+  else if (res.result === 'rejected') toast('Pembeli menolak counter. Tidak ada transaksi.', 'warn');
+  else if (res.result === 'left') toast('Negosiasi ditutup. Tidak ada transaksi.', 'info');
+  else toast('Pesan terkirim ke pembeli.', 'info');
+}
+
 function handleForm(formName, fd) {
   const num = (key) => Number(String(fd.get(key) ?? '').replace(/[^\d.-]/g, '')) || 0;
   switch (formName) {
     case 'confirmInspect': {
       if (!modal || modal.type !== 'inspect') return;
       const { kind, id } = modal.data;
-      const res = kind === 'auction' ? E.inspectAuction(state, id) : E.inspectListing(state, id);
+      const tier = modal.data.tier || 'detailed';
+      const res = kind === 'auction' ? E.inspectAuction(state, id, tier) : E.inspectListing(state, id, tier);
       if (!res.ok) { resultToast(res); return; }
       saveState();
       toast(res.already ? 'Barang ini sudah pernah diinspeksi.' : `Inspeksi selesai · biaya ${fmt(res.quote?.totalCost || 0)} · ${E.formatMinutes(res.quote?.minutes || 0)}`, 'ok');
@@ -1515,14 +2128,47 @@ function handleForm(formName, fd) {
     }
     case 'sellerOffer': {
       if (!modal || modal.type !== 'negotiation') return;
+      const listingId = modal.data.listingId;
+      const intent = String(fd.get('intent') || 'offer');
+      if (intent === 'chat') {
+        const text = String(fd.get('message') || '').trim();
+        if (!text) { toast('Tulis pesan dulu.', 'warn'); return; }
+        const res = E.sellerChat(state, listingId, text);
+        if (!res.ok) { resultToast(res); return; }
+        saveState();
+        toastSellerResult(res);
+        render();
+        return;
+      }
       const amount = num('amount');
       if (!amount) { toast('Masukkan nominal tawaran terlebih dahulu.', 'warn'); return; }
-      const res = E.makeSellerOffer(state, modal.data.listingId, amount);
+      const res = E.makeSellerOffer(state, listingId, amount);
       if (!res.ok) { resultToast(res); return; }
       saveState();
-      if (res.result === 'accepted') toast(res.message, 'ok');
-      else if (res.result === 'final') toast(res.message, 'warn');
-      else toast(res.message, 'info');
+      toastSellerResult(res);
+      render();
+      return;
+    }
+    case 'buyerNegotiation': {
+      if (!modal || modal.type !== 'buyerNegotiation') return;
+      const { listingId, offerId } = modal.data;
+      const intent = String(fd.get('intent') || 'chat');
+      if (intent === 'counter') {
+        const amount = num('amount');
+        if (!amount) { toast('Masukkan nominal counter dulu.', 'warn'); return; }
+        const res = E.buyerCounter(state, listingId, offerId, amount);
+        if (!res.ok) { resultToast(res); return; }
+        saveState();
+        toastBuyerResult(res);
+        render();
+        return;
+      }
+      const text = String(fd.get('message') || '').trim();
+      if (!text) { toast('Tulis pesan dulu.', 'warn'); return; }
+      const res = E.buyerChat(state, listingId, offerId, text);
+      if (!res.ok) { resultToast(res); return; }
+      saveState();
+      toastBuyerResult(res);
       render();
       return;
     }
@@ -1551,7 +2197,9 @@ function handleForm(formName, fd) {
       const price = num('price');
       const promo = fd.get('promo') === 'on';
       const itemUid = modal.data.itemUid;
-      const res = E.createPlayerListing(state, itemUid, { price, promo });
+      const platform = modal.data.platform || 'online_marketplace';
+      const disclosure = modal.data.disclosure || 'honest';
+      const res = E.createPlayerListing(state, itemUid, { price, promo, platform, disclosure });
       if (!res.ok) {
         if (res.blocked || res.item) saveState();
         if (res.blocked) {
@@ -1585,27 +2233,18 @@ function handleForm(formName, fd) {
       const { listingId, offerId } = modal.data;
       const res = E.counterOffer(state, listingId, offerId, num('amount'));
       if (!res.ok) { saveState(); closeModal(); resultToast(res); render(); return; }
-      if (res.price !== undefined && res.profit !== undefined) {
-        saveState();
-        modal = {
-          type: 'saleSuccess',
-          data: {
-            itemName: res.item.name, templateId: res.item.templateId, price: res.price, fee: res.fee,
-            packing: res.packing, net: res.net, cogs: res.cogs, profit: res.profit,
-            buyerName: res.offer.buyer.name, buyerType: res.offer.type, fulfillment: res.offer.fulfillment,
-            levelUp: res.levelUp,
-          },
-        };
-        if (ui.page === 'listings') ui.listingsTab = 'offers';
+      saveState();
+      if (res.result === 'agreed') {
+        openModal({ type: 'buyerNegotiation', data: { listingId, offerId } });
         render();
+        toastBuyerResult(res);
         return;
       }
-      saveState();
       closeModal();
       ui.page = 'listings';
       ui.listingsTab = 'offers';
       render();
-      toast(res.message || (res.result === 'rejected' ? 'Pembeli menolak counter.' : 'Pembeli merespons counter.'), res.result === 'rejected' ? 'warn' : 'info');
+      toastBuyerResult(res);
       return;
     }
     case 'transfer': {
@@ -1657,6 +2296,42 @@ function handleForm(formName, fd) {
       toast(`Bid ${fmt(res.amount)} tercatat. Kamu sekarang penawar tertinggi.`, 'ok');
       return;
     }
+    case 'sendMessage': {
+      const threadId = fd.get('threadId') ? String(fd.get('threadId')) : null;
+      const role = String(fd.get('role') || 'partner');
+      const name = String(fd.get('name') || '').trim();
+      const subject = String(fd.get('subject') || '').trim();
+      const text = String(fd.get('text') || '').trim();
+      const res = E.sendMessage(state, { threadId, role, name, subject, text });
+      if (!res.ok) { resultToast(res); return; }
+      saveState();
+      ui.messageThread = res.threadId;
+      ui.page = 'messages';
+      if (modal && modal.type === 'newMessage') closeModal();
+      render();
+      toast('Pesan terkirim. Balasan simulasi masuk ke thread.', 'ok');
+      return;
+    }
+    case 'importState': {
+      const raw = String(fd.get('stateJson') || '').trim();
+      if (!raw) { toast('Tempel JSON save atau pilih file terlebih dahulu.', 'warn'); return; }
+      try {
+        const parsed = JSON.parse(raw);
+        const migrated = E.migrateState(parsed);
+        if (!migrated) { toast('Struktur save tidak valid atau rusak.', 'error'); return; }
+        state = migrated;
+        saveState();
+        closeModal();
+        ui.page = 'dashboard';
+        ui.market = { q: '', category: 'all', hub: 'all', sort: 'recommended', only: 'all', channel: 'all' };
+        ui.messageThread = null;
+        render();
+        toast(`Save berhasil diimpor & dimigrasikan ke v${APP_VERSION}. Hari ${state.day}.`, 'ok');
+      } catch (err) {
+        toast('JSON tidak valid. Periksa isi file ekspor.', 'error');
+      }
+      return;
+    }
     default: return;
   }
 }
@@ -1679,14 +2354,19 @@ document.addEventListener('submit', (e) => {
   const form = e.target.closest('form[data-form]');
   if (!form) return;
   e.preventDefault();
-  if (form.dataset.form) handleForm(form.dataset.form, new FormData(form));
+  const fd = new FormData(form);
+  const submitter = e.submitter;
+  if (submitter && submitter.name && !fd.has(submitter.name)) fd.append(submitter.name, submitter.value);
+  if (form.dataset.form) handleForm(form.dataset.form, fd);
 });
 
+let searchTimer = null;
 document.addEventListener('input', (e) => {
   const t = e.target;
   if (t.id === 'market-search') {
     ui.market.q = t.value;
-    render({ preserveFocus: true });
+    window.clearTimeout(searchTimer);
+    searchTimer = window.setTimeout(() => render({ preserveFocus: true }), 90);
     return;
   }
   if (t.id === 'list-price' || t.id === 'bid-amount') updatePreviews();
@@ -1697,6 +2377,18 @@ document.addEventListener('change', (e) => {
   if (t.id === 'market-category') { ui.market.category = t.value; render(); return; }
   if (t.id === 'market-hub') { ui.market.hub = t.value; render(); return; }
   if (t.id === 'market-sort') { ui.market.sort = t.value; render(); return; }
+  if (t.id === 'import-file' && t.files && t.files[0]) {
+    const file = t.files[0];
+    const reader = new FileReader();
+    reader.onload = () => {
+      const ta = document.getElementById('import-json');
+      if (ta) ta.value = String(reader.result || '');
+      toast(`File ${file.name} siap diimpor.`, 'info');
+    };
+    reader.onerror = () => toast('Gagal membaca file.', 'error');
+    reader.readAsText(file);
+    return;
+  }
 });
 
 document.addEventListener('keydown', (e) => {

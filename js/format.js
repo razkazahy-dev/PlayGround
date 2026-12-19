@@ -46,6 +46,11 @@ const ICON_PATHS = {
   moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
   percent: '<path d="M19 5 5 19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/>',
   dot: '<circle cx="12" cy="12" r="4"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+  bookmark: '<path d="M6 4h12v17l-6-4-6 4V4z"/>',
+  send: '<path d="m22 2-7 20-4-9-9-4 20-7z"/>',
+  users: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
 };
 
 export function icon(name, cls = '') {

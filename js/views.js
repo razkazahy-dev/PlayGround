@@ -4,6 +4,9 @@
 import {
   CATEGORIES, CATEGORY_KEYS, HUBS, HOME_HUB, getHub, TEMPLATE_BY_ID, CONDITION_LABELS,
   SELLER_TYPES, BUYER_TYPES, UPGRADES, UPGRADE_ORDER, STORAGE_QUOTES, DAY_START, DAY_END,
+  HUNT_METHODS, CHANNEL_ORDER, HUNT_TIME, INSPECTION_TIERS, INVENTORY_STATUSES, PLATFORMS,
+  LISTING_DISCLOSURES, EXPANSIONS, EXPANSION_ORDER, EMPLOYEE_ROLES, EMPLOYEE_ROLE_ORDER,
+  MESSAGE_ROLES, NOTIFICATION_TYPES,
 } from './data.js';
 import * as E from './engine.js';
 import {
@@ -13,24 +16,28 @@ import {
 
 const NAV_ITEMS = [
   { id: 'dashboard', label: 'Ringkasan', short: 'Ringkasan', icon: 'dashboard', section: 'Operasional' },
-  { id: 'market', label: 'Pasar', short: 'Pasar', icon: 'store' },
+  { id: 'market', label: 'Pasar & HUNT', short: 'Pasar', icon: 'store' },
   { id: 'inventory', label: 'Inventaris', short: 'Stok', icon: 'box' },
   { id: 'listings', label: 'Listing & Penawaran', short: 'Listing', icon: 'tag', badge: 'offers' },
   { id: 'auctions', label: 'Lelang', short: 'Lelang', icon: 'gavel', badge: 'auctions', section: 'Pertumbuhan' },
   { id: 'finance', label: 'Keuangan', short: 'Keuangan', icon: 'wallet' },
-  { id: 'business', label: 'Bisnis', short: 'Bisnis', icon: 'building' },
-  { id: 'rivals', label: 'Rival', short: 'Rival', icon: 'users' },
+  { id: 'business', label: 'Bisnis & Ekspansi', short: 'Bisnis', icon: 'building' },
+  { id: 'rivals', label: 'Intel Rival', short: 'Rival', icon: 'users' },
+  { id: 'messages', label: 'Pesan', short: 'Pesan', icon: 'mail', badge: 'messages', section: 'Komunikasi' },
+  { id: 'notifications', label: 'Notifikasi', short: 'Notif', icon: 'bell', badge: 'notifications' },
 ];
 
 const PAGE_META = {
   dashboard: ['Ringkasan', 'Hari ini di Second Chance'],
-  market: ['Pasar', 'Cari barang di bawah harga pasar'],
+  market: ['Pasar & HUNT', 'Berburu barang di bawah harga pasar lewat 7 kanal'],
   inventory: ['Inventaris', 'Stok, perbaikan, dan kesiapan jual'],
   listings: ['Listing & Penawaran', 'Tutup penjualan dengan margin sehat'],
   auctions: ['Lelang', 'Lot langka dari Balai Lelang SCBD'],
-  finance: ['Keuangan', 'Arus kas, laba rugi, dan buku besar'],
-  business: ['Bisnis', 'Naik level, kapasitas, dan upgrade'],
-  rivals: ['Rival', 'Pantau pergerakan kompetitor'],
+  finance: ['Keuangan', 'Arus kas, laba rugi, laporan, dan buku besar'],
+  business: ['Bisnis & Ekspansi', 'Level, ekspansi, karyawan, dan upgrade'],
+  rivals: ['Intel Rival', 'Pantau pergerakan dan ancaman kompetitor'],
+  messages: ['Pesan', 'Komunikasi dengan penjual, pembeli, supplier & tim'],
+  notifications: ['Notifikasi', 'Semua kejadian penting dan peluang terbaru'],
 };
 
 export function pageTitle(page) { return PAGE_META[page]?.[0] || 'Second Chance'; }
@@ -38,7 +45,9 @@ export function pageTitle(page) { return PAGE_META[page]?.[0] || 'Second Chance'
 function badges(state, ui) {
   const pending = E.pendingOffers(state).length;
   const openAuctions = state.auctions.filter((a) => a.status === 'open').length;
-  return { offers: pending, auctions: openAuctions };
+  const messages = E.unreadMessages(state);
+  const notifications = E.unreadNotifications(state).length;
+  return { offers: pending, auctions: openAuctions, messages, notifications };
 }
 
 function pageHead(eyebrow, title, sub, actions = '') {
@@ -101,7 +110,10 @@ export function renderSidebar(state, ui) {
         </div>
       </div>
       <div class="time-bar"><div class="time-fill" style="width:${timePct}%"></div></div>
-      <button class="btn btn-lime btn-sm" data-action="endDayPrompt">${icon('moon')}Akhiri Hari</button>
+      <div class="side-day-actions">
+        <button class="btn btn-outline btn-sm" data-action="openMenu">${icon('menu')}Menu</button>
+        <button class="btn btn-lime btn-sm" data-action="endDayPrompt">${icon('moon')}Akhiri Hari</button>
+      </div>
     </div>
     <div class="side-profile">
       <div class="avatar">R</div>
@@ -128,6 +140,7 @@ export function renderTopbar(state, ui) {
   const fs = E.financeSummary(state);
   const clock = E.clockParts(state);
   const pending = E.pendingOffers(state).length;
+  const b = badges(state, ui);
   const [title, sub] = PAGE_META[ui.page] || PAGE_META.dashboard;
   return `<header class="topbar">
     <div class="topbar-title">${icon(NAV_ITEMS.find((n) => n.id === ui.page)?.icon || 'dashboard')}${title}<span>/ ${sub}</span></div>
@@ -137,7 +150,10 @@ export function renderTopbar(state, ui) {
       <div class="chip chip-cash">${icon('cash')}Tunai <strong title="${fmt(fs.cash)}">${fmtShort(fs.cash)}</strong></div>
       <div class="chip">${icon('bank')}Bank <strong title="${fmt(fs.bank)}">${fmtShort(fs.bank)}</strong></div>
       <div class="chip">${icon('trendUp')}Kekayaan <strong title="${fmt(fs.netWorth)}">${fmtShort(fs.netWorth)}</strong></div>
-      <button class="icon-btn" data-action="goTab" data-page="listings" title="Penawaran menunggu" aria-label="Penawaran menunggu">${icon('bell')}${pending > 0 ? `<span class="dot-badge">${pending}</span>` : ''}</button>
+      <button class="icon-btn" data-action="goTab" data-page="listings" title="Penawaran menunggu (${pending})" aria-label="Penawaran menunggu">${icon('tag')}${pending > 0 ? `<span class="dot-badge">${pending}</span>` : ''}</button>
+      <button class="icon-btn" data-action="goTab" data-page="messages" title="Pesan belum dibaca" aria-label="Pesan">${icon('mail')}${b.messages > 0 ? `<span class="dot-badge">${b.messages}</span>` : ''}</button>
+      <button class="icon-btn" data-action="goTab" data-page="notifications" title="Notifikasi" aria-label="Notifikasi">${icon('bell')}${b.notifications > 0 ? `<span class="dot-badge">${b.notifications}</span>` : ''}</button>
+      <button class="icon-btn" data-action="openMenu" title="Menu & Save" aria-label="Menu">${icon('menu')}</button>
     </div>
   </header>`;
 }
@@ -145,6 +161,8 @@ export function renderTopbar(state, ui) {
 export function renderMobileTop(state) {
   const fs = E.financeSummary(state);
   const pending = E.pendingOffers(state).length;
+  const notif = E.unreadNotifications(state).length;
+  const unreadMsg = E.unreadMessages(state);
   return `<div class="mobile-top">
     <div class="mobile-brand">
       <div class="brand-mark">SC</div>
@@ -152,7 +170,9 @@ export function renderMobileTop(state) {
     </div>
     <div class="mobile-top-right">
       <div class="mobile-cash"><span>Kas likuid</span><strong>${fmtShort(fs.liquid)}</strong></div>
-      <button class="icon-btn" data-action="goTab" data-page="listings" aria-label="Penawaran">${icon('bell')}${pending > 0 ? `<span class="dot-badge">${pending}</span>` : ''}</button>
+      <button class="icon-btn" data-action="goTab" data-page="messages" aria-label="Pesan">${icon('mail')}${unreadMsg > 0 ? `<span class="dot-badge">${unreadMsg}</span>` : ''}</button>
+      <button class="icon-btn" data-action="goTab" data-page="notifications" aria-label="Notifikasi">${icon('bell')}${notif > 0 ? `<span class="dot-badge">${notif}</span>` : ''}</button>
+      <button class="icon-btn" data-action="openMenu" aria-label="Menu">${icon('menu')}</button>
     </div>
   </div>`;
 }
@@ -178,6 +198,8 @@ export function renderPage(state, ui) {
     case 'finance': body = renderFinance(state, ui); break;
     case 'business': body = renderBusiness(state, ui); break;
     case 'rivals': body = renderRivals(state, ui); break;
+    case 'messages': body = renderMessages(state, ui); break;
+    case 'notifications': body = renderNotifications(state, ui); break;
     default: body = renderDashboard(state, ui);
   }
   return renderMobileDaybar(state, ui) + body;
@@ -491,42 +513,64 @@ export function renderMarketCard(state, l) {
   const t = TEMPLATE_BY_ID[l.templateId];
   const hub = getHub(l.hubId);
   const inspected = !!l.inspected;
+  const fields = inspected ? (l.inspected.revealedFields || INSPECTION_TIERS[l.inspected.tier || 'detailed']?.reveals || []) : [];
+  const has = (f) => inspected && fields.includes(f);
   const sellable = E.isSellableItem(l);
-  const unsellable = inspected && !sellable;
+  const canJudgeSellable = has('authenticity') || has('legal');
+  const unsellable = inspected && canJudgeSellable && !sellable;
   const price = E.effectiveAsking(l);
-  const estimate = E.listingMarketEstimate(state, l);
+  const estimate = has('value') ? E.trueValueForListing(state, l) : E.listingMarketEstimate(state, l);
   const diff = estimate - price;
-  const defectsOpen = inspected ? (l.defects || []).filter((d) => !d.repaired) : [];
+  const defectsOpen = has('defects') ? (l.defects || []).filter((d) => !d.repaired) : [];
   const claimsCount = l.claims ? Object.keys(l.claims).length : 0;
   const dealActive = !!(l.negotiation && (l.negotiation.status === 'accepted' || l.negotiation.status === 'final') && l.negotiation.finalPrice);
+  const negLabel = dealActive ? (l.negotiation.status === 'accepted' ? 'Lihat Deal' : 'Lihat Harga Final')
+    : l.negotiation?.status === 'walked' ? 'Riwayat Nego'
+      : l.negotiation?.status === 'left' ? 'Buka Nego' : l.negotiation ? 'Lanjut Nego' : 'Nego';
   const left = l.expiresDay - state.day;
   const st = SELLER_TYPES[l.seller.type] || SELLER_TYPES.market_aware;
   const highlight = state.__highlight === l.id;
+  const watching = (state.market?.watchlist || []).includes(l.id);
+  const shownCond = inspected && has('condition') ? l.condition : (l.knownCondition || l.condition);
 
   const tags = [
     categoryTag(l.templateId),
-    `<span class="tag tag-muted">${esc(E.completenessLabel(t.category, l.completeness))}</span>`,
+    `<span class="tag tag-muted">${esc(inspected && has('condition') ? (CONDITION_LABELS[l.condition] || l.condition) : (CONDITION_LABELS[shownCond] || shownCond))}</span>`,
+    has('completeness')
+      ? `<span class="tag tag-muted">${esc(E.completenessLabel(t.category, l.completeness))}</span>`
+      : '<span class="tag tag-muted">Kelengkapan ?</span>',
   ];
   if (left <= 0) tags.push('<span class="tag tag-red">Berakhir hari ini</span>');
   else if (left === 1) tags.push('<span class="tag tag-orange">Besok terakhir</span>');
   if (inspected) {
     if (unsellable) tags.push('<span class="tag tag-red">Tidak layak jual</span>');
-    else if (diff > 0) tags.push(`<span class="tag tag-green">Potensi ${fmtShort(diff)}</span>`);
-    else if (diff < 0) tags.push(`<span class="tag tag-orange">Di atas nilai ${fmtShort(-diff)}</span>`);
-    if (defectsOpen.length) tags.push(`<span class="tag tag-orange">${defectsOpen.length} minus</span>`);
+    if (has('defects') && defectsOpen.length) tags.push(`<span class="tag tag-orange">${defectsOpen.length} minus</span>`);
+    if (has('value')) {
+      if (diff > 0) tags.push(`<span class="tag tag-green">Potensi ${fmtShort(diff)}</span>`);
+      else if (diff < 0) tags.push(`<span class="tag tag-orange">Di atas nilai ${fmtShort(-diff)}</span>`);
+    }
   } else if (l.communityReport) {
     tags.push('<span class="tag tag-blue">Ada laporan komunitas</span>');
   }
   if (dealActive) tags.push('<span class="tag tag-lime">Harga deal nego</span>');
   if (l.negotiation && l.negotiation.status === 'open') tags.push('<span class="tag tag-blue">Sedang nego</span>');
+  if (watching) tags.push('<span class="tag tag-lime">Dipantau</span>');
 
   let insight = '';
   if (unsellable) {
     insight += `<div class="lc-report">${icon('alert')}<span>${l.authenticity === 'counterfeit' ? 'Terindikasi tidak autentik / replika. Jangan dibeli untuk dijual kembali.' : esc(l.legal?.note || 'Dokumen tidak valid / bermasalah.')}</span></div>`;
-  } else if (inspected && defectsOpen.length) {
+  } else if (inspected && has('defects') && defectsOpen.length) {
     insight += `<div class="lc-report">${icon('wrench')}<span>Temuan: ${defectsOpen.map((d) => `<strong>${esc(d.short)}</strong>`).join(', ')}</span></div>`;
+  } else if (inspected && has('defects') && has('value')) {
+    insight += `<div class="status-line pos">${icon('checkCircle')}<span>Lolos inspeksi · nilai aktual ${fmt(estimate)}</span></div>`;
   } else if (inspected) {
-    insight += `<div class="status-line pos">${icon('checkCircle')}<span>Lolos inspeksi · autentik & tidak ada minus berarti</span></div>`;
+    const tier = E.inspectionTier(l.inspected.tier || 'detailed');
+    const hiddenBits = [];
+    if (!has('defects')) hiddenBits.push('minus tersembunyi');
+    if (!has('completeness')) hiddenBits.push('kelengkapan');
+    if (!has('authenticity')) hiddenBits.push('keaslian');
+    if (!has('legal')) hiddenBits.push('dokumen');
+    insight += `<div class="status-line">${icon('info')}<span>Dicek tier <strong>${esc(tier.short)}</strong>${hiddenBits.length ? ` · belum diungkap: ${hiddenBits.join(', ')}` : ''}</span></div>`;
   }
   if (!inspected && l.communityReport) {
     insight += `<div class="lc-report">${icon('alert')}<span>${esc(l.communityReport.text)}</span></div>`;
@@ -534,7 +578,7 @@ export function renderMarketCard(state, l) {
   if (claimsCount) insight += `<div class="status-line">${icon('info')}<span>${claimsCount}/4 pertanyaan ke penjual sudah dijawab</span></div>`;
 
   const ribbon = inspected
-    ? (unsellable ? '<div class="lc-ribbon red">Tidak layak</div>' : '<div class="lc-ribbon">Sudah dicek</div>')
+    ? (unsellable ? '<div class="lc-ribbon red">Tidak layak</div>' : `<div class="lc-ribbon">${has('value') ? 'Sudah dicek' : 'Dicek sebagian'}</div>`)
     : (l.communityReport ? '<div class="lc-ribbon blue">Laporan</div>' : '');
 
   return `<article class="listing-card ${inspected ? 'inspected' : ''} ${unsellable ? 'unsellable' : ''}" id="listing-${l.id}"${highlight ? ' style="box-shadow:0 0 0 2px rgba(217,255,91,.65)"' : ''}>
@@ -544,7 +588,7 @@ export function renderMarketCard(state, l) {
       <div class="lc-head">
         <div class="lc-source"><span class="src">${esc(l.source)}</span>${l.online ? '<span class="tag tag-blue">Online</span>' : ''}<span class="tag tag-muted">${esc(hub.short)}</span></div>
         <div class="lc-name">${esc(t.brand)} ${esc(t.model)}</div>
-        <div class="lc-model">${esc(t.subcat)} · ${t.year} · ${esc(CONDITION_LABELS[l.condition] || l.condition)}</div>
+        <div class="lc-model">${esc(t.subcat)} · ${t.year} · ${esc(CONDITION_LABELS[shownCond] || shownCond)}</div>
       </div>
     </div>
     <div class="lc-tags">${tags.join('')}</div>
@@ -556,7 +600,7 @@ export function renderMarketCard(state, l) {
       </div>
       <div class="lc-est">
         <div class="lc-est-val">${unsellable ? '<span class="neg">Tidak layak jual</span>' : fmt(estimate)}</div>
-        <div class="lc-est-label">${inspected ? 'Nilai pasar aktual' : 'Estimasi nilai tampak'}</div>
+        <div class="lc-est-label">${has('value') ? 'Nilai pasar aktual' : inspected && has('completeness') ? 'Estimasi nilai' : 'Estimasi nilai tampak'}</div>
       </div>
     </div>
     ${insight}
@@ -571,7 +615,8 @@ export function renderMarketCard(state, l) {
     <div class="lc-actions">
       <button class="btn ${inspected ? 'btn-outline' : 'btn-soft'} btn-sm" data-action="openInspect" data-kind="listing" data-id="${l.id}">${icon(inspected ? 'eye' : 'search')}${inspected ? 'Hasil Cek' : 'Inspeksi'}</button>
       <button class="btn btn-outline btn-sm" data-action="openClaims" data-listing-id="${l.id}">${icon('info')}Tanya</button>
-      <button class="btn btn-outline btn-sm" data-action="openNegotiation" data-listing-id="${l.id}">${icon('scales')}${l.negotiation ? (dealActive ? 'Lihat Deal' : 'Lanjut Nego') : 'Nego'}</button>
+      <button class="btn btn-outline btn-sm" data-action="openNegotiation" data-listing-id="${l.id}">${icon('scales')}${negLabel}</button>
+      <button class="btn btn-outline btn-sm" data-action="toggleWatchlist" data-listing-id="${l.id}">${icon('bookmark')}${watching ? 'Dipantau' : 'Pantau'}</button>
       ${unsellable
         ? `<button class="btn btn-lime btn-sm disabled" disabled title="Barang tidak layak jual">${icon('cash')}Beli</button>`
         : `<button class="btn btn-lime btn-sm" data-action="openBuy" data-listing-id="${l.id}">${icon('cash')}Beli</button>`}
@@ -587,6 +632,7 @@ function filteredMarket(state, ui) {
   if (m.only === 'inspected') arr = arr.filter((l) => !!l.inspected);
   else if (m.only === 'uninspected') arr = arr.filter((l) => !l.inspected);
   else if (m.only === 'deals') arr = arr.filter((l) => listingDeal(state, l).diffPct >= 8);
+  else if (m.only === 'watchlist') arr = arr.filter((l) => (state.market?.watchlist || []).includes(l.id));
   const q = (m.q || '').trim().toLowerCase();
   if (q) {
     arr = arr.filter((l) => {
@@ -607,6 +653,42 @@ function filteredMarket(state, ui) {
   return arr;
 }
 
+function renderHuntPanel(state, ui) {
+  const ch = HUNT_METHODS[ui.market.channel] ? ui.market.channel : 'all';
+  const minutes = HUNT_TIME[ch] || 20;
+  const can = E.canSpendTime(state, minutes);
+  const loc = getHub(state.player.locationId);
+  const last = state.market.lastHunt;
+  const chips = [{ key: 'all', def: HUNT_METHODS.all }, ...CHANNEL_ORDER.map(k => ({ key: k, def: HUNT_METHODS[k] }))].map(({ key, def }) => {
+    const active = ch === key;
+    const mins = HUNT_TIME[key] || 20;
+    return `<button class="hunt-chip ${active ? 'active' : ''}" data-action="setHuntChannel" data-channel="${key}">
+      <span class="hunt-chip-ico">${icon(def.icon)}</span>
+      <span><strong>${esc(def.label)}</strong><em>${key === 'all' ? def.desc : `${E.formatMinutes(mins)} · ${def.desc}`}</em></span>
+    </button>`;
+  }).join('');
+  return `<div class="panel panel-pad hunt-panel section">
+    <div class="panel-head">
+      <div>
+        <div class="panel-title">${icon('search')}HUNT — Berburu Barang (Advanced Hunting)</div>
+        <div class="panel-sub">7 kanal pencarian + gabungan. Setiap pencarian memakai waktu simulasi dan hasilnya persisten di pasar sampai kedaluwarsa.</div>
+      </div>
+      <span class="tag ${can ? 'tag-lime' : 'tag-orange'}">${icon('clock')}Sisa ${E.formatMinutes(E.timeLeft(state))}</span>
+    </div>
+    <div class="hunt-chips">${chips}</div>
+    <div class="hunt-foot">
+      <div class="hunt-meta">
+        <span class="tag tag-muted">${icon('home')}Lokasi ${esc(loc.short)}</span>
+        <span class="tag tag-blue">Kanal aktif: ${esc(HUNT_METHODS[ch].short)}</span>
+        <span class="tag tag-muted">±${E.formatMinutes(minutes)}</span>
+        ${last ? `<span class="tag tag-muted">Terakhir: ${esc(HUNT_METHODS[last.channel]?.short || last.channel)} · Hari ${last.day} · ${formatClock(last.clock)}</span>` : ''}
+      </div>
+      <button class="btn btn-lime btn-sm" data-action="hunt" data-channel="${ch}" ${can ? '' : 'disabled'}>${icon('search')}HUNT ${esc(HUNT_METHODS[ch].short)} · ${E.formatMinutes(minutes)}</button>
+    </div>
+    <div class="hint small muted mt-8">Kanal Auctions membuka lot lelang baru; Supplier berpeluang memberi penawaran grosir. Semua hasil adalah simulasi internal, bukan data real-time.</div>
+  </div>`;
+}
+
 function renderMarket(state, ui) {
   const m = ui.market;
   const loc = getHub(state.player.locationId);
@@ -617,18 +699,21 @@ function renderMarket(state, ui) {
   const total = state.marketListings.length;
   const dealsCount = state.marketListings.filter((l) => listingDeal(state, l).diffPct >= 8).length;
   const inspectedCount = state.marketListings.filter((l) => l.inspected).length;
+  const watchCount = state.marketListings.filter((l) => (state.market?.watchlist || []).includes(l.id)).length;
 
   const chip = (key, label, count) => `<button class="chip-filter ${m.only === key ? 'active' : ''}" data-action="setMarketOnly" data-only="${key}">${label}<span class="count">${count}</span></button>`;
 
   const actions = `<span class="chip">${icon('home')}${esc(loc.short)}</span>
     ${state.player.locationId !== 'home' ? `<button class="btn btn-outline btn-sm" data-action="travel" data-hub="home">${icon('home')}Pulang · ${E.formatMinutes(qHome.minutes)} · ${fmtShort(qHome.cost)}</button>` : ''}`;
 
-  return `${pageHead('Pasar & Lokasi', 'Pasar Barang Bekas', 'Harga, kondisi, dan cerita penjual berbeda-beda. Inspeksi dulu sebelum membayar — atau ambil risiko dengan mata tertutup.', actions)}
+  return `${pageHead('Pasar & Lokasi', 'Pasar Barang Bekas', 'Harga, kondisi, dan cerita penjual berbeda-beda. Chat penjual, ajukan tawaran, inspeksi dulu sebelum membayar — atau ambil risiko dengan mata tertutup. Kesepakatan harga baru menjadi transaksi setelah kamu konfirmasi.', actions)}
 
   <div class="hub-strip">
     ${renderHubCard(state, HOME_HUB)}
     ${HUBS.map((h) => renderHubCard(state, h)).join('')}
   </div>
+
+  ${renderHuntPanel(state, ui)}
 
   ${openAuctions.length ? `<div class="section">
     <div class="row between wrap"><div class="strip-title">${icon('gavel')}Lelang Berjalan</div><button class="link-btn" data-action="goTab" data-page="auctions">Semua lelang ${icon('arrowRight')}</button></div>
@@ -663,6 +748,7 @@ function renderMarket(state, ui) {
       ${chip('deals', 'Potensi margin', dealsCount)}
       ${chip('inspected', 'Sudah dicek', inspectedCount)}
       ${chip('uninspected', 'Belum dicek', total - inspectedCount)}
+      ${chip('watchlist', '★ Dipantau', watchCount)}
     </div>
     <div class="status-line">${icon('search')}<span>${filtered.length} dari ${total} listing ditampilkan</span>${(m.q || m.category !== 'all' || m.hub !== 'all' || m.only !== 'all') ? `<button class="link-btn" data-action="resetMarketFilters">Reset filter</button>` : ''}</div>
   </div>
@@ -702,10 +788,11 @@ function renderInventoryCard(state, item) {
 
   const defectRows = defects.length ? `<div class="defect-list">${defects.map((d) => {
     const canFix = !d.repaired && d.repairable && d.repairCost;
+    const rq = canFix ? E.repairQuote(state, d) : null;
     const meta = d.repaired
       ? 'Sudah diperbaiki · nilai pulih'
       : canFix
-        ? `Perbaikan ${fmt(d.repairCost)} · ${E.formatMinutes(d.timeMin)}${d.cosmetic ? ' · kosmetik' : ''}`
+        ? `Perbaikan ${fmt(rq.cost)} · ${E.formatMinutes(rq.minutes)}${d.cosmetic ? ' · kosmetik' : ''}`
         : `Tidak bisa diperbaiki · nilai ×${Number(d.penalty || 1).toFixed(2)}`;
     return `<div class="defect ${d.repaired ? 'fixed' : ''}">
       <div class="defect-info"><strong>${esc(d.label)}</strong><span>${meta}</span></div>
@@ -717,7 +804,7 @@ function renderInventoryCard(state, item) {
   if (!sellable) {
     note = `<div class="inv-note bad">${icon('alert')}<span><strong>Tidak layak jual.</strong> ${esc(item.authenticity === 'counterfeit' ? 'Barang terindikasi tidak autentik / replika.' : (item.legal?.note || 'Dokumen bermasalah.'))} Barang ini tidak bisa dipasang listing; pertimbangkan untuk dimusnahkan.</span></div>`;
   } else if (active) {
-    note = `<div class="inv-note">${icon('tag')}<span>Barang sedang tayang di listing seharga <strong>${fmt(active.price)}</strong> dengan ${(active.offers || []).filter((o) => o.status === 'pending').length} penawaran pending.</span></div>`;
+    note = `<div class="inv-note">${icon('tag')}<span>Barang sedang tayang di listing seharga <strong>${fmt(active.price)}</strong> dengan ${(active.offers || []).filter((o) => o.status === 'pending' || o.status === 'agreed').length} penawaran aktif.</span></div>`;
   } else {
     note = `<div class="inv-note ok">${icon('shield')}<span>Autentik & layak jual · ${esc(item.legal?.note || 'Dokumen aman')}</span></div>`;
   }
@@ -737,7 +824,7 @@ function renderInventoryCard(state, item) {
       <div class="inv-info">
         <div class="inv-name">${esc(item.name)}</div>
         <div class="inv-sub">${esc(CATEGORIES[item.category].short)} · ${esc(CONDITION_LABELS[item.condition] || item.condition)} · ${esc(E.completenessLabel(item.category, item.completeness))}</div>
-        <div class="lc-tags mt-8">${categoryTag(item.templateId)}<span class="tag tag-muted">Dibeli Hari ${item.acquiredDay}</span>${active ? '<span class="tag tag-blue">Tayang</span>' : ''}${!sellable ? '<span class="tag tag-red">Tidak layak jual</span>' : ''}</div>
+        <div class="lc-tags mt-8">${categoryTag(item.templateId)}<span class="tag tag-muted">Dibeli Hari ${item.acquiredDay}</span>${active ? `<span class="tag tag-lime">${esc(INVENTORY_STATUSES.listed.label)}</span>` : `<span class="tag tag-muted">${esc((INVENTORY_STATUSES[item.status] || INVENTORY_STATUSES.in_storage).label)}</span>`}${!sellable ? '<span class="tag tag-red">Tidak layak jual</span>' : ''}</div>
       </div>
     </div>
     <div class="cost-grid">
@@ -785,28 +872,39 @@ function renderInventory(state, ui) {
 function renderOfferCard(state, listing, offer) {
   const net = offerNet(state, listing, offer);
   const def = BUYER_TYPES[offer.type] || { label: offer.type, desc: '' };
-  const disc = listing.price > 0 ? Math.round(((listing.price - offer.amount) / listing.price) * 100) : 0;
+  const neg = offer.negotiation || null;
+  const agreed = offer.status === 'agreed' || neg?.status === 'agreed';
+  const price = agreed ? Number(offer.dealPrice ?? neg?.dealPrice ?? offer.amount) : offer.amount;
+  const disc = listing.price > 0 ? Math.round(((listing.price - price) / listing.price) * 100) : 0;
   const expired = offer.expiresDay < state.day || (offer.expiresDay === state.day && state.clock >= DAY_END);
   const expires = offer.expiresDay <= state.day ? (expired ? 'Kedaluwarsa' : 'Berlaku sampai malam ini') : `Berlaku sampai Hari ${offer.expiresDay}`;
+  const hist = neg?.history || offer.history || [];
+  const lastMsg = [...hist].reverse().find((h) => h.from !== 'system');
+  const profile = E.buyerProfileInfo(offer);
+  const patienceLeft = Math.max(0, neg?.patienceLeft ?? 0);
+  const patienceMax = Math.max(1, neg?.patienceMax || 1);
+  const dots = Array.from({ length: patienceMax }, (_, i) => `<i class="${i < patienceLeft ? '' : 'off'}"></i>`).join('');
   return `<div class="offer-card ${offer.vip ? 'vip' : ''}">
     <div class="offer-top">
       <div class="avatar sm">${initials(offer.buyer.name)}</div>
       <div class="offer-main">
         <div class="offer-buyer">${esc(offer.buyer.name)} <span class="tag ${buyerTone(offer.type)}">${esc(offer.buyer.label || def.label)}</span>${offer.vip ? '<span class="tag tag-lime">VIP</span>' : ''}${offer.round > 1 ? `<span class="tag tag-muted">Ronde ${offer.round}</span>` : ''}</div>
-        <div class="offer-item">${esc(listing.itemName)} · Harga listing ${fmt(listing.price)}</div>
+        <div class="offer-item">${esc(listing.itemName)} · Harga listing ${fmt(listing.price)} · ${esc(profile.label)}</div>
       </div>
-      <div class="offer-amount"><strong>${fmt(offer.amount)}</strong><span>${disc > 0 ? `−${disc}% dari listing` : 'Sesuai harga listing'}</span></div>
+      <div class="offer-amount"><strong>${fmt(price)}</strong><span>${disc > 0 ? `−${disc}% dari listing` : 'Sesuai harga listing'}</span></div>
     </div>
-    <div class="offer-msg">“${esc(offer.message)}”</div>
+    <div class="offer-msg">“${esc(lastMsg?.text || offer.message)}”</div>
     <div class="offer-meta">
+      ${agreed ? `<span class="tag tag-lime">${icon('checkCircle')}Harga disepakati · belum dikonfirmasi</span>` : `<span class="tag tag-blue">${icon('scales')}Nego terbuka</span>`}
       <span class="tag tag-muted">${icon('truck')}${offer.fulfillment === 'pickup' ? 'Ambil sendiri' : 'Kirim kurir'}</span>
       <span class="tag ${expired ? 'tag-red' : offer.expiresDay <= state.day ? 'tag-orange' : 'tag-muted'}">${icon('clock')}${expires}</span>
+      ${neg ? `<span class="patience" title="Kesabaran pembeli"><span class="patience-dots${patienceLeft <= 1 ? ' low' : ''}">${dots}</span>${patienceLeft}/${patienceMax}</span>` : ''}
       ${net ? `<span>Bersih est. <strong class="mono">${fmt(net.net)}</strong></span><span>Laba est. <strong class="mono ${net.profit >= 0 ? 'pos' : 'neg'}">${fmtSigned(net.profit)}</strong></span>` : ''}
     </div>
     <div class="offer-actions">
-      <button class="btn btn-lime btn-sm" data-action="acceptOffer" data-listing-id="${listing.id}" data-offer-id="${offer.id}" ${expired ? 'disabled' : ''}>${icon('check')}Terima</button>
-      <button class="btn btn-outline btn-sm" data-action="openCounter" data-listing-id="${listing.id}" data-offer-id="${offer.id}" ${expired ? 'disabled' : ''}>${icon('scales')}Counter</button>
-      <button class="btn btn-danger btn-sm" data-action="rejectOfferPrompt" data-listing-id="${listing.id}" data-offer-id="${offer.id}">${icon('x')}Tolak</button>
+      <button class="btn btn-lime btn-sm" data-action="acceptOffer" data-listing-id="${listing.id}" data-offer-id="${offer.id}" ${expired ? 'disabled' : ''}>${icon('check')}${agreed ? 'Konfirmasi Jual' : 'Terima'}</button>
+      <button class="btn btn-outline btn-sm" data-action="openBuyerNegotiation" data-listing-id="${listing.id}" data-offer-id="${offer.id}">${icon('scales')}${agreed ? 'Lihat Chat' : 'Nego / Chat'}</button>
+      <button class="btn btn-danger btn-sm" data-action="rejectOfferPrompt" data-listing-id="${listing.id}" data-offer-id="${offer.id}">${icon('x')}${agreed ? 'Batalkan' : 'Tolak'}</button>
     </div>
   </div>`;
 }
@@ -815,7 +913,8 @@ function renderActiveListing(state, l) {
   const t = TEMPLATE_BY_ID[l.templateId];
   const item = E.getItem(state, l.itemUid);
   const value = item ? E.computeItemValue(state, item) : 0;
-  const pending = (l.offers || []).filter((o) => o.status === 'pending');
+  const waiting = (l.offers || []).filter((o) => o.status === 'pending' || o.status === 'agreed');
+  const agreedCount = waiting.filter((o) => o.status === 'agreed').length;
   const pressure = (l.pressureUntilDay || 0) >= state.day ? (l.pressure || 0) : 0;
   const left = l.expiresDay - state.day;
   const priceChangedToday = l.lastPriceChangeDay === state.day;
@@ -830,8 +929,11 @@ function renderActiveListing(state, l) {
       <div class="lw-price"><strong>${fmt(l.price)}</strong><span>nilai ${fmt(value)}</span></div>
     </div>
     <div class="lw-stats">
+      ${l.platform && PLATFORMS[l.platform] ? `<span class="tag tag-blue">${icon('store')}${esc(PLATFORMS[l.platform].label)} · fee ${(PLATFORMS[l.platform].fee * 100).toFixed(0)}%</span>` : ''}
+      ${l.disclosure ? `<span class="tag tag-muted">${icon('info')}${esc(LISTING_DISCLOSURES.find(d => d.value === l.disclosure)?.label || l.disclosure)}</span>` : ''}
       <span class="tag tag-muted">${icon('eye')}${views} dilihat</span>
-      <span class="tag ${pending.length ? 'tag-lime' : 'tag-muted'}">${icon('bell')}${pending.length} penawaran</span>
+      <span class="tag ${waiting.length ? 'tag-lime' : 'tag-muted'}">${icon('bell')}${waiting.length} penawaran</span>
+      ${agreedCount ? `<span class="tag tag-lime">${icon('checkCircle')}${agreedCount} siap dikonfirmasi</span>` : ''}
       ${l.price < value ? `<span class="tag tag-green">Di bawah nilai ${fmtShort(value - l.price)}</span>` : l.price > value ? `<span class="tag tag-orange">${fmtShort(l.price - value)} di atas nilai</span>` : '<span class="tag tag-muted">Sesuai nilai</span>'}
       ${l.promo && (l.promoUntilDay || 0) >= state.day ? '<span class="tag tag-orange">Promo aktif</span>' : ''}
       ${(l.boostedUntilDay || 0) >= state.day ? '<span class="tag tag-lime">Sedang ramai</span>' : ''}
@@ -841,7 +943,7 @@ function renderActiveListing(state, l) {
     <div class="lw-actions">
       <button class="btn btn-outline btn-sm" data-action="openPriceListing" data-listing-id="${l.id}" ${priceChangedToday ? 'disabled title="Sudah diubah hari ini"' : ''}>${icon('tag')}Ubah Harga</button>
       <button class="btn btn-outline btn-sm" data-action="promoteListing" data-listing-id="${l.id}" ${l.promo ? 'disabled' : ''}>${icon('sparkles')}${l.promo ? 'Sudah Promo' : 'Promosi · Rp50 rb'}</button>
-      ${pending.length ? `<button class="btn btn-soft btn-sm" data-action="switchTab" data-tab="offers">${icon('bell')}Lihat Penawaran</button>` : ''}
+      ${waiting.length ? `<button class="btn btn-soft btn-sm" data-action="switchTab" data-tab="offers">${icon('bell')}Lihat Penawaran</button>` : ''}
       <button class="btn btn-danger btn-sm" data-action="delistPrompt" data-listing-id="${l.id}">${icon('x')}Tarik</button>
     </div>
   </div>`;
@@ -897,7 +999,7 @@ function renderListings(state, ui) {
     }
   }
 
-  return `${pageHead('Penjualan', 'Listing & Penawaran', 'Pembeli bisa menawar, menunda, atau pergi. Penawaran memiliki batas waktu dan setiap counter memakan 5 menit.', `<button class="btn btn-lime btn-sm" data-action="goTab" data-page="inventory">${icon('tag')}Pasang dari Inventaris</button>`)}
+  return `${pageHead('Penjualan', 'Listing & Penawaran', 'Pembeli bisa chat, menawar, menunda, atau pergi. Kesepakatan harga belum mengubah uang atau stok sampai kamu konfirmasi penjualan.', `<button class="btn btn-lime btn-sm" data-action="goTab" data-page="inventory">${icon('tag')}Pasang dari Inventaris</button>`)}
   ${tabs}
   ${content}`;
 }
@@ -921,6 +1023,67 @@ function renderAuctions(state, ui) {
 // ============================================================
 // KEUANGAN
 // ============================================================
+function renderFinanceReport(state, ui) {
+  const rawPeriod = ui.financePeriod === undefined ? 7 : Number(ui.financePeriod);
+  const period = [0, 1, 7, 30].includes(rawPeriod) ? rawPeriod : 7;
+  const r = E.getFinanceReport(state, period);
+  const eco = E.getEconomySummary(state);
+  const periods = [[1, 'Hari ini'], [7, '7 hari'], [30, '30 hari'], [0, 'Semua']].map(([d, label]) =>
+    `<button class="chip-filter ${period === d ? 'active' : ''}" data-action="setFinancePeriod" data-days="${d}">${label}</button>`).join('');
+  const categories = Object.entries(r.byCategory).filter(([, v]) => v.count > 0);
+  const maxCatRev = Math.max(1, ...categories.map(([, v]) => v.revenue));
+  const catHtml = categories.length ? categories.sort((a, b) => b[1].revenue - a[1].revenue).map(([cat, v]) => {
+    const c = CATEGORIES[cat] || { label: cat, color: '#888', icon: '📦' };
+    return `<div class="fin-cat">
+      <div class="fin-cat-top"><span>${c.icon} ${esc(c.label)} <em>${v.count} unit</em></span><strong>${fmt(v.revenue)} <span class="${v.profit >= 0 ? 'pos' : 'neg'}">(${fmtSigned(v.profit)})</span></strong></div>
+      <div class="fin-bar"><i style="width:${Math.max(4, (v.revenue / maxCatRev) * 100)}%;background:${c.color}"></i></div>
+    </div>`;
+  }).join('') : '<div class="muted small">Belum ada penjualan pada periode ini.</div>';
+  const dayRows = r.byDay.slice(0, 14).map((d) => `<tr>
+    <td class="num">H${d.day}</td><td class="num">${d.sales}</td><td class="num">${fmt(d.revenue)}</td>
+    <td class="num">${fmt(d.cogs)}</td><td class="num">${fmt(d.opex)}</td>
+    <td class="num ${d.netProfit >= 0 ? 'pos' : 'neg'}">${fmtSigned(d.netProfit)}</td>
+  </tr>`).join('');
+  return `<div class="section">
+    <div class="panel-head">
+      <div><div class="panel-title">${icon('list')}Laporan Keuangan & Ekonomi</div><div class="panel-sub">Periode Hari ${r.fromDay}–${r.toDay} · ${r.salesCount} penjualan · ${r.ledgerCount} transaksi buku besar</div></div>
+      <div class="row wrap" style="gap:6px">
+        <div class="chips">${periods}</div>
+        <button class="btn btn-outline btn-sm" data-action="exportFinanceCsv">${icon('box')}Unduh CSV</button>
+      </div>
+    </div>
+    <div class="kpi-grid fin-kpi">
+      <div class="kpi lime"><div class="kpi-label">${icon('trendUp')}Laba Bersih Periode</div><div class="kpi-value ${r.netProfit >= 0 ? 'pos' : 'neg'}" title="${fmt(r.netProfit)}">${fmt(r.netProfit)}</div><div class="kpi-foot">Margin ${r.marginPct.toFixed(1)}% · laba kotor ${fmtShort(r.grossProfit)}</div></div>
+      <div class="kpi"><div class="kpi-label">${icon('cash')}Omzet</div><div class="kpi-value" title="${fmt(r.revenue)}">${fmtShort(r.revenue)}</div><div class="kpi-foot">HPP ${fmtShort(r.cogs)} · fee+packing ${fmtShort(r.fees)}</div></div>
+      <div class="kpi"><div class="kpi-label">${icon('wallet')}Beban Operasional</div><div class="kpi-value" title="${fmt(r.opex)}">${fmtShort(r.opex)}</div><div class="kpi-foot">Belanja stok ${fmtShort(r.purchases)} · servis ${fmtShort(r.repairs)}</div></div>
+      <div class="kpi"><div class="kpi-label">${icon('bank')}Arus Kas</div><div class="kpi-value" title="Masuk ${fmt(r.cashIn)} · Keluar ${fmt(r.cashOut)}">${fmtShort(r.cashIn - r.cashOut)}</div><div class="kpi-foot">Masuk ${fmtShort(r.cashIn)} · keluar ${fmtShort(r.cashOut)}</div></div>
+    </div>
+    <div class="grid-2 mt-16">
+      <div class="panel panel-pad">
+        <div class="panel-head"><div><div class="panel-title">Laba per Kategori</div><div class="panel-sub">Berdasarkan transaksi selesai pada periode</div></div></div>
+        ${catHtml}
+      </div>
+      <div class="panel panel-pad">
+        <div class="panel-head"><div><div class="panel-title">${icon('trendUp')}Simulasi Ekonomi</div><div class="panel-sub">Indikator makro simulasi internal · bukan data real-time</div></div><span class="tag ${eco.economy === 'Menguat' ? 'tag-lime' : eco.economy === 'Melambat' ? 'tag-orange' : 'tag-muted'}">${esc(eco.economy)}</span></div>
+        <div class="cap-grid">
+          <div class="cap"><span>Sentimen konsumen</span><strong>${eco.sentiment.toFixed(0)} / 100</strong></div>
+          <div class="cap"><span>Keyakinan konsumen</span><strong>${eco.consumerConfidence}</strong></div>
+          <div class="cap"><span>Inflasi simulasi</span><strong>${eco.inflation.toFixed(1)}%</strong></div>
+          <div class="cap"><span>Bunga acuan</span><strong>${eco.interestRate.toFixed(1)}%</strong></div>
+          <div class="cap"><span>Indeks pasar rata-rata</span><strong>${eco.avgIndex.toFixed(3)}</strong></div>
+          <div class="cap"><span>Guncangan aktif</span><strong>${eco.activeShocks} model</strong></div>
+        </div>
+        ${eco.supplyShock ? `<div class="hint small muted mt-8">Pasokan ${esc(CATEGORIES[eco.supplyShock.category]?.label || '')} terganggu hingga Hari ${eco.supplyShock.untilDay}.</div>` : ''}
+        ${eco.vipDemand ? `<div class="hint small muted mt-4">Permintaan VIP ${esc(CATEGORIES[eco.vipDemand.category]?.label || '')} naik hingga Hari ${eco.vipDemand.untilDay}.</div>` : ''}
+      </div>
+    </div>
+    ${r.byDay.length ? `<div class="table-wrap mt-16"><table class="data">
+      <thead><tr><th>Hari</th><th class="num">Transaksi</th><th class="num">Omzet</th><th class="num">HPP</th><th class="num">Beban</th><th class="num">Laba Bersih</th></tr></thead>
+      <tbody>${dayRows}</tbody>
+    </table></div>` : ''}
+  </div>`;
+}
+
 function renderFinance(state, ui) {
   const fs = E.financeSummary(state);
   const capsV = E.caps(state);
@@ -936,6 +1099,8 @@ function renderFinance(state, ui) {
     <div class="kpi"><div class="kpi-label">${icon('box')}Nilai Inventaris</div><div class="kpi-value" title="${fmt(fs.inventoryValue)}">${fmt(fs.inventoryValue)}</div><div class="kpi-foot">Modal tercatat ${fmtShort(fs.inventoryCost)}</div></div>
     <div class="kpi"><div class="kpi-label">${icon('trendUp')}Kekayaan Bersih</div><div class="kpi-value" title="${fmt(fs.netWorth)}">${fmt(fs.netWorth)}</div><div class="kpi-foot">Aset ${fmtShort(fs.totalAssets)} − Utang ${fmtShort(fs.liabilities)}</div></div>
   </div>
+
+  ${renderFinanceReport(state, ui)}
 
   <div class="grid-2 section">
     <div class="panel panel-pad panel-dark">
@@ -1000,6 +1165,105 @@ function renderFinance(state, ui) {
     </table></div>
     ${ledger.length > 150 ? `<div class="hint small muted mt-8">Menampilkan 150 transaksi terakhir dari ${ledger.length}.</div>` : ''}
   </div>`;
+}
+
+// ============================================================
+// PESAN & NOTIFIKASI (2.0)
+// ============================================================
+function renderMessages(state, ui) {
+  const threads = E.getMessageThreads(state);
+  const unreadTotal = E.unreadMessages(state);
+  const activeId = threads.some((t) => t.id === ui.messageThread) ? ui.messageThread : (threads[0]?.id || null);
+  const active = threads.find((t) => t.id === activeId) || null;
+
+  const threadList = threads.length ? threads.map((t) => {
+    const roleDef = MESSAGE_ROLES[t.role] || MESSAGE_ROLES.partner;
+    const last = t.last || {};
+    const snippet = last.text ? (last.text.length > 78 ? `${last.text.slice(0, 78)}…` : last.text) : '';
+    return `<button class="thread-item ${t.id === activeId ? 'active' : ''}" data-action="openThread" data-thread-id="${esc(t.id)}">
+      <div class="avatar sm">${initials(t.name || '?')}</div>
+      <div class="thread-main">
+        <div class="thread-top"><strong>${esc(t.name || roleDef.label)}</strong>${t.unread > 0 ? `<span class="nav-badge">${t.unread}</span>` : ''}</div>
+        <div class="thread-sub">${icon(roleDef.icon)}${esc(roleDef.label)} · ${esc(t.subject)}</div>
+        <div class="thread-snippet">${esc(snippet)}</div>
+      </div>
+    </button>`;
+  }).join('') : emptyState('mail', 'Belum ada percakapan', 'Mulai percakapan dengan penjual, pembeli, supplier, atau tim bisnismu.', `<button class="btn btn-lime btn-sm" data-action="openNewMessage">${icon('plus')}Pesan Baru</button>`);
+
+  const chatBody = active ? `
+    <div class="panel panel-pad msg-chat-panel">
+      <div class="panel-head">
+        <div class="row" style="gap:10px;min-width:0">
+          <div class="avatar sm">${initials(active.name || '?')}</div>
+          <div style="min-width:0">
+            <div class="panel-title">${esc(active.name || MESSAGE_ROLES[active.role]?.label || 'Kontak')}</div>
+            <div class="panel-sub">${esc(MESSAGE_ROLES[active.role]?.label || active.role)} · ${esc(active.subject)}</div>
+          </div>
+        </div>
+        <button class="btn btn-outline btn-xs" data-action="markThreadRead" data-thread-id="${esc(active.id)}">${icon('check')}Tandai Dibaca</button>
+      </div>
+      <div class="msg-chat chat">
+        ${active.messages.map((msg) => {
+          const out = msg.direction === 'out';
+          const cls = out ? 'buyer' : 'seller';
+          return `<div class="chat-msg ${cls}">${esc(msg.text)}<span class="msg-meta">${out ? 'Kamu' : esc(msg.name || active.name || 'Kontak')} · H${msg.day || state.day} ${formatClock(msg.clock || 0)}</span></div>`;
+        }).join('')}
+      </div>
+      <form class="msg-composer" data-form="sendMessage">
+        <input type="hidden" name="threadId" value="${esc(active.id)}" />
+        <textarea class="input textarea" name="text" rows="2" maxlength="600" placeholder="Tulis balasan untuk ${esc(active.name || 'kontak')}..." aria-label="Balas pesan" required></textarea>
+        <button type="submit" class="btn btn-lime">${icon('send')}Kirim</button>
+      </form>
+      <div class="hint small muted mt-8">Balasan bersifat simulasi lokal dan tidak dikirim ke pihak eksternal. Maksimal 600 karakter per pesan.</div>
+    </div>` : '';
+
+  return `${pageHead('Komunikasi', 'Pesan', 'Percakapan dengan penjual, pembeli, supplier, balai lelang, mitra, dan karyawan. Semua pesan adalah simulasi internal.', `<button class="btn btn-outline btn-sm" data-action="markAllMessagesRead">${icon('check')}Tandai Semua Dibaca</button><button class="btn btn-lime btn-sm" data-action="openNewMessage">${icon('plus')}Pesan Baru</button>`)}
+  <div class="mini-stats mb-16">
+    <div class="mini-stat"><span>Total thread</span><strong>${threads.length}</strong></div>
+    <div class="mini-stat"><span>Belum dibaca</span><strong class="${unreadTotal ? 'neg' : ''}">${unreadTotal}</strong></div>
+    <div class="mini-stat"><span>Total pesan</span><strong>${(state.messages || []).length}</strong></div>
+  </div>
+  <div class="msg-layout">
+    <div class="panel panel-pad msg-thread-panel">
+      <div class="panel-head"><div><div class="panel-title">${icon('mail')}Daftar Percakapan</div><div class="panel-sub">${threads.length} thread · ${unreadTotal} belum dibaca</div></div></div>
+      <div class="thread-list">${threadList}</div>
+    </div>
+    <div class="stack">${chatBody}</div>
+  </div>`;
+}
+
+function renderNotifications(state, ui) {
+  const all = state.notifications || [];
+  const unread = all.filter((n) => !n.read);
+  const items = all.map((n) => {
+    const def = NOTIFICATION_TYPES[n.type] || NOTIFICATION_TYPES.system;
+    const tone = ['lime', 'blue', 'green', 'orange', 'purple', 'red', 'muted'].includes(def.tone) ? def.tone : 'muted';
+    const related = n.related && n.related.id;
+    return `<div class="notif-item ${n.read ? '' : 'unread'}">
+      <div class="notif-ico tag-${tone}">${icon(def.icon)}</div>
+      <div class="notif-main">
+        <div class="notif-top">
+          <strong>${esc(n.title || 'Notifikasi')}</strong>
+          ${!n.read ? '<span class="tag tag-lime">Baru</span>' : '<span class="tag tag-muted">Dibaca</span>'}
+          <span class="tag tag-muted">${esc(def.label)}</span>
+        </div>
+        <div class="notif-text">${esc(n.text || '')}</div>
+        <div class="notif-meta">${icon('clock')}Hari ${n.day || state.day} · ${formatClock(n.clock || 0)}</div>
+      </div>
+      <div class="notif-actions">
+        ${related ? `<button class="btn btn-lime btn-xs" data-action="openNotification" data-notification-id="${esc(n.id)}">${icon('arrowRight')}Buka Terkait</button>` : ''}
+        ${!n.read ? `<button class="btn btn-outline btn-xs" data-action="markNotificationRead" data-notification-id="${esc(n.id)}">${icon('check')}Tandai Dibaca</button>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+
+  return `${pageHead('Pusat Informasi', 'Notifikasi', 'Semua kejadian penting, peluang, dan peringatan dari simulasi pasar lokal.', `<button class="btn btn-lime btn-sm" data-action="markAllRead" ${unread.length ? '' : 'disabled'}>${icon('check')}Tandai Semua Dibaca</button>`)}
+  <div class="mini-stats mb-16">
+    <div class="mini-stat"><span>Total notifikasi</span><strong>${all.length}</strong></div>
+    <div class="mini-stat"><span>Belum dibaca</span><strong class="${unread.length ? 'neg' : ''}">${unread.length}</strong></div>
+    <div class="mini-stat"><span>Tersimpan lokal</span><strong>Maks 120</strong></div>
+  </div>
+  ${all.length ? `<div class="notif-list">${items}</div>` : emptyState('bell', 'Belum ada notifikasi', 'Notifikasi akan muncul saat pasar bergerak, penawaran masuk, barang tiba, atau bisnis berkembang.', `<button class="btn btn-outline btn-sm" data-action="goTab" data-page="dashboard">${icon('dashboard')}Ke Ringkasan</button>`)}`;
 }
 
 // ============================================================
@@ -1106,6 +1370,8 @@ function renderBusiness(state, ui) {
 // ============================================================
 function renderRivals(state, ui) {
   const fs = E.financeSummary(state);
+  const intel = E.getCompetitorIntel(state);
+  const intelById = new Map(intel.map((c) => [c.id, c]));
   const me = {
     id: 'razz', me: true, name: state.player.name, business: 'Second Chance', style: 'Reseller milikmu',
     initials: 'R', color: '#d9ff5b', netWorth: fs.netWorth, rep: state.player.rep.business, cash: fs.liquid,
@@ -1113,6 +1379,8 @@ function renderRivals(state, ui) {
   };
   const all = [me, ...state.competitors].sort((a, b) => b.netWorth - a.netWorth);
   const myRank = all.findIndex((r) => r.me) + 1;
+  const avgThreat = intel.length ? Math.round(intel.reduce((a, c) => a + c.threat, 0) / intel.length) : 0;
+  const topThreat = intel[0];
 
   const ranking = all.map((r, i) => `<div class="rank-row ${r.me ? 'me' : ''}">
     <div class="rank-num">${i + 1}</div>
@@ -1124,18 +1392,20 @@ function renderRivals(state, ui) {
     <div class="rank-val">${fmt(r.netWorth)}<span>Reputasi ${Number(r.rep || 0).toFixed(1)}</span></div>
   </div>`).join('');
 
-  const rivalCards = state.competitors.map((c) => {
+  const rivalCards = intel.map((c) => {
     const hub = getHub(c.baseHub);
-    const focus = c.strategy === 'general' ? 'Multi-kategori' : (CATEGORIES[c.strategy]?.label || c.strategy);
-    return `<div class="rival-card">
+    const threatCls = c.threat >= 72 ? 'high' : c.threat >= 50 ? 'mid' : 'low';
+    const history = (c.history || []).slice(0, 2);
+    return `<div class="rival-card intel-${threatCls}">
       <div class="rival-head">
         <div class="rival-avatar" style="background:${c.color}">${esc(c.initials)}</div>
         <div style="flex:1;min-width:0">
-          <div class="rival-name">${esc(c.name)}</div>
+          <div class="rival-name">${esc(c.name)} <span class="tag ${c.threat >= 72 ? 'tag-red' : c.threat >= 50 ? 'tag-orange' : 'tag-green'}">Ancaman ${c.threat}%</span></div>
           <div class="rival-biz">${esc(c.business)} · ${c.age} thn · ${esc(hub.short)}</div>
         </div>
-        <span class="tag tag-muted">${esc(focus)}</span>
+        <span class="tag tag-muted">${esc(c.focus)}</span>
       </div>
+      <div class="threat-meter" aria-label="Tingkat ancaman ${c.threat}%"><i class="${threatCls}" style="width:${c.threat}%"></i></div>
       <div class="rival-bio">${esc(c.bio)}</div>
       <div class="rival-stats">
         <div class="rival-stat"><span>Kekayaan bersih</span><strong title="${fmt(c.netWorth)}">${fmtShort(c.netWorth)}</strong></div>
@@ -1147,14 +1417,26 @@ function renderRivals(state, ui) {
         <div class="rival-stat"><span>Gaya</span><strong title="${esc(c.style)}">${esc(c.style)}</strong></div>
         <div class="rival-stat"><span>Profit terakhir</span><strong>${c.lastProfit ? fmtShort(c.lastProfit) : '—'}</strong></div>
       </div>
+      <div class="rival-intel-box">
+        <div class="rival-intel-title">${icon('eye')}Intel & Rekomendasi</div>
+        <div>${esc(c.advice)}</div>
+        <div class="rival-intel-meta">Level ancaman <strong>${esc(c.threatLevel)}</strong> · ${c.daysIdle === 0 ? 'aktif hari ini' : `pasif ${c.daysIdle} hari`}${c.fasterThanPlayer ? ' · ritme flip lebih cepat darimu' : ''} · rasio kekayaan ×${c.wealthRatio.toFixed(2)}</div>
+      </div>
       <div class="rival-last"><span>Aksi terakhir · Hari ${c.lastActionDay || 1}</span>${esc(c.lastMove || 'Mengamati pasar.')}</div>
+      ${history.length ? `<div class="rival-history">${history.map((h) => `<div>${icon('clock')}<span>H${h.day}: ${esc(h.text)}</span></div>`).join('')}</div>` : ''}
     </div>`;
   }).join('');
 
-  return `${pageHead('Kompetisi Pasar', 'Rival & Peringkat', 'Kompetitor membeli listing yang kamu abaikan, ikut menawar di lelang, dan menekan harga listing-mu. Pantau mereka, jangan lengah.', `<span class="chip">${icon('star')}Peringkatmu #${myRank} dari ${all.length}</span>`)}
-  <div class="dash-grid">
+  return `${pageHead('Intel Kompetisi Pasar', 'Intel Rival', 'Kompetitor membeli listing yang kamu abaikan, ikut menawar di lelang, dan menekan harga listing-mu. Skor ancaman dihitung dari kekayaan, agresivitas, reputasi, dan aktivitas terbaru.', `<span class="chip">${icon('star')}Peringkatmu #${myRank} dari ${all.length}</span>`)}
+  <div class="kpi-grid">
+    <div class="kpi"><div class="kpi-label">${icon('users')}Rival Dipantau</div><div class="kpi-value">${intel.length}</div><div class="kpi-foot">Semua data adalah simulasi internal</div></div>
+    <div class="kpi"><div class="kpi-label">${icon('alert')}Rata-rata Ancaman</div><div class="kpi-value">${avgThreat}%</div><div class="kpi-foot">Skala 0–100 dari intel pasar</div></div>
+    <div class="kpi"><div class="kpi-label">${icon('trendUp')}Rival Terkuat</div><div class="kpi-value" style="font-size:18px">${topThreat ? esc(topThreat.name) : '—'}</div><div class="kpi-foot">${topThreat ? `${topThreat.threat}% · ${esc(topThreat.focus)}` : 'Belum ada data'}</div></div>
+    <div class="kpi"><div class="kpi-label">${icon('star')}Posisi Kamu</div><div class="kpi-value">#${myRank}</div><div class="kpi-foot">Kekayaan ${fmtShort(fs.netWorth)}</div></div>
+  </div>
+  <div class="dash-grid section">
     <div class="stack">
-      <div class="strip-title">${icon('users')}Pemain Utama Pasar</div>
+      <div class="strip-title">${icon('users')}Profil & Ancaman Rival</div>
       <div class="rival-grid">${rivalCards}</div>
     </div>
     <div class="stack">
@@ -1162,7 +1444,7 @@ function renderRivals(state, ui) {
         <div class="panel-head"><div><div class="panel-title">Papan Peringkat</div><div class="panel-sub">Berdasarkan kekayaan bersih terkini</div></div></div>
         ${ranking}
       </div>
-      <div class="market-note"><strong>Tips:</strong> Listing yang dibiarkan terlalu lama tanpa inspeksi atau negosiasi bisa diserobot rival. Fokus kategori rival juga membuat mereka lebih agresif membeli peluang di kategori itu.</div>
+      <div class="market-note"><strong>Tips intel:</strong> Listing yang dibiarkan terlalu lama tanpa inspeksi atau negosiasi bisa diserobot rival. Fokus kategori rival membuat mereka lebih agresif membeli peluang di kategori itu; jangan bertarung harga langsung bila skor ancamannya tinggi.</div>
     </div>
   </div>`;
 }

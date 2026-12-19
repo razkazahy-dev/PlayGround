@@ -4,8 +4,9 @@
 // ============================================================
 
 export const START_DATE = '2026-12-19';
-export const APP_VERSION = 1;
+export const APP_VERSION = 3; // v3: Negotiation Engine 3.0 + migrasi otomatis save v1/v2 tanpa reset progres
 export const SAVE_KEY = 'second-chance-save-v1';
+export const NEGOTIATION_ENGINE_VERSION = 3;
 
 export const DAY_NAMES = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 export const MONTH_NAMES = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
@@ -310,52 +311,52 @@ export const DEFECT_IDS_BY_CATEGORY = {
 // ============================================================
 export const SELLER_TYPES = {
   urgent: {
-    label: 'Butuh uang cepat', personality: 'Terburu-buru & mudah cemas', knowledge: 0.55, honesty: 0.82,
+    label: 'Butuh uang cepat', personality: 'Terburu-buru & mudah cemas', personalityKey: 'desperate', knowledge: 0.55, honesty: 0.82,
     ask: [0.7, 0.84], floor: [0.8, 0.9], patience: 3, counterStep: 0.42, lowball: 0.72,
     lines: ['Saya butuh dana cepat, jadi harga bisa dibantu dikit.', 'Lagi kepepet nih, kalau bisa cepat jadi.', 'Bisa lebih cepat makin bagus, saya ada kebutuhan.'],
   },
   market_aware: {
-    label: 'Paham harga pasar', personality: 'Tegas & tahu nilai barang', knowledge: 0.95, honesty: 0.86,
+    label: 'Paham harga pasar', personality: 'Tegas & tahu nilai barang', personalityKey: 'firm', knowledge: 0.95, honesty: 0.86,
     ask: [0.95, 1.06], floor: [0.9, 0.95], patience: 4, counterStep: 0.24, lowball: 0.8,
     lines: ['Saya cek pasaran sebelum pasang harga.', 'Harga segitu belum masuk akal, saya tahu nilainya.', 'Boleh nego tipis, yang penting masuk akal.'],
   },
   unhurried: {
-    label: 'Tidak terburu-buru', personality: 'Santai & sabar', knowledge: 0.72, honesty: 0.9,
+    label: 'Tidak terburu-buru', personality: 'Santai & sabar', personalityKey: 'firm', knowledge: 0.72, honesty: 0.9,
     ask: [0.9, 1.02], floor: [0.86, 0.94], patience: 6, counterStep: 0.16, lowball: 0.78,
     lines: ['Santai saja, barang ini nggak saya kejar jual.', 'Kalau cocok ya diambil, kalau nggak ya nggak apa-apa.', 'Saya masih pakai kok, jadi nggak buru-buru.'],
   },
   sentimental: {
-    label: 'Kolektor sentimental', personality: 'Sentimental & protektif', knowledge: 0.82, honesty: 0.95,
+    label: 'Kolektor sentimental', personality: 'Sentimental & protektif', personalityKey: 'emotional', knowledge: 0.82, honesty: 0.95,
     ask: [0.9, 1.04], floor: [0.9, 0.97], patience: 3, counterStep: 0.18, lowball: 0.85,
     lines: ['Barang ini saya pelihara sendiri, makanya nggak asal lepas.', 'Saya lebih rela simpan daripada dijual terlalu murah.', 'Kalau Anda ngerti barangnya, saya bisa pertimbangkan.'],
   },
   dealer: {
-    label: 'Dealer profesional', personality: 'Profesional & dingin', knowledge: 0.9, honesty: 0.76,
+    label: 'Dealer profesional', personality: 'Profesional & dingin', personalityKey: 'professional', knowledge: 0.9, honesty: 0.76,
     ask: [0.86, 0.99], floor: [0.86, 0.93], patience: 5, counterStep: 0.3, lowball: 0.8,
     lines: ['Harga sudah termasuk margin tipis kami, Pak.', 'Kami beli untuk stok, bukan barang titipan.', 'Bisa nego, tapi jangan di bawah harga modal.'],
   },
   clueless: {
-    label: 'Tidak tahu nilai barang', personality: 'Ramah & polos', knowledge: 0.25, honesty: 0.88,
+    label: 'Tidak tahu nilai barang', personality: 'Ramah & polos', personalityKey: 'uninformed', knowledge: 0.25, honesty: 0.88,
     ask: [0.56, 0.74], floor: [0.72, 0.86], patience: 5, counterStep: 0.45, lowball: 0.65,
     lines: ['Saya kurang paham harga pasaran, ini dapat dari saudara.', 'Wah, kalau menurut Anda segitu ya... boleh diobrolin.', 'Saya cuma mau lepas barangnya, nggak ngerti pasarnya.'],
   },
   stubborn: {
-    label: 'Sulit dinegosiasikan', personality: 'Keras & curiga', knowledge: 0.76, honesty: 0.72,
+    label: 'Sulit dinegosiasikan', personality: 'Keras & curiga', personalityKey: 'firm', knowledge: 0.76, honesty: 0.72,
     ask: [0.96, 1.1], floor: [0.95, 1.0], patience: 2, counterStep: 0.08, lowball: 0.86,
     lines: ['Harga sudah pas, nggak usah nawar jauh-jauh.', 'Jangan ditawar aneh-aneh ya, saya sudah pasang harga wajar.', 'Kalau nggak cocok silakan cari yang lain.'],
   },
   estate: {
-    label: 'Menjual barang warisan', personality: 'Praktis & ingin cepat beres', knowledge: 0.45, honesty: 0.92,
+    label: 'Menjual barang warisan', personality: 'Praktis & ingin cepat beres', personalityKey: 'indecisive', knowledge: 0.45, honesty: 0.92,
     ask: [0.66, 0.82], floor: [0.78, 0.88], patience: 4, counterStep: 0.36, lowball: 0.7,
     lines: ['Ini barang peninggalan keluarga, saya ingin cepat beres.', 'Saya nggak sempat cek semuanya, kondisi apa adanya.', 'Yang penting barangnya ke orang yang cocok.'],
   },
   thrift: {
-    label: 'Pedagang thrift', personality: 'Akrab & lincah', knowledge: 0.64, honesty: 0.8,
+    label: 'Pedagang thrift', personality: 'Akrab & lincah', personalityKey: 'opportunistic', knowledge: 0.64, honesty: 0.8,
     ask: [0.78, 0.93], floor: [0.8, 0.9], patience: 4, counterStep: 0.32, lowball: 0.74,
     lines: ['Ini baru masuk dari bal ball, lumayan langka.', 'Boleh nawar, tapi jangan bikin saya rugi ya, Bang.', 'Saya jual cepat, stok baru terus datang.'],
   },
   distressed: {
-    label: 'Terdesak kebutuhan', personality: 'Ragu & butuh kepastian', knowledge: 0.55, honesty: 0.84,
+    label: 'Terdesak kebutuhan', personality: 'Ragu & butuh kepastian', personalityKey: 'desperate', knowledge: 0.55, honesty: 0.84,
     ask: [0.68, 0.84], floor: [0.76, 0.88], patience: 3, counterStep: 0.4, lowball: 0.7,
     lines: ['Saya lagi butuh buat bayar kebutuhan, mohon pengertiannya.', 'Kalau harganya masuk, bisa langsung transaksi hari ini.', 'Saya butuh kepastian, bukan sekadar tanya-tanya.'],
   },
@@ -368,17 +369,122 @@ export const SELLER_LAST = ['Pratama', 'Saputra', 'Wijaya', 'Lestari', 'Nugroho'
 // TIPE PEMBELI
 // ============================================================
 export const BUYER_TYPES = {
-  retail: { label: 'Retail customer', desc: 'Beli untuk dipakai, mau bayar harga wajar.', willingness: [0.94, 1.03], discount: [0.0, 0.05], directChance: 0.72, patience: 2, categories: null },
-  enthusiast: { label: 'Enthusiast', desc: 'Paham barang, toleran minus kecil, harga wajar.', willingness: [0.9, 1.0], discount: [0.05, 0.12], directChance: 0.42, patience: 2, categories: ['electronics', 'vehicles', 'collectibles', 'watches'] },
-  collector: { label: 'Collector', desc: 'Mengejar barang langka, berani bayar lebih untuk yang lengkap.', willingness: [0.97, 1.08], discount: [0.02, 0.09], directChance: 0.55, patience: 3, categories: ['collectibles', 'watches', 'fashion'] },
-  luxury: { label: 'Luxury buyer', desc: 'Pembeli barang premium, sangat memperhatikan keaslian.', willingness: [0.96, 1.06], discount: [0.02, 0.07], directChance: 0.6, patience: 2, categories: ['watches', 'fashion', 'vehicles'] },
-  bargain: { label: 'Bargain hunter', desc: 'Suka menawar agresif dan membandingkan harga.', willingness: [0.86, 0.96], discount: [0.12, 0.24], directChance: 0.05, patience: 2, categories: null },
-  budget: { label: 'Budget buyer', desc: 'Dananya terbatas, mencari harga paling murah.', willingness: [0.8, 0.9], discount: [0.15, 0.28], directChance: 0.02, patience: 1, categories: null },
-  reseller: { label: 'Professional reseller', desc: 'Beli untuk dijual lagi, berani ambil kalau marginnya ada.', willingness: [0.72, 0.83], discount: [0.2, 0.34], directChance: 0.0, patience: 2, categories: null },
-  vip: { label: 'VIP buyer', desc: 'Kolektor kakap yang mencari barang tertentu, dana bukan masalah.', willingness: [1.02, 1.12], discount: [0.0, 0.03], directChance: 0.8, patience: 3, categories: null },
+  retail: { label: 'Retail customer', personalityKey: 'casual_shopper', desc: 'Beli untuk dipakai, mau bayar harga wajar.', willingness: [0.94, 1.03], discount: [0.0, 0.05], directChance: 0.72, patience: 2, categories: null },
+  enthusiast: { label: 'Enthusiast', personalityKey: 'collector', desc: 'Paham barang, toleran minus kecil, harga wajar.', willingness: [0.9, 1.0], discount: [0.05, 0.12], directChance: 0.42, patience: 2, categories: ['electronics', 'vehicles', 'collectibles', 'watches'] },
+  collector: { label: 'Collector', personalityKey: 'collector', desc: 'Mengejar barang langka, berani bayar lebih untuk yang lengkap.', willingness: [0.97, 1.08], discount: [0.02, 0.09], directChance: 0.55, patience: 3, categories: ['collectibles', 'watches', 'fashion'] },
+  luxury: { label: 'Luxury buyer', personalityKey: 'luxury_buyer', desc: 'Pembeli barang premium, sangat memperhatikan keaslian.', willingness: [0.96, 1.06], discount: [0.02, 0.07], directChance: 0.6, patience: 2, categories: ['watches', 'fashion', 'vehicles'] },
+  bargain: { label: 'Bargain hunter', personalityKey: 'hard_negotiator', desc: 'Suka menawar agresif dan membandingkan harga.', willingness: [0.86, 0.96], discount: [0.12, 0.24], directChance: 0.05, patience: 2, categories: null },
+  budget: { label: 'Budget buyer', personalityKey: 'budget_conscious', desc: 'Dananya terbatas, mencari harga paling murah.', willingness: [0.8, 0.9], discount: [0.15, 0.28], directChance: 0.02, patience: 1, categories: null },
+  impulse: { label: 'Impulse buyer', personalityKey: 'impulse_buyer', desc: 'Mudah tertarik kalau barangnya cocok, cepat memutuskan tanpa banyak hitungan.', willingness: [0.96, 1.09], discount: [0.03, 0.13], directChance: 0.5, patience: 2, categories: null },
+  reseller: { label: 'Professional reseller', personalityKey: 'professional_reseller', desc: 'Beli untuk dijual lagi, berani ambil kalau marginnya ada.', willingness: [0.72, 0.83], discount: [0.2, 0.34], directChance: 0.0, patience: 2, categories: null },
+  vip: { label: 'VIP buyer', personalityKey: 'luxury_buyer', desc: 'Kolektor kakap yang mencari barang tertentu, dana bukan masalah.', willingness: [1.02, 1.12], discount: [0.0, 0.03], directChance: 0.8, patience: 3, categories: null },
 };
 
 export const BUYER_NAMES = ['Alif', 'Bianca', 'Chandra', 'Dinda', 'Eko', 'Farah', 'Gilang', 'Hana', 'Iqbal', 'Jihan', 'Kevin', 'Laras', 'Miko', 'Nabila', 'Oscar', 'Putri', 'Qori', 'Rafi', 'Salsa', 'Tegar', 'Umar', 'Vina', 'Wahyu', 'Yasmin', 'Zaki', 'Alya', 'Bima', 'Cindy', 'Daffa', 'Elsa', 'Fikri', 'Gita', 'Hafiz', 'Intan', 'Joko', 'Kiara'];
+
+
+// ============================================================
+// NEGOTIATION ENGINE 3.0 — KEPRIBADIAN, REAKSI & RELASI
+// Semua angka di sini adalah parameter internal simulasi (0..1),
+// tidak pernah ditampilkan sebagai nilai mentah ke pemain.
+// ============================================================
+export const SELLER_PERSONALITIES = {
+  desperate: {
+    label: 'Penjual Terdesak', desc: 'Butuh dana cepat, mudah goyah kalau ada pembeli serius, tetapi bisa panik saat ditinggal.',
+    flexibility: 0.72, patienceMod: 0, trustGain: 1.15, trustLoss: 0.85, emotional: 0.35, skill: 0.28,
+    attachment: 0.2, walkRisk: 0.22, concession: 0.56, lowball: 0.64, chase: 0.72, need: 0.82, urgency: 0.84,
+    lines: ['Saya lagi butuh dana cepat, jadi kalau bisa hari ini juga.', 'Yang penting cepat jadi, saya ada kebutuhan mendesak.', 'Saya usahakan masuk kalau pembayarannya jelas.'],
+  },
+  firm: {
+    label: 'Penjual Keras', desc: 'Punya harga minimum yang dipegang. Tidak mudah dipengaruhi ancaman pergi.',
+    flexibility: 0.22, patienceMod: 1, trustGain: 0.78, trustLoss: 1.08, emotional: 0.25, skill: 0.66,
+    attachment: 0.32, walkRisk: 0.3, concession: 0.18, lowball: 0.78, chase: 0.14, need: 0.28, urgency: 0.25,
+    lines: ['Harga saya sudah pas, Mas. Nggak usah nawar jauh-jauh.', 'Saya pegang harga ini, kalau nggak cocok ya nggak apa-apa.', 'Barang ini nggak saya kejar jual, jadi harga tetap.'],
+  },
+  professional: {
+    label: 'Dealer Profesional', desc: 'Paham harga pasar, tenang, dan menghitung margin sebelum bergerak.',
+    flexibility: 0.4, patienceMod: 2, trustGain: 0.9, trustLoss: 1.15, emotional: 0.12, skill: 0.86,
+    attachment: 0.08, walkRisk: 0.35, concession: 0.28, lowball: 0.76, chase: 0.22, need: 0.42, urgency: 0.35,
+    lines: ['Kami main di margin tipis, jadi harga harus masuk hitungan.', 'Saya sudah cek pasaran sebelum pasang harga.', 'Bisa nego selama angkanya masih sehat untuk toko.'],
+  },
+  emotional: {
+    label: 'Penjual Emosional', desc: 'Ada ikatan dengan barang. Responsif pada sikap dan penghargaan, bukan cuma angka.',
+    flexibility: 0.34, patienceMod: 1, trustGain: 0.68, trustLoss: 1.38, emotional: 0.92, skill: 0.34,
+    attachment: 0.88, walkRisk: 0.22, concession: 0.24, lowball: 0.74, chase: 0.3, need: 0.22, urgency: 0.3,
+    lines: ['Barang ini saya pelihara sendiri, jadi bukan cuma soal uang.', 'Saya lebih rela simpan daripada dijual ke orang yang nggak menghargai.', 'Kalau Anda ngerti barangnya, saya bisa pertimbangkan.'],
+  },
+  opportunistic: {
+    label: 'Penjual Oportunis', desc: 'Membaca seberapa besar minat pembeli. Menahan harga saat merasa dicari.',
+    flexibility: 0.44, patienceMod: 1, trustGain: 0.65, trustLoss: 1.2, emotional: 0.22, skill: 0.68,
+    attachment: 0.18, walkRisk: 0.34, concession: 0.24, lowball: 0.72, chase: 0.38, need: 0.36, urgency: 0.32,
+    lines: ['Barang seperti ini nggak banyak, jadi harga wajar di sini.', 'Saya lihat masih ada yang minat, jadi belum perlu buru-buru turun.', 'Kalau serius, kita cari angka yang sama-sama enak.'],
+  },
+  uninformed: {
+    label: 'Penjual Tidak Tahu Nilai', desc: 'Tidak paham harga pasar. Bisa terlalu rendah atau terlalu tinggi, dan mudah terpengaruh argumen.',
+    flexibility: 0.58, patienceMod: 1, trustGain: 1.2, trustLoss: 0.95, emotional: 0.38, skill: 0.14,
+    attachment: 0.28, walkRisk: 0.3, concession: 0.4, lowball: 0.6, chase: 0.5, need: 0.44, urgency: 0.38,
+    lines: ['Saya kurang paham harga pasaran, ini dapat dari saudara.', 'Wah, kalau menurut Anda segitu ya... boleh diobrolin.', 'Saya cuma mau lepas barangnya, nggak ngerti pasarnya.'],
+  },
+  indecisive: {
+    label: 'Penjual Ragu', desc: 'Sering menimbang ulang. Bisa berubah pikiran setelah berpikir, termasuk menghubungi lagi.',
+    flexibility: 0.46, patienceMod: 2, trustGain: 0.96, trustLoss: 1.0, emotional: 0.5, skill: 0.24,
+    attachment: 0.42, walkRisk: 0.2, concession: 0.36, lowball: 0.68, chase: 0.56, need: 0.35, urgency: 0.22,
+    lines: ['Hmm, saya masih mikir-mikir sebenarnya mau lepas atau simpan.', 'Coba saya timbang dulu ya, jangan buru-buru.', 'Saya belum benar-benar yakin, tapi kalau cocok...'],
+  },
+};
+
+export const BUYER_PERSONALITIES = {
+  budget_conscious: {
+    label: 'Budget Conscious', desc: 'Dananya terbatas dan sangat menjaga pengeluaran.',
+    flexibility: 0.24, patienceMod: 0, trustGain: 0.9, trustLoss: 1.0, emotional: 0.2, skill: 0.4,
+    attachment: 0.22, walkRisk: 0.22, concession: 0.22, lowball: 0.72, chase: 0.38, need: 0.6, urgency: 0.5,
+    lines: ['Budget saya terbatas, jadi harus pas di kantong.', 'Saya memang cari yang paling ramah di kantong.', 'Kalau bisa di bawah itu, saya pertimbangkan.'],
+  },
+  impulse_buyer: {
+    label: 'Impulse Buyer', desc: 'Cepat jatuh hati, cepat memutuskan, tapi bisa berubah arah kalau bingung.',
+    flexibility: 0.68, patienceMod: 0, trustGain: 1.25, trustLoss: 1.1, emotional: 0.68, skill: 0.16,
+    attachment: 0.42, walkRisk: 0.26, concession: 0.42, lowball: 0.66, chase: 0.48, need: 0.7, urgency: 0.78,
+    lines: ['Barangnya cocok banget, saya langsung kepengin ambil.', 'Kalau kondisinya oke, saya rasa bisa cepat cocok.', 'Jujur saya suka barangnya, jadi pengin segera beres.'],
+  },
+  professional_reseller: {
+    label: 'Professional Reseller', desc: 'Beli untuk dijual lagi. Menghitung margin dan membandingkan harga.',
+    flexibility: 0.26, patienceMod: 1, trustGain: 0.72, trustLoss: 1.15, emotional: 0.1, skill: 0.88,
+    attachment: 0.04, walkRisk: 0.42, concession: 0.2, lowball: 0.78, chase: 0.24, need: 0.45, urgency: 0.35,
+    lines: ['Saya ambil untuk dijual lagi, jadi harus ada margin.', 'Kalau harga segitu, setelah fee dan modal saya nggak untung.', 'Saya tahu hitungan pasarnya, jadi tawaran saya masuk akal untuk resale.'],
+  },
+  collector: {
+    label: 'Collector', desc: 'Mengejar barang incaran. Peduli keaslian, kelengkapan, dan cerita barang.',
+    flexibility: 0.4, patienceMod: 2, trustGain: 0.95, trustLoss: 1.2, emotional: 0.72, skill: 0.5,
+    attachment: 0.78, walkRisk: 0.22, concession: 0.26, lowball: 0.7, chase: 0.3, need: 0.4, urgency: 0.3,
+    lines: ['Saya memang mengoleksi barang ini, yang penting asli dan lengkap.', 'Kalau box dan kelengkapannya utuh, nilai buat saya beda.', 'Saya nggak asal tawar, tapi perlu yakin keasliannya.'],
+  },
+  luxury_buyer: {
+    label: 'Luxury Buyer', desc: 'Mementingkan barang premium, original, dan bersih. Terganggu kalau diragukan.',
+    flexibility: 0.32, patienceMod: 1, trustGain: 0.82, trustLoss: 1.3, emotional: 0.48, skill: 0.58,
+    attachment: 0.34, walkRisk: 0.36, concession: 0.22, lowball: 0.8, chase: 0.18, need: 0.3, urgency: 0.32,
+    lines: ['Saya hanya mau barang yang benar-benar original dan mulus.', 'Untuk barang premium, kepastian keaslian bukan yang bisa ditawar.', 'Harga boleh dibicarakan, asal kualitasnya memang kelas atas.'],
+  },
+  hard_negotiator: {
+    label: 'Hard Negotiator', desc: 'Suka menekan harga, membandingkan toko lain, dan jeli membaca gertakan.',
+    flexibility: 0.28, patienceMod: 1, trustGain: 0.62, trustLoss: 1.2, emotional: 0.14, skill: 0.9,
+    attachment: 0.1, walkRisk: 0.46, concession: 0.16, lowball: 0.8, chase: 0.22, need: 0.38, urgency: 0.3,
+    lines: ['Saya sudah bandingkan beberapa toko, harga segitu masih bisa turun.', 'Nego itu wajar, yang penting harganya masuk.', 'Saya nggak buru-buru, masih banyak pilihan lain.'],
+  },
+  casual_shopper: {
+    label: 'Casual Shopper', desc: 'Melihat-lihat sambil lalu. Ramah, tapi gampang pindah kalau ribet.',
+    flexibility: 0.46, patienceMod: 0, trustGain: 1.05, trustLoss: 1.0, emotional: 0.3, skill: 0.22,
+    attachment: 0.2, walkRisk: 0.34, concession: 0.3, lowball: 0.68, chase: 0.4, need: 0.4, urgency: 0.38,
+    lines: ['Saya lagi lihat-lihat aja sih, kalau cocok ya ambil.', 'Harganya boleh kurang dikit nggak? Saya pembeli santai.', 'Kalau di tempat lain lebih murah, ya saya pertimbangkan lagi.'],
+  },
+};
+
+export const RELATIONSHIP_STAGES = [
+  { key: 'first_contact', label: 'First Contact', labelId: 'Kontak Pertama', minDeals: 0, minTrust: 0, minInteractions: 0 },
+  { key: 'acquaintance', label: 'Acquaintance', labelId: 'Kenalan', minDeals: 0, minTrust: 42, minInteractions: 2 },
+  { key: 'regular_customer', label: 'Regular Customer', labelId: 'Pelanggan Tetap', minDeals: 2, minTrust: 58, minInteractions: 4 },
+  { key: 'trusted_customer', label: 'Trusted Customer', labelId: 'Pelanggan Tepercaya', minDeals: 4, minTrust: 72, minInteractions: 7 },
+  { key: 'business_partner', label: 'Business Partner', labelId: 'Mitra Bisnis', minDeals: 6, minTrust: 86, minInteractions: 10 },
+];
 
 // ============================================================
 // LEVEL BISNIS
@@ -514,3 +620,207 @@ export const STORAGE_QUOTES = [
   'Pembeli tidak selalu membayar harga listing. Siapkan ruang nego.',
   'Reputasi dibangun dari transaksi jujur, bukan dari janji manis.',
 ];
+
+// ============================================================
+// SECOND CHANCE 2.0 — DATA UPGRADE
+// ============================================================
+
+// Metode HUNT (A–G). Semua data harga adalah simulasi internal.
+export const HUNT_METHODS = {
+  all: { label: 'Semua Metode', short: 'Semua', icon: 'search', desc: 'Gabungan seluruh kanal pencarian barang.' },
+  online: { label: 'Online Marketplace', short: 'Online', icon: 'store', desc: 'Listing marketplace online dengan jangkauan penjual luas.' },
+  local: { label: 'Local Sellers', short: 'Lokal', icon: 'home', desc: 'Penjual lokal, garage sale, dan pemilik yang butuh uang cepat.' },
+  thrift: { label: 'Thrift & Secondhand Stores', short: 'Thrift', icon: 'tag', desc: 'Toko thrift dan barang bekas kurasi.' },
+  auctions: { label: 'Auctions', short: 'Lelang', icon: 'gavel', desc: 'Lot lelang Balai Lelang SCBD.' },
+  dealer: { label: 'Dealer Listings', short: 'Dealer', icon: 'building', desc: 'Dealer, distributor, dan clearance sale.' },
+  collectors: { label: 'Private Collectors', short: 'Kolektor', icon: 'star', desc: 'Kolektor pribadi dan titipan barang langka.' },
+  supplier: { label: 'Supplier Offers', short: 'Supplier', icon: 'box', desc: 'Paket grosir dan stok supplier.' },
+};
+
+export const CHANNEL_ORDER = ['online', 'local', 'thrift', 'dealer', 'collectors', 'auctions', 'supplier'];
+
+export const SOURCE_CHANNEL = {
+  'Marketplace Online': 'online',
+  'Pemilik butuh uang cepat': 'local',
+  'Garage Sale': 'local',
+  'Pasar Loak': 'local',
+  'Thrift Shop': 'thrift',
+  'Toko Barang Bekas': 'thrift',
+  'Distributor': 'dealer',
+  'Supplier': 'supplier',
+  'Dealer Kendaraan': 'dealer',
+  'Dealer Jam': 'dealer',
+  'Clearance Sale': 'dealer',
+  'Kolektor Pribadi': 'collectors',
+  'Titipan Kolektor': 'collectors',
+  'Lelang': 'auctions',
+};
+
+export const CHANNEL_SOURCES = {
+  online: ['Marketplace Online', 'Marketplace Online', 'Marketplace Online', 'Garage Sale'],
+  local: ['Pemilik butuh uang cepat', 'Garage Sale', 'Pasar Loak'],
+  thrift: ['Thrift Shop', 'Toko Barang Bekas', 'Thrift Shop'],
+  dealer: ['Distributor', 'Dealer Kendaraan', 'Dealer Jam', 'Clearance Sale'],
+  collectors: ['Kolektor Pribadi', 'Titipan Kolektor', 'Kolektor Pribadi'],
+  supplier: ['Supplier', 'Distributor'],
+};
+
+// Pilihan inspeksi: hasil selalu dibaca dari kondisi tersembunyi engine.
+export const INSPECTION_TIERS = {
+  basic: {
+    key: 'basic', label: 'Basic Inspection', short: 'Basic', icon: 'search',
+    desc: 'Pemeriksaan fisik cepat: kondisi tampak, kosmetik, dan kelengkapan luar.',
+    feeMult: 0.35, minFee: 20000, timeMult: 0.5,
+    reveals: ['condition', 'cosmetic'],
+  },
+  detailed: {
+    key: 'detailed', label: 'Detailed Inspection', short: 'Detailed', icon: 'eye',
+    desc: 'Pemeriksaan menyeluruh: seluruh minus, kelengkapan, dan nilai aktual.',
+    feeMult: 1, minFee: 50000, timeMult: 1,
+    reveals: ['condition', 'defects', 'completeness', 'value'],
+  },
+  professional: {
+    key: 'professional', label: 'Professional Authentication', short: 'Authentication', icon: 'shield',
+    desc: 'Verifikasi keaslian, nomor seri, dan legalitas dokumen oleh profesional.',
+    feeMult: 1.8, minFee: 120000, timeMult: 1.4,
+    reveals: ['condition', 'defects', 'completeness', 'value', 'authenticity', 'legal'],
+  },
+  technical: {
+    key: 'technical', label: 'Technical Testing', short: 'Technical', icon: 'wrench',
+    desc: 'Uji fungsi, performa, dan komponen mekanikal/elektronik secara teknis.',
+    feeMult: 1.45, minFee: 80000, timeMult: 1.8,
+    reveals: ['condition', 'defects', 'completeness', 'value', 'technical'],
+  },
+};
+export const INSPECTION_TIER_ORDER = ['basic', 'detailed', 'professional', 'technical'];
+
+export const INVENTORY_STATUSES = {
+  in_storage: { label: 'In Storage', tone: 'muted' },
+  under_inspection: { label: 'Under Inspection', tone: 'blue' },
+  under_repair: { label: 'Under Repair', tone: 'orange' },
+  listed: { label: 'Listed', tone: 'lime' },
+  reserved: { label: 'Reserved', tone: 'purple' },
+  sold: { label: 'Sold', tone: 'green' },
+  returned: { label: 'Returned', tone: 'red' },
+};
+
+// Platform jual marketplace. fee = biaya platform atas harga jual.
+export const PLATFORMS = {
+  online_marketplace: { key: 'online_marketplace', label: 'Marketplace Online', fee: 0.03, reach: 1.0, desc: 'Jangkauan luas, fee 3%.' },
+  social: { key: 'social', label: 'Media Sosial', fee: 0.01, reach: 1.12, desc: 'Fee 1%, jangkauan organik lebih tinggi.' },
+  community: { key: 'community', label: 'Komunitas Kolektor', fee: 0.02, reach: 1.1, desc: 'Fee 2%, buyer paham barang.' },
+  own_store: { key: 'own_store', label: 'Toko Online Sendiri', fee: 0.01, reach: 1.22, requires: 'online_store', desc: 'Butuh ekspansi Online Store. Fee 1%, jangkauan tinggi.' },
+};
+export const PLATFORM_ORDER = ['online_marketplace', 'social', 'community', 'own_store'];
+
+export const LISTING_DISCLOSURES = [
+  { value: 'honest', label: 'Jujur sesuai kondisi & minus' },
+  { value: 'cosmetic', label: 'Ada minus kosmetik ringan' },
+  { value: 'functional', label: 'Ada minus fungsi / perlu perbaikan' },
+  { value: 'as_is', label: 'Dijual apa adanya / belum dicek ulang' },
+];
+export const SHIPPING_OPTIONS = {
+  courier: { key: 'courier', label: 'Kirim kurir' },
+  pickup: { key: 'pickup', label: 'Ambil sendiri' },
+};
+
+// Ekspansi bisnis (7 tahap)
+export const EXPANSIONS = {
+  workspace: {
+    key: 'workspace', name: 'Personal Workspace', icon: '🏠', minLevel: 1, setup: 0, daily: 0, slots: 0, capacity: 12, staffSlots: 1,
+    desc: 'Ruang kerja pribadi di rumah Razz.', effect: 'Basis awal: 6 slot listing, kapasitas 12 unit, 1 staf.',
+  },
+  small_storage: {
+    key: 'small_storage', name: 'Small Storage', icon: '📦', minLevel: 1, setup: 3000000, daily: 90000, slots: 4, capacity: 25, staffSlots: 1,
+    desc: 'Gudang kecil untuk stok yang mulai menumpuk.', effect: '+4 slot listing, kapasitas 25 unit, ongkir -10%.',
+  },
+  warehouse: {
+    key: 'warehouse', name: 'Warehouse', icon: '🏭', minLevel: 3, setup: 12000000, daily: 320000, slots: 10, capacity: 80, staffSlots: 2,
+    desc: 'Gudang Cakung dengan rak dan area packing.', effect: '+10 slot listing, kapasitas 80 unit, ongkir -25%, +2 staf.',
+  },
+  physical_store: {
+    key: 'physical_store', name: 'Physical Store', icon: '🏪', minLevel: 3, setup: 18000000, daily: 550000, slots: 6, capacity: 35, staffSlots: 2,
+    desc: 'Toko fisik kecil di distrik ramai pembeli.', effect: '+6 slot listing, peluang pembeli +20%, harga jual +2%.',
+  },
+  online_store: {
+    key: 'online_store', name: 'Online Store', icon: '🌐', minLevel: 2, setup: 10000000, daily: 180000, slots: 5, capacity: 30, staffSlots: 1,
+    desc: 'Website toko sendiri dengan pembayaran langsung.', effect: '+5 slot listing, fee platform sendiri 1%, peluang pembeli +12%.',
+  },
+  multiple_branches: {
+    key: 'multiple_branches', name: 'Multiple Branches', icon: '🏬', minLevel: 4, setup: 45000000, daily: 1200000, slots: 12, capacity: 60, staffSlots: 3,
+    desc: 'Jaringan cabang di beberapa distrik pembeli kelas atas.', effect: '+12 slot listing, peluang pembeli +25%, harga jual +2%, +3 staf.',
+  },
+  national_company: {
+    key: 'national_company', name: 'National Resale Company', icon: '🚚', minLevel: 5, setup: 120000000, daily: 3000000, slots: 25, capacity: 150, staffSlots: 5,
+    desc: 'Gudang dan mitra distribusi di kota-kota besar.', effect: '+25 slot listing, peluang pembeli +30%, harga jual +3%, +5 staf.',
+  },
+};
+export const EXPANSION_ORDER = ['workspace', 'small_storage', 'warehouse', 'physical_store', 'online_store', 'multiple_branches', 'national_company'];
+
+export const EMPLOYEE_ROLES = {
+  appraiser: {
+    key: 'appraiser', label: 'Appraiser', icon: '🔍', salary: 220000, hireFee: 450000,
+    desc: 'Menilai kondisi, pasar, dan keaslian barang.',
+    effect: 'Tiap Appraiser: biaya inspeksi -10%, waktu inspeksi -8%.',
+  },
+  technician: {
+    key: 'technician', label: 'Technician', icon: '🔧', salary: 200000, hireFee: 400000,
+    desc: 'Memperbaiki minus kosmetik dan mekanikal.',
+    effect: 'Tiap Technician: biaya perbaikan -10%, waktu perbaikan -8%.',
+  },
+  salesperson: {
+    key: 'salesperson', label: 'Salesperson', icon: '🤝', salary: 180000, hireFee: 350000,
+    desc: 'Mencari pembeli dan menjaga hubungan pelanggan.',
+    effect: 'Tiap Salesperson: peluang pembeli +8%, harga jual +1%.',
+  },
+  warehouse_staff: {
+    key: 'warehouse_staff', label: 'Warehouse Staff', icon: '📦', salary: 150000, hireFee: 300000,
+    desc: 'Mengelola stok, packing, dan pengiriman.',
+    effect: 'Tiap Warehouse Staff: +2 slot listing, ongkir -5%.',
+  },
+  accountant: {
+    key: 'accountant', label: 'Accountant', icon: '🧮', salary: 230000, hireFee: 450000,
+    desc: 'Merapikan pembukuan dan menekan biaya operasional.',
+    effect: 'Tiap Accountant: beban operasional harian -6%.',
+  },
+  store_manager: {
+    key: 'store_manager', label: 'Store Manager', icon: '🧑‍💼', salary: 350000, hireFee: 800000,
+    desc: 'Memimpin operasional toko dan tim penjualan.',
+    effect: 'Tiap Store Manager: peluang pembeli +10%, harga jual +2,5%.',
+  },
+};
+export const EMPLOYEE_ROLE_ORDER = ['appraiser', 'technician', 'salesperson', 'warehouse_staff', 'accountant', 'store_manager'];
+
+export const MESSAGE_ROLES = {
+  seller: { label: 'Seller', icon: 'user' },
+  buyer: { label: 'Buyer', icon: 'users' },
+  supplier: { label: 'Supplier', icon: 'box' },
+  auction: { label: 'Auction House', icon: 'gavel' },
+  partner: { label: 'Business Partner', icon: 'building' },
+  employee: { label: 'Employee', icon: 'user' },
+};
+
+export const NOTIFICATION_TYPES = {
+  offer: { label: 'New offer received', icon: 'bell', tone: 'lime' },
+  inquiry: { label: 'Buyer inquiry', icon: 'users', tone: 'blue' },
+  sold: { label: 'Listing sold', icon: 'checkCircle', tone: 'green' },
+  supplier: { label: 'Supplier offer', icon: 'box', tone: 'purple' },
+  auction: { label: 'Auction opportunity', icon: 'gavel', tone: 'purple' },
+  market: { label: 'Market price change', icon: 'trendUp', tone: 'orange' },
+  repair: { label: 'Repair completed', icon: 'wrench', tone: 'green' },
+  shipment: { label: 'Shipment arrived', icon: 'truck', tone: 'blue' },
+  competitor: { label: 'Competitor price change', icon: 'users', tone: 'orange' },
+  business: { label: 'Business update', icon: 'building', tone: 'lime' },
+  employee: { label: 'Employee update', icon: 'user', tone: 'blue' },
+  message: { label: 'New message', icon: 'mail', tone: 'blue' },
+  system: { label: 'System', icon: 'info', tone: 'muted' },
+};
+
+export const SAVE_COMMANDS = [
+  'SAVE GAME', 'LOAD GAME', 'GAME STATUS', 'FINANCIAL REPORT', 'INVENTORY REPORT', 'MARKET REPORT', 'EXPORT GAME STATE',
+];
+
+// Waktu & biaya pencarian per kanal HUNT (menit).
+export const HUNT_TIME = {
+  all: 20, online: 15, local: 25, thrift: 20, dealer: 25, collectors: 25, auctions: 20, supplier: 20,
+};

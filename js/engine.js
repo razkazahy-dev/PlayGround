@@ -6,7 +6,20 @@ import {
   CONDITION_ORDER, CONDITION_FACTOR, CONDITION_LABELS, SEASONAL, HUBS, HOME_HUB, getHub,
   TEMPLATES, TEMPLATE_BY_ID, DEFECTS, DEFECT_IDS_BY_CATEGORY, SELLER_TYPES, SELLER_FIRST, SELLER_LAST,
   BUYER_TYPES, BUYER_NAMES, LEVELS, UPGRADES, UPGRADE_ORDER, COMPETITOR_DEFS, COMPLETENESS_LABELS, SHIPPING_COST,
+  HUNT_METHODS, CHANNEL_SOURCES, SOURCE_CHANNEL, INSPECTION_TIERS, INSPECTION_TIER_ORDER,
+  INVENTORY_STATUSES, PLATFORMS, PLATFORM_ORDER, LISTING_DISCLOSURES, EXPANSIONS, EXPANSION_ORDER,
+  EMPLOYEE_ROLES, EMPLOYEE_ROLE_ORDER, MESSAGE_ROLES, NOTIFICATION_TYPES, HUNT_TIME, CHANNEL_ORDER,
 } from './data.js';
+import {
+  ensureMemoryStore, openSellerNegotiation, makeSellerOffer as negotiateSellerOffer,
+  sellerChat as negotiateSellerChat, recordSellerPurchase,
+  attachBuyerNegotiation as attachBuyerNegotiationV3, upgradeBuyerNegotiation as upgradeBuyerNegotiationV3,
+  buyerChat as negotiateBuyerChat,
+  buyerCounter as negotiateBuyerCounter, rejectBuyerOffer as negotiateRejectBuyerOffer,
+  recordBuyerDeal, relationshipInfo as relationshipInfoV3,
+  sellerPersonalityInfo as sellerPersonalityInfoV3, buyerPersonalityInfo as buyerPersonalityInfoV3,
+  migrateNegotiationState,
+} from './negotiation.js';
 
 // ---------------- UTIL ----------------
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -171,9 +184,13 @@ export function shippingForTemplate(templateId, originHubId) {
 export function makeSeller(typeKey, name) {
   const t = SELLER_TYPES[typeKey] || SELLER_TYPES.market_aware;
   const nm = name || `${pick(SELLER_FIRST)} ${pick(SELLER_LAST)}`;
+  const repBase = t.honesty * 100;
   return {
+    id: uid('npc'),
     name: nm, type: typeKey, label: t.label, personality: t.personality,
     knowledge: t.knowledge, honesty: t.honesty, patienceMax: t.patience,
+    reputation: Math.round(clamp(repBase + rand(-18, 12), 18, 98)),
+    deals: randInt(2, 48),
   };
 }
 
@@ -268,13 +285,35 @@ function rollHidden(template, hub, opts = {}) {
 }
 
 // ---------------- LISTING ----------------
+function boostCondition(cond) {
+  const i = CONDITION_ORDER.indexOf(cond);
+  return i > 0 ? CONDITION_ORDER[i - 1] : cond;
+}
+
+function makeItemHistory(t, seller, source) {
+  const out = [];
+  if (t.year <= new Date().getFullYear() - 4 && Math.random() < 0.45) out.push(`Dipakai sejak sekitar ${t.year}; riwayat pemakaian wajar.`);
+  if (source === 'Dealer Jam' || source === 'Dealer Kendaraan') out.push('Masuk stok dealer dari tukar tambah pelanggan.');
+  else if (source === 'Titipan Kolektor') out.push('Dititipkan kolektor untuk dijual melalui komunitas.');
+  else if (source === 'Garage Sale' || source === 'Pemilik butuh uang cepat') out.push('Milik pribadi penjual, dijual karena kebutuhan mendesak.');
+  else if (source === 'Thrift Shop' || source === 'Thrift Shop') out.push('Stok thrift kurasi, baru masuk dari bal balan.');
+  else if (Math.random() < 0.5) out.push('Pernah dibeli penjual dari marketplace, dijual kembali.');
+  if (seller && seller.reputation >= 75 && Math.random() < 0.5) out.push('Penjual memiliki reputasi baik dan riwayat transaksi tercatat.');
+  return out;
+}
+
 function listingFromSpec(state, spec) {
   const t = TEMPLATE_BY_ID[spec.templateId];
   const hub = spec.hubId === 'home' ? HOME_HUB : getHub(spec.hubId);
   const hidden = rollHidden(t, hub, spec);
   const source = spec.source || 'Marketplace Online';
   const online = spec.online ?? (source === 'Marketplace Online');
-  const seller = makeSeller(spec.sellerType || 'market_aware', spec.sellerName);
+  const channel = spec.channel || SOURCE_CHANNEL[source] || (online ? 'online' : 'local');
+  const sellerRaw = makeSeller(spec.sellerType || 'market_aware', spec.sellerName);
+  const seller = {
+    ...sellerRaw, id: spec.sellerId || sellerRaw.id, reputation: spec.sellerReputation ?? sellerRaw.reputation,
+    deals: spec.sellerDeals ?? sellerRaw.deals,
+  };
   const st = SELLER_TYPES[seller.type];
   let asking = spec.askingPrice;
   if (!asking) {
@@ -289,6 +328,12 @@ function listingFromSpec(state, spec) {
   if (minAccept >= asking) minAccept = Math.max(step, asking - step * 2);
   if (minAccept < asking * 0.45) minAccept = roundTo(asking * 0.45, step);
 
+  // Kondisi yang DIKETAHUI pembeli dari listing (bisa berbeda dari kondisi aktual).
+  let knownCondition = spec.knownCondition || spec.listedCondition || spec.condition || hidden.condition;
+  if (!spec.knownCondition && !spec.listedCondition && !spec.condition) {
+    if (seller.honesty < 0.86 && Math.random() < 0.36) knownCondition = boostCondition(hidden.condition);
+  }
+
   const listedDay = spec.listedDay ?? state.day;
   return {
     id: spec.id || uid('mkt'),
@@ -296,9 +341,12 @@ function listingFromSpec(state, spec) {
     templateId: t.id,
     hubId: spec.hubId,
     source,
-    online,
+    channel,
+    online: online || channel === 'online',
     seller: { ...seller, minAccept },
     condition: hidden.condition,
+    knownCondition,
+    listedConditionText: spec.listedConditionText || '',
     completeness: hidden.completeness,
     defects: hidden.defects,
     authenticity: hidden.authenticity,
@@ -308,12 +356,15 @@ function listingFromSpec(state, spec) {
     initialAsk: asking,
     listedDay,
     expiresDay: spec.expiresDay ?? listedDay + (spec.maxAge ?? 4),
-    inspected: spec.inspected ? { day: listedDay, clock: DAY_START, revealed: true } : null,
+    inspected: spec.inspected ? { day: listedDay, clock: DAY_START, revealed: true, tier: 'detailed', revealedFields: [...INSPECTION_TIERS.detailed.reveals] } : null,
     claims: {},
     negotiation: null,
     report: null,
     promo: false,
     notes: [],
+    history: spec.history || makeItemHistory(t, seller, source),
+    sellerReputation: seller.reputation,
+    sellerDeals: seller.deals,
   };
 }
 
@@ -347,10 +398,18 @@ const SELLER_BY_SOURCE = {
 
 const SELLER_PREFIX = ['Pak', 'Bu', 'Mas', 'Mbak', 'Koh', 'Bang'];
 
-function randomSellerName(typeKey) {
-  if (typeKey === 'dealer') return pick(['Toko', 'Gallery', 'House of', 'Prima']) + ' ' + pick(['Sinar', 'Maju', 'Jaya', 'Karya', 'Nusantara', 'Second', 'Rejeki']);
-  const name = `${pick(SELLER_FIRST)} ${pick(SELLER_LAST)}`;
-  return Math.random() < 0.35 ? `${pick(SELLER_PREFIX)} ${name.split(' ')[0]}` : name;
+function randomSellerName(typeKey, usedNames = []) {
+  const used = new Set(usedNames);
+  for (let i = 0; i < 14; i++) {
+    let name;
+    if (typeKey === 'dealer') name = pick(['Toko', 'Gallery', 'House of', 'Prima', 'CV', 'Kios']) + ' ' + pick(['Sinar', 'Maju', 'Jaya', 'Karya', 'Nusantara', 'Second', 'Rejeki', 'Mandiri', 'Abadi', 'Sentosa', 'Pratama']);
+    else {
+      const full = `${pick(SELLER_FIRST)} ${pick(SELLER_LAST)}`;
+      name = Math.random() < 0.38 ? `${pick(SELLER_PREFIX)} ${full.split(' ')[0]}` : full;
+    }
+    if (!used.has(name)) return name;
+  }
+  return (typeKey === 'dealer' ? 'Toko ' : '') + `${pick(SELLER_FIRST)} ${pick(SELLER_LAST)} ${randInt(2, 9)}`;
 }
 
 export function generateRandomListing(state, opts = {}) {
@@ -370,6 +429,7 @@ export function generateRandomListing(state, opts = {}) {
   }
   const hub = getHub(hubId);
 
+  const recent = state.market?.recentTemplates || [];
   let template = opts.templateId ? TEMPLATE_BY_ID[opts.templateId] : null;
   if (!template) {
     let pool = TEMPLATES.slice();
@@ -377,6 +437,10 @@ export function generateRandomListing(state, opts = {}) {
     if (opts.rareOnly) pool = pool.filter(t => t.rarity >= 4);
     if (opts.maxBase) pool = pool.filter(t => t.base <= opts.maxBase);
     if (!pool.length) pool = TEMPLATES.slice();
+    // Anti-repetisi: barang yang baru muncul diberi bobot sangat kecil,
+    // tetapi tetap boleh kembali dengan ID & harga baru yang konsisten.
+    const freshPool = pool.filter(t => !recent.slice(0, 7).includes(t.id));
+    if (freshPool.length >= Math.min(3, pool.length)) pool = freshPool;
     template = weightedPick(pool, t => {
       const supply = hub.supply[t.category] ?? 0.5;
       let w = supply;
@@ -385,30 +449,44 @@ export function generateRandomListing(state, opts = {}) {
       if (t.category === 'vehicles' && hubId !== 'kemayoran' && hubId !== 'senen' && hubId !== 'cakung') w *= 0.25;
       // kategori yang sedang tren lebih sering muncul
       w *= 0.8 + (state.market.index[t.category] ?? 1) * 0.2;
+      const recentIdx = recent.indexOf(t.id);
+      if (recentIdx >= 0) w *= 0.12 + recentIdx * 0.03;
       return Math.max(0.01, w);
     });
   }
 
+  // Pilih kanal HUNT (opsional) lalu sumber yang konsisten dengan kanal tersebut.
+  const channelOpt = opts.channel && CHANNEL_SOURCES[opts.channel] ? opts.channel : null;
   let source = opts.source;
   if (!source) {
-    const list = SOURCE_BY_HUB[hubId] || ['Marketplace Online', 'Garage Sale'];
-    source = pick(list);
-    // produk high-end tidak realistis muncul di garage sale sembarangan
-    if (template.base > 30000000 && !['pik', 'scbd', 'kemayoran'].includes(hubId)) source = pick(['Kolektor Pribadi', 'Marketplace Online']);
-    if (hubId === 'pik' && template.category !== 'watches' && template.category !== 'fashion') source = pick(['Kolektor Pribadi', 'Marketplace Online']);
+    if (channelOpt) source = pick(CHANNEL_SOURCES[channelOpt]);
+    else {
+      const list = SOURCE_BY_HUB[hubId] || ['Marketplace Online', 'Garage Sale'];
+      source = pick(list);
+      // produk high-end tidak realistis muncul di garage sale sembarangan
+      if (template.base > 30000000 && !['pik', 'scbd', 'kemayoran'].includes(hubId)) source = pick(['Kolektor Pribadi', 'Marketplace Online']);
+      if (hubId === 'pik' && template.category !== 'watches' && template.category !== 'fashion') source = pick(['Kolektor Pribadi', 'Marketplace Online']);
+    }
   }
+  const channel = channelOpt || SOURCE_CHANNEL[source] || 'local';
   const sellerType = opts.sellerType || pick(SELLER_BY_SOURCE[source] || Object.keys(SELLER_TYPES));
+  const usedNames = state.marketListings.map(l => l.seller?.name).filter(Boolean);
   const spec = {
-    templateId: template.id, hubId, source, sellerType,
-    sellerName: opts.sellerName || randomSellerName(sellerType),
+    templateId: template.id, hubId, source, channel, sellerType,
+    sellerName: opts.sellerName || randomSellerName(sellerType, usedNames),
     condition: opts.condition, completeness: opts.completeness, defects: opts.defects,
     authenticity: opts.authenticity, legal: opts.legal,
     askingPrice: opts.askingPrice, floorRatio: opts.floorRatio, listedDay: state.day,
-    expiresDay: state.day + (opts.maxAge ?? 4), online: opts.online,
+    expiresDay: state.day + (opts.maxAge ?? 4), online: opts.online ?? (channel === 'online'),
+    knownCondition: opts.knownCondition, listedConditionText: opts.listedConditionText,
+    sellerReputation: opts.sellerReputation, history: opts.history,
   };
   const listing = listingFromSpec(state, spec);
   if (opts.defectIds) {
     listing.defects = opts.defectIds.map(id => resolveDefect(template.id, id)).filter(Boolean);
+  }
+  if (state.market) {
+    state.market.recentTemplates = [template.id, ...(state.market.recentTemplates || []).filter(id => id !== template.id)].slice(0, 24);
   }
   return listing;
 }
@@ -533,6 +611,327 @@ function createInitialCompetitors() {
   }));
 }
 
+
+// ============================================================
+// SECOND CHANCE 2.0 — MIGRASI, NOTIFIKASI, PESAN, EKSPANSI, STAF
+// ============================================================
+export function defaultMacro() {
+  return { inflation: 2.8, interestRate: 6.5, consumerConfidence: 58 };
+}
+
+function initialMessages(state) {
+  const day = state.day || 1;
+  const now = state.clock || DAY_START;
+  return [
+    {
+      id: uid('msg'), threadId: 'thr-mentor', role: 'partner', name: 'Konsultan Bisnis SC',
+      subject: 'Selamat datang di Second Chance 2.0', direction: 'in', day, clock: now, read: false,
+      text: 'Halo Razz! Mulai versi 2.0, kamu bisa berburu barang lewat kanal HUNT, memilih tier inspeksi, memakai platform jual berbeda, merekrut karyawan, dan membuka ekspansi bisnis. Mulai dari langkah kecil: beli di bawah pasar, inspeksi, lalu jual dengan margin sehat.',
+    },
+    {
+      id: uid('msg'), threadId: 'thr-mentor', role: 'partner', name: 'Konsultan Bisnis SC',
+      subject: 'Selamat datang di Second Chance 2.0', direction: 'in', day, clock: now, read: false,
+      text: 'Semua data di sini adalah simulasi lokal yang tersimpan di browser. Cek Menu untuk simpan, muat, dan ekspor progres kapan saja.',
+    },
+    {
+      id: uid('msg'), threadId: 'thr-auction', role: 'auction', name: 'Balai Lelang SCBD',
+      subject: 'Lot baru tersedia', direction: 'in', day, clock: now, read: false,
+      text: 'Lot lelang baru sudah dibuka. Inspeksi lot sebelum menawar dan ingat premium pembeli 5%. Semoga beruntung!',
+    },
+  ];
+}
+
+export function migrateState(raw) {
+  if (!raw || typeof raw !== 'object' || !raw.player || !raw.finance || !raw.market) return null;
+  if (!raw.market.index || !raw.market.history) return null;
+  const s = raw;
+  const wasV2 = Number(raw.version) >= 2;
+  s.version = APP_VERSION;
+
+  const arrayKeys = ['inventory', 'transit', 'listings', 'sales', 'marketListings', 'auctions', 'specialOffers', 'ledger', 'news', 'eventsLog', 'competitors', 'messages', 'notifications', 'employees'];
+  for (const key of arrayKeys) if (!Array.isArray(s[key])) s[key] = [];
+
+  s.player.name = s.player.name || 'Razz';
+  s.player.locationId = s.player.locationId || 'home';
+  s.player.level = Math.max(1, Number(s.player.level) || 1);
+  if (!s.player.rep) s.player.rep = { seller: 0, buyerTrust: 0, business: 0 };
+  for (const k of ['seller', 'buyerTrust', 'business']) s.player.rep[k] = Number(s.player.rep[k]) || 0;
+  if (!Array.isArray(s.player.titles)) s.player.titles = [];
+
+  s.finance = {
+    cash: 0, bank: 0, loan: 0, unpaid: 0, revenue: 0, cogs: 0, opex: 0, ...s.finance,
+  };
+  for (const k of ['cash', 'bank', 'loan', 'unpaid', 'revenue', 'cogs', 'opex']) s.finance[k] = Number(s.finance[k]) || 0;
+
+  const upgradeDefaults = { warehouse: false, shop: false, website: false, appraisal: false, secondStore: false, division: false, national: false };
+  s.upgrades = { ...upgradeDefaults, ...(s.upgrades || {}) };
+  s.staff = Math.max(0, Number(s.staff) || 0);
+
+  s.expansions = { workspace: true, ...(s.expansions || {}) };
+  for (const key of EXPANSION_ORDER) {
+    if (key === 'workspace') s.expansions[key] = true;
+    else s.expansions[key] = !!s.expansions[key];
+  }
+
+  s.stats = {
+    purchases: 0, completedSales: 0, inspections: 0, totalOffers: 0, offersAccepted: 0, offersRejected: 0,
+    daysPlayed: s.day || 1, totalRepairCapital: 0, auctionsWon: 0, ...(s.stats || {}),
+  };
+
+  const baseDaily = makeEmptyDaily();
+  s.daily = { ...baseDaily, ...(s.daily || {}) };
+  for (const key of ['sales', 'purchases', 'levelUps']) if (!Array.isArray(s.daily[key])) s.daily[key] = [];
+  if (!Array.isArray(s.daily.events)) s.daily.events = [];
+
+  s.market = {
+    watchlist: [], recentTemplates: [], templateShocks: [], supplyShock: null, vipDemand: null,
+    economy: 'Stabil', sentiment: 58, trend: {},
+    ...s.market,
+  };
+  if (!Array.isArray(s.market.watchlist)) s.market.watchlist = [];
+  if (!Array.isArray(s.market.recentTemplates)) s.market.recentTemplates = [];
+  if (!Array.isArray(s.market.templateShocks)) s.market.templateShocks = [];
+  s.market.macro = { ...defaultMacro(), ...(s.market.macro || {}) };
+  if (!s.market.initialIndex) s.market.initialIndex = { ...s.market.index };
+  for (const cat of CATEGORY_KEYS) {
+    if (!Array.isArray(s.market.history[cat])) s.market.history[cat] = [{ day: s.day || 1, index: s.market.index[cat] ?? 1 }];
+    if (!s.market.trend[cat]) s.market.trend[cat] = trendFromHistory(s.market.history[cat]);
+  }
+
+  // Normalisasi listing pasar dari save v1
+  for (const l of s.marketListings) {
+    if (!l.claims) l.claims = {};
+    if (!Array.isArray(l.defects)) l.defects = [];
+    if (l.negotiation === undefined) l.negotiation = null;
+    if (!l.channel) l.channel = SOURCE_CHANNEL[l.source] || (l.online ? 'online' : 'local');
+    if (l.inspected && !l.inspected.tier) {
+      l.inspected = { ...l.inspected, tier: 'detailed', revealedFields: [...INSPECTION_TIERS.detailed.reveals] };
+    }
+    if (!Array.isArray(l.defects)) l.defects = [];
+  }
+  // Normalisasi listing pemain
+  for (const l of s.listings) {
+    if (!Array.isArray(l.offers)) l.offers = [];
+    if (!Array.isArray(l.priceHistory)) l.priceHistory = [{ day: l.createdDay || 1, price: l.price || 0 }];
+    if (l.platform === undefined) l.platform = null;
+    if (!l.disclosure) l.disclosure = 'honest';
+  }
+  for (const item of s.inventory) {
+    if (!Array.isArray(item.defects)) item.defects = [];
+    if (!item.legal) item.legal = { ok: true, note: 'Dokumen aman' };
+    if (!item.status) item.status = 'in_storage';
+  }
+  for (const tr of s.transit) {
+    if (tr.item && !Array.isArray(tr.item.defects)) tr.item.defects = [];
+    if (tr.item && !tr.item.status) tr.item.status = 'in_storage';
+  }
+  for (const it of s.specialOffers) {
+    if (!it.status) it.status = 'open';
+  }
+  for (const a of s.auctions) {
+    if (!Array.isArray(a.defects)) a.defects = [];
+    if (a.inspected && !a.inspected.tier) a.inspected = { ...a.inspected, tier: 'detailed', revealedFields: [...INSPECTION_TIERS.detailed.reveals] };
+  }
+  for (const c of s.competitors) {
+    if (!Array.isArray(c.history)) c.history = [];
+    if (c.lastActionDay == null) c.lastActionDay = 1;
+  }
+
+  // Karyawan 2.0: validasi role & id
+  s.employees = s.employees.filter(e => e && EMPLOYEE_ROLES[e.role]).map(e => ({
+    id: e.id || uid('emp'), role: e.role, name: e.name || EMPLOYEE_ROLES[e.role].label,
+    salary: Number(e.salary) || EMPLOYEE_ROLES[e.role].salary,
+    hireFee: Number(e.hireFee) || EMPLOYEE_ROLES[e.role].hireFee,
+    hiredDay: e.hiredDay || 1,
+  }));
+
+  for (const n of s.notifications) {
+    if (!NOTIFICATION_TYPES[n.type]) n.type = 'system';
+    if (typeof n.read !== 'boolean') n.read = false;
+  }
+  for (const m of s.messages) {
+    if (!MESSAGE_ROLES[m.role]) m.role = 'system';
+    if (typeof m.read !== 'boolean') m.read = false;
+    if (!m.threadId) m.threadId = uid('thr');
+    if (!m.direction) m.direction = 'in';
+  }
+
+  // Negotiation Engine 3.0: memori NPC, kepribadian, dan riwayat nego tetap utuh.
+  migrateNegotiationState(s);
+
+  if (!wasV2) {
+    // Save v1 dipertahankan apa adanya; tambahkan data 2.0 yang belum ada.
+    if (!s.messages.length) s.messages = initialMessages(s);
+    if (!s.notifications.length) {
+      s.notifications = [{
+        id: uid('ntf'), type: 'business', title: 'Second Chance 2.0 aktif',
+        text: 'Save v1 kamu berhasil dimigrasikan. Saldo, stok, listing, relasi, dan keputusanmu tetap utuh.',
+        day: s.day || 1, clock: s.clock || DAY_START, read: false, createdAt: Date.now(),
+      }];
+    }
+  } else if (!s.messages.length || !s.notifications.length) {
+    if (!s.messages.length) s.messages = initialMessages(s);
+  }
+  if (s.notifications.length > 120) s.notifications.length = 120;
+  if (s.messages.length > 300) s.messages = s.messages.slice(-300);
+  return s;
+}
+
+// ---------------- NOTIFIKASI ----------------
+export function pushNotification(state, { type = 'system', title = 'Notifikasi', text = '', related = null, tone = null } = {}) {
+  if (!Array.isArray(state.notifications)) state.notifications = [];
+  const def = NOTIFICATION_TYPES[type] || NOTIFICATION_TYPES.system;
+  const item = {
+    id: uid('ntf'), type: NOTIFICATION_TYPES[type] ? type : 'system', title, text,
+    tone: tone || def.tone || 'muted', related, day: state.day, clock: state.clock,
+    read: false, createdAt: Date.now(),
+  };
+  state.notifications.unshift(item);
+  if (state.notifications.length > 120) state.notifications.length = 120;
+  return item;
+}
+
+export function unreadNotifications(state) {
+  return (state.notifications || []).filter(n => !n.read);
+}
+
+export function markNotificationRead(state, id) {
+  const n = (state.notifications || []).find(x => x.id === id);
+  if (!n) return { ok: false, error: 'Notifikasi tidak ditemukan.' };
+  n.read = true;
+  return { ok: true, notification: n };
+}
+
+export function markAllNotificationsRead(state) {
+  let count = 0;
+  for (const n of (state.notifications || [])) if (!n.read) { n.read = true; count++; }
+  return { ok: true, count };
+}
+
+// ---------------- PESAN & THREAD ----------------
+export function getMessageThreads(state) {
+  const byThread = new Map();
+  const arr = state.messages || [];
+  arr.forEach((m, idx) => {
+    if (!m.threadId) m.threadId = uid('thr');
+    let t = byThread.get(m.threadId);
+    if (!t) {
+      t = { id: m.threadId, role: m.role, name: m.name, subject: m.subject || 'Percakapan', messages: [], unread: 0, lastIndex: idx, last: null };
+      byThread.set(m.threadId, t);
+    }
+    t.messages.push(m);
+    t.lastIndex = idx;
+    t.last = m;
+    if (m.direction === 'in' && !m.read) t.unread++;
+    if (m.role) t.role = m.role;
+    if (m.name) t.name = m.name;
+    if (m.subject) t.subject = m.subject;
+  });
+  return [...byThread.values()].sort((a, b) => b.lastIndex - a.lastIndex);
+}
+
+export function unreadMessages(state) {
+  return (state.messages || []).filter(m => m.direction === 'in' && !m.read).length;
+}
+
+export function markThreadRead(state, threadId) {
+  for (const m of (state.messages || [])) if (m.threadId === threadId && !m.read) m.read = true;
+  return { ok: true };
+}
+
+export function createMessageThread(state, { role = 'partner', name, subject = 'Percakapan baru' } = {}) {
+  const def = MESSAGE_ROLES[role] || MESSAGE_ROLES.partner;
+  const threadId = uid('thr');
+  const now = Date.now();
+  const nm = name || (role === 'supplier' ? 'Supplier Lokal' : role === 'buyer' ? 'Pembeli Potensial' : role === 'seller' ? 'Penjual Pasar' : role === 'auction' ? 'Balai Lelang SCBD' : def.label);
+  state.messages.push({
+    id: uid('msg'), threadId, role, name: nm, subject,
+    direction: 'in', text: `Halo Razz, ini ${nm}. Ada yang bisa kami bantu terkait ${subject.toLowerCase()}?`,
+    day: state.day, clock: state.clock, read: true, createdAt: now,
+  });
+  return { threadId, role, name: nm, subject };
+}
+
+function autoReplyText(role, text) {
+  const t = text.toLowerCase();
+  if (role === 'supplier') {
+    if (/harga|diskon|grosir|stok/.test(t)) return 'Untuk stok grosir, harga terbaik tergantung jumlah. Saya bisa kirim penawaran supplier di pasar besok.';
+    return 'Baik, saya catat. Stok dan harga grosir bisa berubah mengikuti pasar.';
+  }
+  if (role === 'auction') {
+    return 'Terima kasih. Jadwal dan lot lelang bisa berubah setiap hari; cek tab Lelang untuk lot terbaru.';
+  }
+  if (role === 'seller') {
+    if (/nego|harga|turun|murah/.test(t)) return 'Saya lihat dulu penawarannya ya. Harga terbaik bisa dibahas langsung di menu Nego.';
+    return 'Siap, informasinya saya terima. Barang masih tersedia selama listing belum ditarik.';
+  }
+  if (role === 'buyer') {
+    if (/harga|nego|turun/.test(t)) return 'Bisa pertimbangkan, tapi saya perlu lihat kondisi barangnya dulu. Kirim detail atau foto terbaru ya.';
+    return 'Baik, terima kasih infonya. Saya akan cek listing dan kabari lagi.';
+  }
+  if (role === 'employee') {
+    return 'Siap bos, laporan dan pekerjaan operasional akan saya rapikan.';
+  }
+  return 'Terima kasih pesannya. Saya akan menindaklanjuti dan menghubungi kamu lewat menu Pesan.';
+}
+
+export function sendMessage(state, { threadId = null, role = 'partner', name = '', subject = '', text = '' } = {}) {
+  const body = String(text || '').trim();
+  if (!body) return { ok: false, error: 'Pesan tidak boleh kosong.' };
+  if (body.length > 600) return { ok: false, error: 'Pesan terlalu panjang (maks 600 karakter).' };
+  let thread = threadId ? getMessageThreads(state).find(t => t.id === threadId) : null;
+  if (!thread) {
+    const created = createMessageThread(state, { role, name, subject: subject || 'Percakapan baru' });
+    thread = { id: created.threadId, role: created.role, name: created.name, subject: created.subject };
+  }
+  const out = {
+    id: uid('msg'), threadId: thread.id, role: thread.role, name: thread.name || name,
+    subject: thread.subject, direction: 'out', text: body, day: state.day, clock: state.clock,
+    read: true, createdAt: Date.now(),
+  };
+  state.messages.push(out);
+  const replyName = thread.name || name || MESSAGE_ROLES[thread.role]?.label || 'Kontak';
+  state.messages.push({
+    id: uid('msg'), threadId: thread.id, role: thread.role, name: replyName, subject: thread.subject,
+    direction: 'in', text: autoReplyText(thread.role, body), day: state.day, clock: state.clock,
+    read: false, createdAt: Date.now() + 1,
+  });
+  if (state.messages.length > 300) state.messages = state.messages.slice(-300);
+  return { ok: true, threadId: thread.id, reply: state.messages[state.messages.length - 1] };
+}
+
+// ---------------- KARYAWAN & EKSPANSI HELPERS ----------------
+export function employeesByRole(state) {
+  const counts = {};
+  for (const role of EMPLOYEE_ROLE_ORDER) counts[role] = 0;
+  for (const e of (state.employees || [])) if (counts[e.role] !== undefined) counts[e.role] += 1;
+  return counts;
+}
+
+export function expansionBonus(state) {
+  const expanded = state.expansions || {};
+  let slots = 0, capacity = 12, staffSlots = 1, offerAdd = 0, priceAdd = 0, shippingDisc = 0, daily = 0;
+  const owned = [];
+  for (const key of EXPANSION_ORDER) {
+    if (!expanded[key]) continue;
+    const def = EXPANSIONS[key];
+    owned.push(key);
+    if (key === 'workspace') { capacity = Math.max(capacity, def.capacity); staffSlots = Math.max(staffSlots, def.staffSlots); continue; }
+    slots += def.slots || 0;
+    capacity += def.capacity || 0;
+    staffSlots += def.staffSlots || 0;
+    daily += def.daily || 0;
+    if (key === 'physical_store') { offerAdd += 0.2; priceAdd += 0.02; }
+    if (key === 'online_store') { offerAdd += 0.12; }
+    if (key === 'multiple_branches') { offerAdd += 0.25; priceAdd += 0.02; }
+    if (key === 'national_company') { offerAdd += 0.3; priceAdd += 0.03; }
+    if (key === 'small_storage') shippingDisc += 0.1;
+    if (key === 'warehouse') shippingDisc += 0.25;
+  }
+  if (!expanded.workspace) { capacity = 12; staffSlots = 1; }
+  return { owned, slots, capacity, staffSlots, offerAdd, priceAdd, shippingDisc: clamp(shippingDisc, 0, 0.4), daily };
+}
+
 // ============================================================
 // STATE AWAL
 // ============================================================
@@ -565,7 +964,7 @@ export function createInitialState() {
     market: {
       index, history: initMarketHistory(index), trend: {},
       templateShocks: [], supplyShock: null, vipDemand: null, economy: 'Stabil', sentiment: 58,
-      initialIndex: { ...index },
+      initialIndex: { ...index }, macro: defaultMacro(), watchlist: [], recentTemplates: [],
     },
     competitors: createInitialCompetitors(),
     news: [
@@ -575,11 +974,22 @@ export function createInitialState() {
     eventsLog: [],
     upgrades: { warehouse: false, shop: false, website: false, appraisal: false, secondStore: false, division: false, national: false },
     staff: 0,
+    expansions: { workspace: true, small_storage: false, warehouse: false, physical_store: false, online_store: false, multiple_branches: false, national_company: false },
+    employees: [],
+    messages: [],
+    notifications: [],
+    npcMemory: {},
     stats: { purchases: 0, completedSales: 0, inspections: 0, totalOffers: 0, offersAccepted: 0, offersRejected: 0, daysPlayed: 1, totalRepairCapital: 0, auctionsWon: 0 },
     daily: makeEmptyDaily(),
     lastReport: null,
   };
   for (const cat of CATEGORY_KEYS) state.market.trend[cat] = trendFromHistory(state.market.history[cat]);
+  state.messages = initialMessages(state);
+  state.notifications = [{
+    id: uid('ntf'), type: 'system', title: 'Selamat datang di Second Chance 2.0',
+    text: 'Fitur HUNT, inspeksi bertingkat, platform jual, karyawan, ekspansi, pesan, dan laporan keuangan sudah aktif. Semua data adalah simulasi lokal.',
+    day: 1, clock: state.clock, read: false, createdAt: Date.now(),
+  }];
 
   // Listing awal
   for (const spec of INITIAL_SPECS) {
@@ -623,20 +1033,45 @@ export function financeSummary(state) {
 }
 
 export function caps(state) {
-  const u = state.upgrades;
+  const u = state.upgrades || {};
   const lvl = state.player.level;
   const staff = state.staff || 0;
-  const slots = 6 + (lvl >= 2 ? 6 : 0) + (u.warehouse ? 4 : 0) + (u.shop ? 3 : 0) + (u.website ? 4 : 0) + (u.secondStore ? 5 : 0) + (u.division ? 4 : 0) + (u.national ? 15 : 0) + staff * 2;
-  let offerMult = 1 + staff * 0.06 + (u.shop ? 0.2 : 0) + (u.website ? 0.15 : 0) + (u.secondStore ? 0.25 : 0) + (u.national ? 0.3 : 0);
-  let priceMult = 1 + (u.shop ? 0.02 : 0) + (u.secondStore ? 0.02 : 0) + (u.national ? 0.03 : 0);
-  if (lvl >= 2) priceMult += 0.0; // efek level 2 dihitung di negosiasi
-  const shippingMult = clamp(1 - (u.warehouse ? 0.2 : 0) - staff * 0.07, 0.5, 1);
+  const exp = expansionBonus(state);
+  const emp = employeesByRole(state);
+  const appraisers = emp.appraiser || 0;
+  const technicians = emp.technician || 0;
+  const salespeople = emp.salesperson || 0;
+  const warehouseStaff = emp.warehouse_staff || 0;
+  const accountants = emp.accountant || 0;
+  const managers = emp.store_manager || 0;
+
+  const baseSlots = 6 + (lvl >= 2 ? 6 : 0) + (u.warehouse ? 4 : 0) + (u.shop ? 3 : 0) + (u.website ? 4 : 0) + (u.secondStore ? 5 : 0) + (u.division ? 4 : 0) + (u.national ? 15 : 0) + staff * 2;
+  const slots = baseSlots + exp.slots + warehouseStaff * 2;
+
+  let offerMult = 1 + staff * 0.06 + (u.shop ? 0.2 : 0) + (u.website ? 0.15 : 0) + (u.secondStore ? 0.25 : 0) + (u.national ? 0.3 : 0)
+    + exp.offerAdd + salespeople * 0.08 + managers * 0.1;
+  let priceMult = 1 + (u.shop ? 0.02 : 0) + (u.secondStore ? 0.02 : 0) + (u.national ? 0.03 : 0)
+    + exp.priceAdd + salespeople * 0.01 + managers * 0.025;
+
+  const shippingMult = clamp(1 - (u.warehouse ? 0.2 : 0) - staff * 0.07 - exp.shippingDisc - warehouseStaff * 0.05, 0.35, 1);
   const platformFee = u.website ? 0.01 : 0.03;
-  const dailyFixed = (u.warehouse ? 120000 : 0) + (u.shop ? 300000 : 0) + (u.website ? 80000 : 0) + (u.appraisal ? 350000 : 0) + (u.secondStore ? 550000 : 0) + (u.division ? 900000 : 0) + (u.national ? 1500000 : 0) + staff * 180000;
+
+  const employeeSalaries = sum((state.employees || []).map(e => Number(e.salary) || 0));
+  let dailyFixed = (u.warehouse ? 120000 : 0) + (u.shop ? 300000 : 0) + (u.website ? 80000 : 0) + (u.appraisal ? 350000 : 0) + (u.secondStore ? 550000 : 0) + (u.division ? 900000 : 0) + (u.national ? 1500000 : 0) + staff * 180000 + exp.daily + employeeSalaries;
+  if (accountants > 0) dailyFixed = Math.round(dailyFixed * Math.max(0.6, 1 - accountants * 0.06) / 1000) * 1000;
+
   const maxStaff = lvl >= 5 ? 5 : lvl >= 3 ? 3 : 0;
+  const maxEmployees = Math.max(1, exp.staffSlots || 1);
+  const totalEmployees = (state.employees || []).length;
+
   return {
     listingSlots: slots, offerMult, priceMult, shippingMult, platformFee, dailyFixed, maxStaff,
-    inspectionFeeMult: u.appraisal ? 0 : 1, inspectionTimeMult: u.appraisal ? 0.75 : 1,
+    maxEmployees, totalEmployees, capacity: exp.capacity, expansionsOwned: exp.owned,
+    employeeCounts: emp,
+    inspectionFeeMult: (u.appraisal ? 0 : 1) * Math.pow(0.9, appraisers),
+    inspectionTimeMult: (u.appraisal ? 0.75 : 1) * Math.pow(0.92, appraisers),
+    repairCostMult: Math.pow(0.9, technicians),
+    repairTimeMult: Math.pow(0.92, technicians),
     loanLimit: LEVELS.find(l => l.level === lvl)?.loanLimit ?? 0,
     luxuryPriceMult: u.division ? 1.05 : 1,
   };
@@ -647,7 +1082,7 @@ export function pendingOffers(state) {
   const out = [];
   for (const l of state.listings) {
     if (l.status !== 'active') continue;
-    for (const o of (l.offers || [])) if (o.status === 'pending') out.push({ offer: o, listing: l });
+    for (const o of (l.offers || [])) if (o.status === 'pending' || o.status === 'agreed') out.push({ offer: o, listing: l });
   }
   return out;
 }
@@ -854,81 +1289,79 @@ export function verifyClaim(listing, claim) {
 }
 
 // ---------------- INSPEKSI ----------------
-export function inspectionQuote(state, target) {
+export function inspectionTier(tierKey) {
+  return INSPECTION_TIERS[tierKey] || INSPECTION_TIERS.detailed;
+}
+
+export function inspectionReveals(target, field) {
+  if (!target || !target.inspected) return false;
+  const fields = target.inspected.revealedFields || INSPECTION_TIERS[target.inspected.tier || 'detailed']?.reveals || [];
+  return fields.includes(field);
+}
+
+export function inspectionQuote(state, target, tierKey = 'detailed') {
   const t = TEMPLATE_BY_ID[target.templateId];
   const hub = getHub(target.hubId);
   const capsV = caps(state);
+  const tier = inspectionTier(tierKey);
   const baseTime = { electronics: 25, fashion: 20, watches: 30, vehicles: 50, collectibles: 20, furniture: 30 }[t.category] || 25;
   const travel = travelEstimate(state.player.locationId, target.hubId);
-  const fee = roundTo((hub.inspectBase || 30000) * capsV.inspectionFeeMult, 1000);
-  const minutes = travel.minutes + Math.max(10, Math.round((baseTime * capsV.inspectionTimeMult) / 5) * 5);
+  const rawFee = (hub.inspectBase || 30000) * tier.feeMult * capsV.inspectionFeeMult;
+  const fee = rawFee <= 0 ? 0 : Math.max(tier.minFee, roundTo(rawFee, 1000));
+  const minutes = travel.minutes + Math.max(10, Math.round((baseTime * tier.timeMult * capsV.inspectionTimeMult) / 5) * 5);
   const travelCost = travel.cost;
   return {
+    tier: tier.key, tierLabel: tier.label,
     fee, travelCost, totalCost: fee + travelCost, minutes, travelMinutes: travel.minutes,
     baseMinutes: baseTime, destName: hub.short, sameHub: state.player.locationId === target.hubId,
+    reveals: tier.reveals,
   };
 }
 
-export function inspectTarget(state, target, id, kind) {
+export function inspectTarget(state, target, id, kind, tierKey = 'detailed') {
   if (target.inspected) return { ok: true, already: true, target };
-  const q = inspectionQuote(state, target);
+  const tier = inspectionTier(tierKey);
+  const q = inspectionQuote(state, target, tier.key);
   if (!canSpendTime(state, q.minutes)) return { ok: false, error: 'Waktu tidak cukup untuk inspeksi hari ini. Coba akhiri hari atau inspeksi barang yang lebih dekat.' };
   if (state.finance.cash + state.finance.bank < q.totalCost) return { ok: false, error: 'Dana tidak cukup untuk biaya inspeksi & transport.' };
   const pay = payFlexible(state, q.totalCost);
   spendTime(state, q.minutes);
   state.player.locationId = target.hubId;
-  target.inspected = { day: state.day, clock: state.clock, fee: q.fee, travelCost: q.travelCost, totalCost: q.totalCost };
+  target.inspected = {
+    day: state.day, clock: state.clock, fee: q.fee, travelCost: q.travelCost, totalCost: q.totalCost,
+    tier: tier.key, revealedFields: [...tier.reveals],
+  };
   state.finance.opex += q.totalCost;
   state.daily.opex += q.totalCost;
   state.stats.inspections++;
   const t = TEMPLATE_BY_ID[target.templateId];
   addLedger(state, {
-    type: 'expense', label: `Inspeksi ${t.brand} ${t.model}`, amount: -q.totalCost, method: pay.method,
+    type: 'expense', label: `Inspeksi ${tier.short} ${t.brand} ${t.model}`, amount: -q.totalCost, method: pay.method,
     cashDelta: pay.cashDelta, bankDelta: pay.bankDelta,
-    note: `Inspeksi langsung di ${q.destName}${q.fee === 0 ? ' (gratis oleh tim appraisal)' : ''}`, meta: { [kind]: id },
+    note: `${tier.label} di ${q.destName}${q.fee === 0 ? ' (gratis oleh tim appraisal)' : ''} · mengungkap: ${tier.reveals.join(', ')}`, meta: { [kind]: id, tier: tier.key },
   });
-  return { ok: true, quote: q, target, already: false };
+  return { ok: true, quote: q, target, already: false, tier };
 }
 
-export function inspectListing(state, listingId) {
+export function inspectListing(state, listingId, tierKey = 'detailed') {
   const listing = findMarketListing(state, listingId);
   if (!listing) return { ok: false, error: 'Listing tidak ditemukan.' };
-  return inspectTarget(state, listing, listingId, 'listingId');
+  return inspectTarget(state, listing, listingId, 'listingId', tierKey);
 }
 
-export function inspectAuction(state, auctionId) {
+export function inspectAuction(state, auctionId, tierKey = 'detailed') {
   const a = findAuction(state, auctionId);
   if (!a) return { ok: false, error: 'Lot lelang tidak ditemukan.' };
   if (a.status !== 'open') return { ok: false, error: 'Lelang sudah ditutup.' };
-  return inspectTarget(state, a, auctionId, 'auctionId');
+  return inspectTarget(state, a, auctionId, 'auctionId', tierKey);
 }
 
-// ---------------- NEGOSIASI PENJUAL ----------------
-function effectiveFloor(state, listing) {
-  const s = listing.seller;
-  const step = priceStep(s.minAccept);
-  let floor = s.minAccept;
-  if (state.player.level >= 2) floor = Math.min(floor, s.minAccept * 0.975);
-  // Reputasi bisnis yang baik membuat penjual lebih percaya dan luwes
-  const repDiscount = clamp((state.player.rep.business || 0) / 100 * 0.02, 0, 0.02);
-  floor = Math.min(floor, s.minAccept * (1 - repDiscount));
-  return Math.max(step, roundTo(floor, step) <= s.minAccept ? roundTo(floor, step) : Math.floor(floor / step) * step);
-}
-
+// ---------------- NEGOSIASI PENJUAL (ENGINE 3.0) ----------------
 export function openNegotiation(state, listingId) {
-  const listing = findMarketListing(state, listingId);
-  if (!listing) return { ok: false, error: 'Listing tidak ditemukan.' };
-  if (listing.negotiation) return { ok: true, negotiation: listing.negotiation };
-  const st = SELLER_TYPES[listing.seller.type] || SELLER_TYPES.market_aware;
-  listing.negotiation = {
-    status: 'open', round: 0, currentAsk: listing.askingPrice, initialAsk: listing.askingPrice,
-    patienceLeft: st.patience, patienceMax: st.patience, lastOffer: null, agreedPrice: null, finalPrice: null,
-    history: [{
-      from: 'seller', amount: listing.askingPrice, day: state.day, clock: state.clock,
-      text: `Halo, ini ${listing.seller.name}. Barangnya masih ada, harga ${formatShortIDR(listing.askingPrice)}. ${pick(st.lines)}`,
-    }],
-  };
-  return { ok: true, negotiation: listing.negotiation };
+  ensureMemoryStore(state);
+  const res = openSellerNegotiation(state, listingId);
+  if (res.ok) return res;
+  return res;
 }
 
 export function formatShortIDR(n) {
@@ -936,72 +1369,51 @@ export function formatShortIDR(n) {
 }
 
 export function makeSellerOffer(state, listingId, rawAmount) {
-  const listing = findMarketListing(state, listingId);
-  if (!listing) return { ok: false, error: 'Listing tidak ditemukan.' };
-  if (!listing.negotiation) openNegotiation(state, listingId);
-  const neg = listing.negotiation;
-  if (neg.status === 'accepted') return { ok: false, error: 'Kamu sudah deal dengan penjual. Lanjutkan ke pembelian.' };
-  if (neg.status === 'final') return { ok: false, error: 'Penjual sudah memberi harga final. Tinggal putuskan beli atau tidak.' };
-  const step = 1000;
-  let amount = roundTo(Number(rawAmount) || 0, step);
-  if (amount < 10000) return { ok: false, error: 'Penawaran terlalu rendah.' };
-  if (!canSpendTime(state, 10)) return { ok: false, error: 'Waktu tidak cukup untuk negosiasi lagi hari ini.' };
-  spendTime(state, 10);
+  ensureMemoryStore(state);
+  return negotiateSellerOffer(state, listingId, rawAmount);
+}
 
-  const st = SELLER_TYPES[listing.seller.type] || SELLER_TYPES.market_aware;
-  const floor = effectiveFloor(state, listing);
-  const clock = state.clock;
-  if (amount >= neg.currentAsk) {
-    // Tidak perlu membayar lebih dari permintaan penjual saat ini
-    const deal = neg.currentAsk;
-    neg.history.push({ from: 'buyer', amount, day: state.day, clock, text: `Saya ambil di ${formatShortIDR(deal)}.` });
-    neg.history.push({ from: 'seller', amount: deal, day: state.day, clock, text: `Siap, deal di ${formatShortIDR(deal)}. Barang saya kunci untuk Anda.` });
-    neg.status = 'accepted'; neg.agreedPrice = deal; neg.finalPrice = deal; neg.currentAsk = deal; neg.lastOffer = amount;
-    neg.round += 1;
-    return { ok: true, result: 'accepted', negotiation: neg, message: `Penjual setuju di ${formatShortIDR(deal)}.`, finalPrice: deal };
-  }
+export function sellerChat(state, listingId, text) {
+  ensureMemoryStore(state);
+  return negotiateSellerChat(state, listingId, text);
+}
 
-  neg.round += 1;
-  neg.lastOffer = amount;
-  neg.history.push({ from: 'buyer', amount, day: state.day, clock, text: `Saya tawar ${formatShortIDR(amount)}.` });
+export function sellerRelationship(state, sellerId) {
+  return relationshipInfoV3(state, { kind: 'seller', id: sellerId });
+}
 
-  if (amount >= floor) {
-    neg.status = 'accepted'; neg.agreedPrice = amount; neg.finalPrice = amount; neg.currentAsk = amount;
-    const msg = pick([
-      `Wah, pas di batas saya. Oke, deal ${formatShortIDR(amount)}.`,
-      `Boleh, ${formatShortIDR(amount)} saya lepas. Cepat diambil ya.`,
-      `Sepakat di ${formatShortIDR(amount)}. Jangan disesali nanti, barangnya bagus.`,
-    ]);
-    neg.history.push({ from: 'seller', amount, day: state.day, clock, text: msg });
-    return { ok: true, result: 'accepted', negotiation: neg, message: msg, finalPrice: amount };
-  }
+export function sellerProfileInfo(seller) {
+  return sellerPersonalityInfoV3(seller);
+}
 
-  // Di bawah harga minimum penjual
-  const insult = amount < floor * st.lowball;
-  neg.patienceLeft -= insult ? 2 : 1;
-  const cStep = priceStep(Math.max(neg.currentAsk, 10000));
-  let counter = neg.currentAsk - (neg.currentAsk - floor) * st.counterStep;
-  counter = roundTo(counter, cStep);
-  if (counter >= neg.currentAsk) counter = Math.max(floor, neg.currentAsk - cStep);
-  if (counter < floor) counter = floor;
+export function buyerRelationship(state, buyerId) {
+  return relationshipInfoV3(state, { kind: 'buyer', id: buyerId });
+}
 
-  if (neg.patienceLeft <= 0) {
-    const finalPrice = Math.min(neg.currentAsk, Math.max(floor, counter <= floor ? floor : counter));
-    neg.status = 'final'; neg.finalPrice = finalPrice; neg.currentAsk = finalPrice; neg.patienceLeft = 0;
-    const msg = insult
-      ? `Nawaran segitu keterlaluan. Harga final saya ${formatShortIDR(finalPrice)}, ambil atau tinggalkan.`
-      : `Sudah nggak bisa turun lagi. Harga final ${formatShortIDR(finalPrice)}, mau ambil atau tidak?`;
-    neg.history.push({ from: 'seller', amount: finalPrice, day: state.day, clock, text: msg });
-    return { ok: true, result: 'final', negotiation: neg, message: msg, finalPrice };
-  }
+export function buyerProfileInfo(offer) {
+  return buyerPersonalityInfoV3(offer);
+}
 
-  neg.currentAsk = counter;
-  let msg;
-  if (insult) msg = `Waduh, ${formatShortIDR(amount)} jauh banget. ${pick(st.lines)}`;
-  else if (amount > floor * 1.2) msg = `Belum bisa di ${formatShortIDR(amount)}. ${pick(st.lines)}`;
-  else msg = `Nambah dikit ya. Saya bisa di ${formatShortIDR(counter)}.`;
-  neg.history.push({ from: 'seller', amount: counter, day: state.day, clock, text: msg });
-  return { ok: true, result: 'counter', negotiation: neg, message: msg, counter };
+export function openBuyerNegotiation(state, listingId, offerId) {
+  ensureMemoryStore(state);
+  const res = upgradeBuyerNegotiationV3(state, listingId, offerId);
+  if (!res.ok) return res;
+  return { ok: true, listing: res.listing, offer: res.offer, negotiation: res.negotiation };
+}
+
+export function buyerChat(state, listingId, offerId, text) {
+  ensureMemoryStore(state);
+  return negotiateBuyerChat(state, listingId, offerId, text);
+}
+
+export function buyerCounter(state, listingId, offerId, rawAmount) {
+  ensureMemoryStore(state);
+  return negotiateBuyerCounter(state, listingId, offerId, rawAmount);
+}
+
+export function rejectBuyerOffer(state, listingId, offerId) {
+  ensureMemoryStore(state);
+  return negotiateRejectBuyerOffer(state, listingId, offerId);
 }
 
 // ---------------- PEMBELIAN ----------------
@@ -1038,6 +1450,7 @@ export function buyListing(state, listingId, { method = 'cash', delivery = 'cour
   const idx = state.marketListings.findIndex(l => l.id === listingId);
   const listing = idx >= 0 ? state.marketListings[idx] : null;
   if (!listing) return { ok: false, error: 'Listing sudah tidak tersedia.' };
+  if (listing.negotiation && listing.negotiation.status === 'completed') return { ok: false, error: 'Barang ini sudah dibeli.' };
   if (listing.negotiation && listing.negotiation.status === 'open') {
     // Boleh beli di harga asking kapan pun; negosiasi terbuka tidak menghalangi.
   }
@@ -1074,7 +1487,13 @@ export function buyListing(state, listingId, { method = 'cash', delivery = 'cour
     meta: { listingId, price: q.price, fee: q.fee, shipping: q.shipping, costBasis, delivery, hubId: listing.hubId },
   });
   state.daily.purchases.push({ label: `${t.brand} ${t.model}`, total: q.total, day: state.day, delivery });
+  pushNotification(state, {
+    type: 'shipment', title: `Pembelian: ${t.brand} ${t.model}`,
+    text: inTransit ? `Dibayar ${formatShortIDR(q.total)}. Barang dikirim dan tiba Hari ${state.day + 1} pagi.` : `Dibayar ${formatShortIDR(q.total)}. Barang masuk inventaris di ${getHub(listing.hubId).short}.`,
+    related: { kind: 'item', id: item.uid },
+  });
   const lvl = checkLevelUp(state);
+  recordSellerPurchase(state, listing, q.price);
   return { ok: true, item, inTransit, quote: q, pay, levelUp: lvl.leveled ? lvl : null };
 }
 
@@ -1093,6 +1512,13 @@ export function revealItem(state, itemUid) {
   return { ok: true, item, sellable: isSellableItem(item) };
 }
 
+export function repairQuote(state, defect) {
+  const capsV = caps(state);
+  const cost = Math.max(1000, roundTo((defect.repairCost || 0) * capsV.repairCostMult, 1000));
+  const minutes = Math.max(5, Math.round(((defect.timeMin || 0) * capsV.repairTimeMult) / 5) * 5);
+  return { cost, minutes };
+}
+
 export function repairDefect(state, itemUid, defectId) {
   const item = getItem(state, itemUid);
   if (!item) return { ok: false, error: 'Barang tidak ditemukan di inventaris.' };
@@ -1101,25 +1527,27 @@ export function repairDefect(state, itemUid, defectId) {
   if (!defect) return { ok: false, error: 'Temuan tidak ditemukan.' };
   if (defect.repaired) return { ok: false, error: 'Temuan ini sudah diperbaiki.' };
   if (!defect.repairable || !defect.repairCost) return { ok: false, error: 'Temuan ini tidak bisa diperbaiki (hanya bisa dijual apa adanya).' };
-  if (!canSpendTime(state, defect.timeMin)) return { ok: false, error: `Waktu tidak cukup. Perbaikan butuh ±${formatMinutes(defect.timeMin)}.` };
-  if (state.finance.cash + state.finance.bank < defect.repairCost) return { ok: false, error: 'Dana tidak cukup untuk biaya perbaikan.' };
-  const pay = payFlexible(state, defect.repairCost);
-  spendTime(state, defect.timeMin);
-  item.costBasis += defect.repairCost;
+  const rq = repairQuote(state, defect);
+  if (!canSpendTime(state, rq.minutes)) return { ok: false, error: `Waktu tidak cukup. Perbaikan butuh ±${formatMinutes(rq.minutes)}.` };
+  if (state.finance.cash + state.finance.bank < rq.cost) return { ok: false, error: 'Dana tidak cukup untuk biaya perbaikan.' };
+  const pay = payFlexible(state, rq.cost);
+  spendTime(state, rq.minutes);
+  item.costBasis += rq.cost;
   defect.repaired = true;
   item.revealed = true;
   if (defect.conditionUp > 0) {
     const idx = CONDITION_ORDER.indexOf(item.condition);
     if (idx > 0) item.condition = CONDITION_ORDER[Math.max(0, idx - defect.conditionUp)];
   }
-  state.stats.totalRepairCapital += defect.repairCost;
-  state.daily.repairCapital += defect.repairCost;
+  state.stats.totalRepairCapital += rq.cost;
+  state.daily.repairCapital += rq.cost;
   addLedger(state, {
-    type: 'repair', label: `Perbaikan ${item.name}: ${defect.short}`, amount: -defect.repairCost, method: pay.method,
+    type: 'repair', label: `Perbaikan ${item.name}: ${defect.short}`, amount: -rq.cost, method: pay.method,
     cashDelta: pay.cashDelta, bankDelta: pay.bankDelta,
     note: 'Ditambahkan ke modal barang (bukan beban operasional)', meta: { itemUid, defectId },
   });
-  return { ok: true, item, defect, cost: defect.repairCost, minutes: defect.timeMin, valueAfter: computeItemValue(state, item) };
+  pushNotification(state, { type: 'repair', title: 'Perbaikan selesai', text: `${item.name}: ${defect.label} telah diperbaiki (${formatShortIDR(rq.cost)}).`, related: { kind: 'item', id: itemUid } });
+  return { ok: true, item, defect, cost: rq.cost, minutes: rq.minutes, valueAfter: computeItemValue(state, item) };
 }
 
 export function formatMinutes(minutes) {
@@ -1148,12 +1576,22 @@ export function discardItem(state, itemUid) {
 }
 
 // ---------------- LISTING PENJUALAN ----------------
-export function createPlayerListing(state, itemUid, { price, promo = false } = {}) {
+export function platformAvailable(state, platformKey) {
+  const p = PLATFORMS[platformKey];
+  if (!p) return false;
+  if (!p.requires) return true;
+  if (p.requires === 'online_store') return !!(state.expansions?.online_store || state.upgrades?.website);
+  return !!state.expansions?.[p.requires];
+}
+
+export function createPlayerListing(state, itemUid, { price, promo = false, platform = 'online_marketplace', disclosure = 'honest' } = {}) {
   const item = getItem(state, itemUid);
   if (!item) return { ok: false, error: 'Barang tidak ditemukan di inventaris.' };
   if (activeListingForItem(state, itemUid)) return { ok: false, error: 'Barang ini sudah punya listing aktif.' };
   const capsV = caps(state);
   if (activeListings(state).length >= capsV.listingSlots) return { ok: false, error: `Slot listing penuh (${capsV.listingSlots}). Tarik listing lain atau naikkan kapasitas bisnis.` };
+  if (!PLATFORMS[platform] || !platformAvailable(state, platform)) return { ok: false, error: 'Platform jual tidak tersedia. Buka ekspansi Online Store terlebih dahulu.' };
+  if (!LISTING_DISCLOSURES.some(d => d.value === disclosure)) disclosure = 'honest';
   const p = Math.round(Number(price) || 0);
   if (p < 10000) return { ok: false, error: 'Harga listing minimal Rp10.000.' };
   if (p > 5000000000) return { ok: false, error: 'Harga terlalu tinggi.' };
@@ -1178,6 +1616,7 @@ export function createPlayerListing(state, itemUid, { price, promo = false } = {
   const listing = {
     id, itemUid, itemName: item.name, templateId: item.templateId, category: item.category,
     price: p, status: 'active', createdDay: state.day, createdClock: state.clock,
+    platform, disclosure,
     expiresDay: state.day + 14, views: randInt(8, 22), offers: [], lastPriceChangeDay: -1,
     promo: !!promo, promoUntilDay: promo ? state.day + 2 : 0,
     pressure: 0, pressureUntilDay: 0,
@@ -1223,7 +1662,13 @@ export function delistListing(state, listingId) {
   const listing = state.listings.find(l => l.id === listingId);
   if (!listing || listing.status !== 'active') return { ok: false, error: 'Listing aktif tidak ditemukan.' };
   listing.status = 'delisted'; listing.closedDay = state.day;
-  for (const o of listing.offers) if (o.status === 'pending') o.status = 'lost';
+  for (const o of listing.offers) {
+    if (o.status === 'pending' || o.status === 'agreed') {
+      o.status = 'lost';
+      o.history.push({ from: 'system', text: 'Listing ditarik penjual. Penawaran tidak dilanjutkan.', day: state.day });
+      if (o.negotiation && o.negotiation.engine === 3) o.negotiation.status = 'lost';
+    }
+  }
   return { ok: true, listing };
 }
 
@@ -1243,6 +1688,7 @@ function pickBuyerType(state, item, listing) {
     if (key === 'bargain') w = 1.4;
     if (key === 'budget') w = value > 4000000 ? 0.45 : 1.5;
     if (key === 'reseller') w = value > 25000000 ? 0.3 : (t.difficulty >= 4 ? 0.4 : 1.0);
+    if (key === 'impulse') w = value <= 15000000 ? 1.25 : 0.55;
     weights[key] = Math.max(0, w);
   }
   const keys = Object.keys(weights).filter(k => weights[k] > 0);
@@ -1284,6 +1730,7 @@ export function buyerOfferForListing(state, listing, opts = {}) {
     luxury: ['Saya hanya mau barang original dan mulus. Bisa dipastikan?', 'Untuk barang premium, saya butuh kepastian keaslian.', 'Harga boleh nego, asal dokumen dan kelengkapannya jelas.'],
     bargain: ['Bisa turun lagi? Saya dapat harga lebih murah di tempat lain.', 'Nego dikit ya, saya bayar cash hari ini.', 'Harga terbaiknya berapa? Saya siap ambil kalau pas.'],
     budget: ['Bajet saya mepet, bisa kurang dikit?', 'Saya suka barangnya, tapi dananya terbatas.', 'Bisa di bawah harga saya? Nanti saya ambil sendiri.'],
+    impulse: ['Barangnya cocok banget, saya jadi pengin langsung ambil!', 'Jujur saya suka lihatnya. Kalau cocok, saya mau cepat beres.', 'Kelihatannya pas buat saya, bisa dibicarakan harganya?'],
     reseller: ['Saya ambil untuk dijual lagi, butuh margin. Harga segini belum masuk.', 'Saya reseller, bisa kasih harga grosir?', 'Kalau harganya bisa lebih rendah, saya ambil sekarang.'],
     vip: ['Saya sudah lama mencari barang ini. Kalau kondisinya sesuai, saya ambil.', 'Saya kolektor serius. Harga bisa dibicarakan, yang penting barangnya benar.', 'Tolong kunci untuk saya, saya bayar cepat.'],
   };
@@ -1298,6 +1745,7 @@ export function buyerOfferForListing(state, listing, opts = {}) {
     history: [{ from: 'buyer', amount, text: opts.message || pick(messages[typeKey]), day: opts.day ?? state.day }],
     vip: typeKey === 'vip',
   };
+  attachBuyerNegotiationV3(state, listing, offer);
   return offer;
 }
 
@@ -1309,21 +1757,30 @@ function bumpRep(state, seller, trust, business) {
 }
 
 function settleSale(state, listing, offer, price) {
+  if (!listing || listing.status !== 'active') return { ok: false, error: 'Listing sudah tidak aktif atau sudah terjual.' };
+  if (!offer || (offer.status !== 'pending' && offer.status !== 'agreed')) return { ok: false, error: 'Penawaran ini sudah tidak berlaku.' };
+  const safePrice = Math.round(Number(price) || 0);
+  if (safePrice <= 0) return { ok: false, error: 'Harga transaksi tidak valid.' };
+  if ((state.sales || []).some(s => s.offerId === offer.id && s.listingId === listing.id)) {
+    return { ok: false, error: 'Transaksi untuk penawaran ini sudah tercatat.' };
+  }
   const itemIdx = state.inventory.findIndex(i => i.uid === listing.itemUid);
   const item = itemIdx >= 0 ? state.inventory[itemIdx] : null;
   if (!item) return { ok: false, error: 'Barang sudah tidak ada di inventaris.' };
   const capsV = caps(state);
-  const fee = Math.max(capsV.platformFee < 0.02 ? 5000 : 10000, roundTo(price * capsV.platformFee, 500));
+  const platformDef = listing.platform && PLATFORMS[listing.platform] ? PLATFORMS[listing.platform] : null;
+  const feeRate = platformDef ? platformDef.fee : capsV.platformFee;
+  const fee = Math.max(feeRate < 0.02 ? 5000 : 10000, roundTo(safePrice * feeRate, 500));
   const packing = offer.fulfillment === 'pickup' ? 0 : roundTo(shippingForTemplate(item.templateId, 'cakung') * capsV.shippingMult, 1000);
-  const net = price - fee - packing;
+  const net = safePrice - fee - packing;
   const cogs = item.costBasis;
-  const profit = price - fee - packing - cogs;
+  const profit = safePrice - fee - packing - cogs;
 
   state.finance.bank += net;
-  state.finance.revenue += price;
+  state.finance.revenue += safePrice;
   state.finance.cogs += cogs;
   state.finance.opex += fee + packing;
-  state.daily.revenue += price;
+  state.daily.revenue += safePrice;
   state.daily.cogs += cogs;
   state.daily.opex += fee + packing;
   state.daily.offersAccepted++;
@@ -1331,82 +1788,75 @@ function settleSale(state, listing, offer, price) {
   state.stats.completedSales++;
 
   state.inventory.splice(itemIdx, 1);
-  listing.status = 'sold'; listing.soldDay = state.day; listing.soldPrice = price; listing.soldProfit = profit;
+  listing.status = 'sold'; listing.soldDay = state.day; listing.soldPrice = safePrice; listing.soldProfit = profit;
   listing.soldOfferId = offer.id; listing.closedDay = state.day;
-  offer.status = 'accepted'; offer.amount = price;
-  offer.history.push({ from: 'seller', amount: price, text: 'Deal, saya proses ya. Terima kasih!', day: state.day });
-  for (const o of listing.offers) if (o.id !== offer.id && o.status === 'pending') { o.status = 'lost'; o.history.push({ from: 'system', text: 'Barang sudah terjual ke pembeli lain.', day: state.day }); }
+  offer.status = 'accepted'; offer.amount = safePrice;
+  offer.history.push({ from: 'seller', amount: safePrice, text: 'Deal, saya proses ya. Terima kasih!', day: state.day });
+  for (const o of listing.offers) {
+    if (o.id === offer.id) continue;
+    if (o.status === 'pending' || o.status === 'agreed') {
+      o.status = 'lost';
+      o.history.push({ from: 'system', text: 'Barang sudah terjual ke pembeli lain.', day: state.day });
+      if (o.negotiation && o.negotiation.engine === 3) o.negotiation.status = 'lost';
+    }
+  }
 
   addLedger(state, {
     type: 'sale', label: `Penjualan ${item.name}`, amount: net, method: 'bank', cashDelta: 0, bankDelta: net,
-    note: `Bruto ${formatShortIDR(price)} − fee ${formatShortIDR(fee)} − packing ${formatShortIDR(packing)} − modal ${formatShortIDR(cogs)} = laba ${formatShortIDR(profit)}`,
-    meta: { listingId: listing.id, offerId: offer.id, itemUid: item.uid, price, fee, packing, cogs, profit, buyer: offer.buyer.name, buyerType: offer.type },
+    note: `Bruto ${formatShortIDR(safePrice)} − fee ${formatShortIDR(fee)} − packing ${formatShortIDR(packing)} − modal ${formatShortIDR(cogs)} = laba ${formatShortIDR(profit)}`,
+    meta: { listingId: listing.id, offerId: offer.id, itemUid: item.uid, price: safePrice, fee, packing, cogs, profit, buyer: offer.buyer.name, buyerType: offer.type },
   });
   state.daily.sales.push({
-    itemName: item.name, price, fee, packing, cogs, profit, buyerName: offer.buyer.name,
+    itemName: item.name, price: safePrice, fee, packing, cogs, profit, buyerName: offer.buyer.name,
     buyerType: offer.type, listingId: listing.id, offerId: offer.id, time: clockParts(state).label,
   });
   state.sales.unshift({
-    id: uid('sal'), day: state.day, itemName: item.name, templateId: item.templateId, category: item.category,
-    price, fee, packing, cogs, profit, buyerName: offer.buyer.name, buyerType: offer.type,
+    id: uid('sal'), offerId: offer.id, day: state.day, itemName: item.name, templateId: item.templateId, category: item.category,
+    price: safePrice, fee, packing, cogs, profit, buyerName: offer.buyer.name, buyerType: offer.type,
     daysToSell: Math.max(0, state.day - listing.createdDay), listingId: listing.id,
     costBasis: cogs, icon: TEMPLATE_BY_ID[item.templateId].icon,
   });
   if (state.sales.length > 200) state.sales.length = 200;
   bumpRep(state, 3, 2, 2.5);
+  pushNotification(state, {
+    type: 'sold', title: `Terjual: ${item.name}`,
+    text: `${offer.buyer?.name || 'Pembeli'} membeli di ${formatShortIDR(safePrice)}. Laba bersih ${formatShortIDR(profit)}.`,
+    related: { kind: 'listing', id: listing.id },
+  });
   const lvl = checkLevelUp(state);
-  return { ok: true, listing, offer, item, price, fee, packing, net, cogs, profit, levelUp: lvl.leveled ? lvl : null };
+  return { ok: true, listing, offer, item, price: safePrice, fee, packing, net, cogs, profit, levelUp: lvl.leveled ? lvl : null };
 }
 
 export function acceptOffer(state, listingId, offerId) {
+  ensureMemoryStore(state);
   const listing = state.listings.find(l => l.id === listingId);
-  if (!listing || listing.status !== 'active') return { ok: false, error: 'Listing aktif tidak ditemukan.' };
+  if (!listing || listing.status !== 'active') return { ok: false, error: 'Listing aktif tidak ditemukan atau sudah terjual.' };
   const offer = listing.offers.find(o => o.id === offerId);
-  if (!offer || offer.status !== 'pending') return { ok: false, error: 'Penawaran ini sudah tidak berlaku.' };
+  if (!offer) return { ok: false, error: 'Penawaran pembeli tidak ditemukan.' };
+  if (offer.status === 'accepted' || listing.soldOfferId === offer.id) return { ok: false, error: 'Penawaran ini sudah diselesaikan.' };
+  if (offer.status !== 'pending' && offer.status !== 'agreed') return { ok: false, error: 'Penawaran ini sudah tidak berlaku.' };
   if (offer.expiresDay < state.day || (offer.expiresDay === state.day && state.clock >= DAY_END)) {
-    offer.status = 'expired'; return { ok: false, error: 'Penawaran pembeli sudah kedaluwarsa.' };
+    offer.status = 'expired';
+    if (offer.negotiation && offer.negotiation.engine === 3) offer.negotiation.status = 'expired';
+    return { ok: false, error: 'Penawaran pembeli sudah kedaluwarsa.' };
   }
-  return settleSale(state, listing, offer, offer.amount);
+  attachBuyerNegotiationV3(state, listing, offer);
+  const price = offer.status === 'agreed'
+    ? Number(offer.dealPrice ?? offer.negotiation?.dealPrice ?? offer.amount)
+    : Number(offer.amount);
+  const res = settleSale(state, listing, offer, price);
+  if (res.ok) recordBuyerDeal(state, listing, offer, res.price);
+  return res;
 }
 
 export function counterOffer(state, listingId, offerId, rawAmount) {
-  const listing = state.listings.find(l => l.id === listingId);
-  if (!listing || listing.status !== 'active') return { ok: false, error: 'Listing aktif tidak ditemukan.' };
-  const offer = listing.offers.find(o => o.id === offerId);
-  if (!offer || offer.status !== 'pending') return { ok: false, error: 'Penawaran ini sudah tidak berlaku.' };
-  if (offer.expiresDay < state.day || (offer.expiresDay === state.day && state.clock >= DAY_END)) { offer.status = 'expired'; return { ok: false, error: 'Penawaran pembeli sudah kedaluwarsa.' }; }
-  const counter = Math.min(listing.price, roundTo(Number(rawAmount) || 0, 1000));
-  if (counter <= offer.amount) return { ok: false, error: `Counter harus di atas penawaran pembeli (${formatShortIDR(offer.amount)}).` };
-  if (!canSpendTime(state, 5)) return { ok: false, error: 'Waktu tidak cukup untuk membalas pembeli.' };
-  spendTime(state, 5);
-  offer.history.push({ from: 'seller', amount: counter, text: `Saya bisa di ${formatShortIDR(counter)}. Bagaimana?`, day: state.day });
-
-  if (counter <= offer.maxPay) {
-    return settleSale(state, listing, offer, counter);
-  }
-  if (offer.round < offer.maxRounds && counter <= offer.maxPay * 1.15) {
-    offer.round++;
-    const raised = Math.min(listing.price, Math.max(offer.maxPay, offer.amount + 1000));
-    offer.amount = roundTo(raised, 1000);
-    if (offer.amount > offer.maxPay) offer.maxPay = Math.ceil(offer.amount / 1000) * 1000;
-    offer.history.push({ from: 'buyer', amount: offer.amount, text: `Naik dikit ya, budget saya mentok di ${formatShortIDR(offer.maxPay)}. Segitu sudah harga terbaik saya.`, day: state.day });
-    return { ok: true, result: 'countered', offer, listing, message: `Pembeli menaikkan tawaran ke ${formatShortIDR(offer.amount)} (budget maksimal ${formatShortIDR(offer.maxPay)}).` };
-  }
-  offer.status = 'rejected'; offer.closedDay = state.day;
-  offer.history.push({ from: 'buyer', amount: 0, text: `Maaf, budget saya tidak sampai ${formatShortIDR(counter)}. Saya cari yang lain dulu ya.`, day: state.day });
-  state.stats.offersRejected++; state.daily.offersRejected = (state.daily.offersRejected || 0) + 1;
-  return { ok: true, result: 'rejected', offer, listing, message: `Pembeli mundur. Harga counter ${formatShortIDR(counter)} di atas budget maksimalnya (${formatShortIDR(offer.maxPay)}).` };
+  ensureMemoryStore(state);
+  return negotiateBuyerCounter(state, listingId, offerId, rawAmount);
 }
 
 export function rejectOffer(state, listingId, offerId) {
-  const listing = state.listings.find(l => l.id === listingId);
-  if (!listing) return { ok: false, error: 'Listing tidak ditemukan.' };
-  const offer = listing.offers.find(o => o.id === offerId);
-  if (!offer || offer.status !== 'pending') return { ok: false, error: 'Penawaran sudah tidak berlaku.' };
-  offer.status = 'rejected'; offer.closedDay = state.day;
-  offer.history.push({ from: 'seller', text: 'Maaf, harga belum bisa turun ke sana.', day: state.day });
-  state.stats.offersRejected++; state.daily.offersRejected = (state.daily.offersRejected || 0) + 1;
-  return { ok: true, offer };
+  ensureMemoryStore(state);
+  return negotiateRejectBuyerOffer(state, listingId, offerId);
 }
 
 // ---------------- KEUANGAN ----------------
@@ -1563,6 +2013,7 @@ export function buySpecialOffer(state, offerId, method = 'cash') {
     meta: { offerId, price: offer.price, shipping: offer.shipping },
   });
   state.daily.purchases.push({ label: offer.title, total: offer.total, day: state.day, delivery: 'courier' });
+  pushNotification(state, { type: 'supplier', title: `Paket supplier dibeli`, text: `${offer.title} · ${offer.qty} unit tiba Hari ${state.day + 1} pagi.`, related: { kind: 'special', id: offer.id } });
   return { ok: true, offer, items: created, total: offer.total };
 }
 
@@ -1595,6 +2046,248 @@ export function auctionEndsLabel(state, a) {
   if (left <= 0) return 'Ditutup malam ini';
   if (left === 1) return 'Ditutup besok malam';
   return `Ditutup ${left} hari lagi`;
+}
+
+// ---------------- HUNT, WATCHLIST, EKONOMI, INTEL, LAPORAN, EKSPANSI, KARYAWAN ----------------
+export function huntMarket(state, channel = 'all', { hubId = null } = {}) {
+  const ch = channel === 'all' || CHANNEL_ORDER.includes(channel) ? channel : 'all';
+  const minutes = HUNT_TIME[ch] || 20;
+  if (!canSpendTime(state, minutes)) return { ok: false, error: `Waktu tidak cukup untuk berburu (${formatMinutes(minutes)}). Coba akhiri hari.` };
+  if (ch !== 'all' && !HUNT_METHODS[ch]) return { ok: false, error: 'Kanal berburu tidak dikenal.' };
+  spendTime(state, minutes);
+
+  const found = [];
+  const newAuctions = [];
+  let offer = null;
+
+  if (ch === 'auctions') {
+    const open = state.auctions.filter(a => a.status === 'open').length;
+    const count = Math.min(2, Math.max(1, 4 - open));
+    for (let i = 0; i < count; i++) {
+      const a = createAuctionLot(state, { endsDay: state.day + randInt(1, 3), listedDay: state.day });
+      state.auctions.unshift(a);
+      newAuctions.push(a);
+    }
+  } else {
+    const count = ch === 'all' ? 3 : 2 + (Math.random() < 0.45 ? 1 : 0);
+    for (let i = 0; i < count; i++) {
+      const l = generateRandomListing(state, {
+        channel: ch === 'all' ? undefined : ch,
+        hubId: hubId || undefined,
+        maxAge: 4,
+      });
+      l.listedDay = state.day;
+      l.expiresDay = state.day + 4;
+      state.marketListings.unshift(l);
+      found.push(l);
+    }
+    if (ch === 'supplier' && state.specialOffers.filter(o => o.status === 'open').length < 2 && Math.random() < 0.7) {
+      offer = generateSupplierOffer(state);
+      if (offer) offer.expiresDay = state.day + 2;
+    }
+    if (ch === 'all' && Math.random() < 0.25 && state.specialOffers.filter(o => o.status === 'open').length < 2) {
+      offer = generateSupplierOffer(state);
+    }
+  }
+  state.market.lastHunt = { day: state.day, clock: state.clock, channel: ch, found: found.length, auctions: newAuctions.length };
+  // Anti-repetisi & performa: batasi listing pasar yang menumpuk.
+  if (state.marketListings.length > 70) {
+    const keep = new Set(found.map(l => l.id));
+    const watch = new Set(state.market.watchlist || []);
+    const pruned = [];
+    for (const l of state.marketListings) {
+      if (keep.has(l.id) || watch.has(l.id) || pruned.length < 60) pruned.push(l);
+    }
+    state.marketListings = pruned;
+  }
+  const parts = [];
+  if (found.length) parts.push(`${found.length} listing baru`);
+  if (newAuctions.length) parts.push(`${newAuctions.length} lot lelang`);
+  if (offer) parts.push('penawaran supplier');
+  pushNotification(state, {
+    type: ch === 'auctions' ? 'auction' : offer ? 'supplier' : 'market',
+    title: `HUNT ${HUNT_METHODS[ch]?.short || ch}: hasil ditemukan`,
+    text: `Berburu selama ${formatMinutes(minutes)} menemukan ${parts.join(', ') || 'tidak ada peluang baru'}.`,
+    related: found[0] ? { kind: 'listing', id: found[0].id } : newAuctions[0] ? { kind: 'auction', id: newAuctions[0].id } : null,
+  });
+  return { ok: true, channel: ch, minutes, listings: found, auctions: newAuctions, offer };
+}
+
+export function toggleWatchlist(state, listingId) {
+  if (!state.market.watchlist) state.market.watchlist = [];
+  const idx = state.market.watchlist.indexOf(listingId);
+  if (idx >= 0) state.market.watchlist.splice(idx, 1);
+  else state.market.watchlist.push(listingId);
+  return { ok: true, watching: idx < 0 };
+}
+
+export function getEconomySummary(state) {
+  const macro = { ...defaultMacro(), ...(state.market.macro || {}) };
+  const idxVals = CATEGORY_KEYS.map(c => state.market.index[c] ?? 1);
+  const avgIndex = idxVals.length ? idxVals.reduce((a, b) => a + b, 0) / idxVals.length : 1;
+  const prevDay = (state.market.history[CATEGORY_KEYS[0]] || []).slice(-2);
+  const avgTrend = prevDay.length === 2 ? ((prevDay[1].index - prevDay[0].index) / prevDay[0].index) * 100 : 0;
+  return {
+    ...macro, economy: state.market.economy || 'Stabil', sentiment: Number(state.market.sentiment || 58),
+    avgIndex, avgTrend,
+    supplyShock: state.market.supplyShock || null,
+    vipDemand: state.market.vipDemand || null,
+    activeShocks: (state.market.templateShocks || []).filter(s => s.untilDay >= state.day).length,
+  };
+}
+
+export function getCompetitorIntel(state) {
+  const fs = financeSummary(state);
+  const playerSales = state.stats.completedSales || 0;
+  const list = (state.competitors || []).map(c => {
+    const focus = c.strategy === 'general' ? 'Semua kategori' : (CATEGORIES[c.strategy]?.label || c.strategy);
+    const wealthRatio = fs.netWorth > 0 ? c.netWorth / fs.netWorth : 2;
+    const aggression = Number(c.aggression || 0.5);
+    let score = 28 + Math.min(35, wealthRatio * 10) + aggression * 24 + Math.max(0, ((c.rep || 50) - 50) * 0.25);
+    if (c.lastActionDay >= state.day) score += 6;
+    const threat = clamp(Math.round(score), 10, 96);
+    const level = threat >= 72 ? 'Tinggi' : threat >= 50 ? 'Sedang' : 'Rendah';
+    const daysIdle = Math.max(0, state.day - (c.lastActionDay || 1));
+    let advice;
+    if (c.strategy !== 'general' && CATEGORIES[c.strategy]) advice = `Hati-hati saat membeli/menjual ${CATEGORIES[c.strategy].label}; rival ini fokus di sana dan bisa menekan harga.`;
+    else if (threat >= 72) advice = 'Rival kuat. Hindari perang harga langsung, fokus pada margin dan kecepatan closing.';
+    else if (daysIdle >= 2) advice = 'Rival tampak pasif beberapa hari. Peluang untuk mengambil listing bagus lebih dulu.';
+    else advice = 'Pantau pergerakannya; jangan biarkan listing potensial menganggur tanpa inspeksi.';
+    return { ...c, focus, threat, threatLevel: level, wealthRatio, daysIdle, advice, fasterThanPlayer: (c.itemsFlipped || 0) > playerSales };
+  }).sort((a, b) => b.threat - a.threat);
+  return list;
+}
+
+export function getFinanceReport(state, periodDays = 7) {
+  const days = Number(periodDays) || 0;
+  const fromDay = days > 0 ? Math.max(1, state.day - days + 1) : 1;
+  const ledger = (state.ledger || []).filter(r => r.day >= fromDay && r.day <= state.day);
+  const sales = (state.sales || []).filter(s => s.day >= fromDay && s.day <= state.day);
+  let revenue = 0, cogs = 0, feeTotal = 0, packingTotal = 0, opex = 0, purchases = 0, repairs = 0, otherIncome = 0, debtPayments = 0, loans = 0;
+  for (const r of ledger) {
+    if (r.type === 'sale') {
+      revenue += Number(r.meta?.price) || 0;
+      cogs += Number(r.meta?.cogs) || 0;
+      feeTotal += Number(r.meta?.fee) || 0;
+      packingTotal += Number(r.meta?.packing) || 0;
+    } else if (r.type === 'expense') {
+      opex += Math.abs(Number(r.amount) || 0);
+    } else if (r.type === 'purchase') {
+      purchases += Math.abs(Number(r.amount) || 0);
+    } else if (r.type === 'repair') {
+      repairs += Math.abs(Number(r.amount) || 0);
+    } else if (r.type === 'loan') {
+      loans += Math.abs(Number(r.amount) || 0);
+    } else if (r.type === 'repayment') {
+      debtPayments += Math.abs(Number(r.amount) || 0);
+    } else if (r.type === 'writeoff') {
+      // kerugian sudah tercatat via beban pada saat discard
+    } else if (r.type === 'capital') {
+      otherIncome += Math.abs(Number(r.amount) || 0);
+    }
+  }
+  const inflow = ledger.reduce((a, r) => a + Math.max(0, Number(r.cashDelta) || 0) + Math.max(0, Number(r.bankDelta) || 0), 0);
+  const outflow = ledger.reduce((a, r) => a + Math.max(0, -(Number(r.cashDelta) || 0)) + Math.max(0, -(Number(r.bankDelta) || 0)), 0);
+  const salesRevenue = sales.reduce((a, s) => a + (Number(s.price) || 0), 0);
+  const salesProfit = sales.reduce((a, s) => a + (Number(s.profit) || 0), 0);
+  const grossProfit = revenue - cogs;
+  const tradingFees = feeTotal + packingTotal;
+  const netProfit = grossProfit - tradingFees - opex;
+  const byCategory = {};
+  for (const cat of CATEGORY_KEYS) byCategory[cat] = { count: 0, revenue: 0, profit: 0 };
+  for (const s of sales) {
+    if (!byCategory[s.category]) byCategory[s.category] = { count: 0, revenue: 0, profit: 0 };
+    byCategory[s.category].count++;
+    byCategory[s.category].revenue += Number(s.price) || 0;
+    byCategory[s.category].profit += Number(s.profit) || 0;
+  }
+  const byDay = {};
+  for (let d = fromDay; d <= state.day; d++) byDay[d] = { day: d, revenue: 0, cogs: 0, opex: 0, profit: 0, sales: 0 };
+  for (const r of ledger) {
+    if (!byDay[r.day]) byDay[r.day] = { day: r.day, revenue: 0, cogs: 0, opex: 0, profit: 0, sales: 0 };
+    const row = byDay[r.day];
+    if (r.type === 'sale') {
+      row.revenue += Number(r.meta?.price) || 0;
+      row.cogs += Number(r.meta?.cogs) || 0;
+      row.profit += Number(r.meta?.profit) || 0;
+      row.sales++;
+    } else if (r.type === 'expense') {
+      row.opex += Math.abs(Number(r.amount) || 0);
+    }
+  }
+  const dailyRows = Object.values(byDay).sort((a, b) => b.day - a.day).map(r => ({ ...r, netProfit: r.revenue - r.cogs - r.opex }));
+  const marginPct = revenue > 0 ? (netProfit / revenue) * 100 : 0;
+  return {
+    days, fromDay, toDay: state.day, ledgerCount: ledger.length, salesCount: sales.length,
+    revenue, cogs, grossProfit, fees: tradingFees, feeTotal, packingTotal, opex, netProfit, marginPct,
+    purchases, repairs, loans, debtPayments, capital: otherIncome, cashIn: inflow, cashOut: outflow,
+    sales, byCategory, byDay: dailyRows,
+  };
+}
+
+export function buyExpansion(state, key) {
+  const def = EXPANSIONS[key];
+  if (!def) return { ok: false, error: 'Ekspansi tidak dikenal.' };
+  if (!state.expansions) state.expansions = { workspace: true };
+  if (state.expansions[key]) return { ok: false, error: 'Ekspansi ini sudah dimiliki.' };
+  if (state.player.level < def.minLevel) return { ok: false, error: `Ekspansi ini butuh Level ${def.minLevel}.` };
+  if (state.finance.cash + state.finance.bank < def.setup) return { ok: false, error: `Dana kurang. Butuh ${formatShortIDR(def.setup)} untuk setup.` };
+  const pay = payFlexible(state, def.setup);
+  state.expansions[key] = true;
+  state.finance.opex += def.setup;
+  state.daily.opex += def.setup;
+  addLedger(state, {
+    type: 'expense', label: `Ekspansi ${def.name}`, amount: -def.setup, method: pay.method,
+    cashDelta: pay.cashDelta, bankDelta: pay.bankDelta,
+    note: `Setup ekspansi. Biaya harian ${formatShortIDR(def.daily)} ditagih setiap pergantian hari.`, meta: { expansion: key },
+  });
+  addNews(state, { type: 'business', tone: 'good', title: `Ekspansi dibuka: ${def.name}`, text: `${def.effect}` });
+  pushNotification(state, { type: 'business', title: `Ekspansi aktif: ${def.name}`, text: def.effect });
+  return { ok: true, key, expansion: def };
+}
+
+const EMPLOYEE_FIRST = ['Andi', 'Budi', 'Citra', 'Dewi', 'Eko', 'Fajar', 'Gita', 'Hendra', 'Indra', 'Joko', 'Kartika', 'Lestari', 'Maya', 'Nanda', 'Oki', 'Putri', 'Rina', 'Sari', 'Taufik', 'Yuni'];
+
+function randomEmployeeName(roleKey, used = []) {
+  const usedSet = new Set(used);
+  for (let i = 0; i < 12; i++) {
+    const nm = `${pick(EMPLOYEE_FIRST)} ${pick(SELLER_LAST)}`;
+    if (!usedSet.has(nm)) return nm;
+  }
+  return `${pick(EMPLOYEE_FIRST)} ${pick(SELLER_LAST)} ${randInt(2, 9)}`;
+}
+
+export function hireEmployee(state, roleKey) {
+  const def = EMPLOYEE_ROLES[roleKey];
+  if (!def) return { ok: false, error: 'Posisi karyawan tidak dikenal.' };
+  const capsV = caps(state);
+  if ((state.employees || []).length >= capsV.maxEmployees) return { ok: false, error: `Kapasitas karyawan penuh (${capsV.maxEmployees}). Buka ekspansi dengan slot staf lebih banyak.` };
+  if (state.finance.cash + state.finance.bank < def.hireFee) return { ok: false, error: `Dana kurang. Butuh ${formatShortIDR(def.hireFee)} untuk rekrutmen.` };
+  const pay = payFlexible(state, def.hireFee);
+  const used = (state.employees || []).map(e => e.name);
+  const emp = {
+    id: uid('emp'), role: roleKey, name: randomEmployeeName(roleKey, used),
+    salary: def.salary, hireFee: def.hireFee, hiredDay: state.day,
+  };
+  state.employees.push(emp);
+  state.finance.opex += def.hireFee;
+  state.daily.opex += def.hireFee;
+  addLedger(state, {
+    type: 'expense', label: `Rekrutmen ${def.label}: ${emp.name}`, amount: -def.hireFee, method: pay.method,
+    cashDelta: pay.cashDelta, bankDelta: pay.bankDelta,
+    note: `Gaji ${formatShortIDR(def.salary)}/hari ditagih di biaya operasional harian. ${def.effect}`, meta: { employeeId: emp.id, role: roleKey },
+  });
+  pushNotification(state, { type: 'employee', title: `Karyawan baru: ${emp.name}`, text: `${def.label} bergabung. ${def.effect}`, related: { kind: 'employee', id: emp.id } });
+  addNews(state, { type: 'business', tone: 'good', title: `${emp.name} bergabung sebagai ${def.label}`, text: def.effect });
+  return { ok: true, employee: emp, role: def };
+}
+
+export function fireEmployee(state, employeeId) {
+  const idx = (state.employees || []).findIndex(e => e.id === employeeId);
+  if (idx < 0) return { ok: false, error: 'Karyawan tidak ditemukan.' };
+  const [emp] = state.employees.splice(idx, 1);
+  pushNotification(state, { type: 'employee', title: `${emp.name} diberhentikan`, text: `Posisi ${EMPLOYEE_ROLES[emp.role]?.label || emp.role} kini kosong. Efek karyawan ini berhenti.` });
+  return { ok: true, employee: emp };
 }
 
 // ============================================================
@@ -1672,6 +2365,12 @@ function tickMarketBase(state, report) {
   const sent = clamp((state.market.sentiment || 58) + rand(-4, 4) + (report.events.length ? 0 : 0), 22, 88);
   state.market.sentiment = Number(sent.toFixed(1));
   state.market.economy = sent >= 68 ? 'Menguat' : sent <= 44 ? 'Melambat' : 'Stabil';
+  const macro = { ...defaultMacro(), ...(state.market.macro || {}) };
+  macro.inflation = Number(clamp(macro.inflation + rand(-0.04, 0.05), -1, 12).toFixed(2));
+  macro.interestRate = Number(clamp(macro.interestRate + rand(-0.03, 0.03), 2, 18).toFixed(2));
+  macro.consumerConfidence = Math.round(clamp(macro.consumerConfidence + (sent - macro.consumerConfidence) * 0.25, 15, 95));
+  state.market.macro = macro;
+  report.macro = { ...macro };
 }
 
 // ---------------- EVENT HANDLERS ----------------
@@ -1813,7 +2512,7 @@ const EVENT_HANDLERS = {
   demand_spike(state, report) {
     const active = state.listings.filter(l => l.status === 'active');
     if (!active.length) return null;
-    const listing = weightedPick(active, l => (l.offers || []).filter(o => o.status === 'pending').length === 0 ? 2 : 1);
+    const listing = weightedPick(active, l => (l.offers || []).filter(o => o.status === 'pending' || o.status === 'agreed').length === 0 ? 2 : 1);
     listing.views += randInt(35, 80);
     listing.boostedUntilDay = state.day + 1;
     const typeKey = pick(['enthusiast', 'retail', 'collector', 'bargain']);
@@ -2048,7 +2747,7 @@ function competitorMarketMoves(state, report, newDay) {
     comp.lastProfit = profit;
 
     // 4) tekanan harga ke listing pemain di kategori fokus
-    const targets = state.listings.filter(l => l.status === 'active' && compFocus(comp, l.category) && (l.pressureUntilDay || 0) < newDay && (l.offers || []).filter(o => o.status === 'pending').length <= 1);
+    const targets = state.listings.filter(l => l.status === 'active' && compFocus(comp, l.category) && (l.pressureUntilDay || 0) < newDay && (l.offers || []).filter(o => o.status === 'pending' || o.status === 'agreed').length <= 1);
     if (targets.length && Math.random() < 0.2 + comp.aggression * 0.22) {
       const l = pick(targets);
       l.pressure = Math.max(l.pressure || 0, roundTo(0.06 + comp.aggression * 0.035, 0.001));
@@ -2070,7 +2769,12 @@ function generateOffersForActive(state, report) {
     if (listing.status !== 'active') continue;
     if (state.day > listing.expiresDay) {
       listing.status = 'expired'; listing.closedDay = state.day;
-      for (const o of listing.offers) if (o.status === 'pending') { o.status = 'expired'; }
+      for (const o of listing.offers) {
+        if (o.status === 'pending' || o.status === 'agreed') {
+          o.status = 'expired';
+          if (o.negotiation && o.negotiation.engine === 3) o.negotiation.status = 'expired';
+        }
+      }
       report.expirations.push({ listingId: listing.id, itemName: listing.itemName, reason: 'Masa tayang 14 hari habis' });
       continue;
     }
@@ -2097,9 +2801,11 @@ function generateOffersForActive(state, report) {
     const promoF = listing.promo && listing.promoUntilDay >= state.day ? 1.5 : 1;
     const boostF = (listing.boostedUntilDay || 0) >= state.day ? 1.4 : 1;
     const vipF = state.market.vipDemand && state.market.vipDemand.category === item.category && state.market.vipDemand.untilDay >= state.day ? 1.25 : 1;
-    const pending = (listing.offers || []).filter(o => o.status === 'pending').length;
+    const pending = (listing.offers || []).filter(o => o.status === 'pending' || o.status === 'agreed').length;
     const pendingF = pending >= 2 ? 0.22 : pending === 1 ? 0.55 : 1;
-    const p = clamp(base * demandF * diffF * ageF * hubSell * pressureF * promoF * boostF * vipF * capsV.offerMult * pendingF, 0.01, 0.94);
+    const platformReach = listing.platform && PLATFORMS[listing.platform] ? PLATFORMS[listing.platform].reach : 1;
+    const disclosureF = listing.disclosure === 'honest' ? 1.04 : listing.disclosure === 'as_is' ? 0.94 : 1;
+    const p = clamp(base * demandF * diffF * ageF * hubSell * pressureF * promoF * boostF * vipF * capsV.offerMult * pendingF * platformReach * disclosureF, 0.01, 0.94);
 
     if (Math.random() < p) {
       const offer = buyerOfferForListing(state, listing, { day: state.day, expiresDay: state.day + 1 });
@@ -2173,9 +2879,10 @@ export function endDay(state) {
   for (const l of state.listings) {
     if (l.status !== 'active') continue;
     for (const o of l.offers || []) {
-      if (o.status === 'pending' && o.expiresDay <= state.day) {
+      if ((o.status === 'pending' || o.status === 'agreed') && o.expiresDay <= state.day) {
         o.status = 'expired';
-        o.history.push({ from: 'system', text: 'Penawaran kedaluwarsa karena tidak direspons tepat waktu.', day: state.day });
+        o.history.push({ from: 'system', text: 'Penawaran kedaluwarsa karena tidak dikonfirmasi tepat waktu.', day: state.day });
+        if (o.negotiation && o.negotiation.engine === 3) o.negotiation.status = 'expired';
       }
     }
   }
@@ -2242,6 +2949,46 @@ export function endDay(state) {
   if (report.events.some(e => e.type === 'price_drop' || e.type === 'depreciation')) report.tips.push('Ada barang yang nilainya turun. Cek ulang harga listing sebelum terlambat.');
   if (state.stats.daysPlayed === 1) report.tips.push('Hari pertama selesai. Perhatikan bahwa pembeli bisa menawar, menunda, atau pergi.');
   if (!report.tips.length) report.tips.push('Pasar bergerak setiap hari. Periksa tab Pasar untuk peluang baru sebelum diserobot kompetitor.');
+
+  // 15) Notifikasi & ringkasan 2.0
+  const notifTypeByEvent = {
+    price_drop: 'market', rare_listing: 'market', supplier_bulk: 'supplier', price_war: 'competitor',
+    vip_buyer: 'offer', demand_spike: 'inquiry', repair_needed: 'repair', not_as_described: 'inquiry',
+    trend_shift: 'market', supplier_out: 'market', auction_invite: 'auction', depreciation: 'market', level_up: 'business',
+  };
+  for (const ev of (report.events || []).slice(0, 4)) {
+    pushNotification(state, {
+      type: notifTypeByEvent[ev.type] || 'system', title: ev.title || 'Kejadian pasar', text: ev.text || ev.effect || '',
+      related: ev.listingId ? { kind: 'listing', id: ev.listingId } : ev.offerId ? { kind: 'special', id: ev.offerId } : ev.auctionId ? { kind: 'auction', id: ev.auctionId } : ev.itemUid ? { kind: 'item', id: ev.itemUid } : null,
+    });
+  }
+  if ((report.offersReceived || []).length) {
+    const totalOffers = report.offersReceived.length;
+    const top = report.offersReceived[0];
+    pushNotification(state, {
+      type: 'offer', title: `${totalOffers} penawaran pembeli baru`,
+      text: `${top.buyerName || 'Pembeli'} menawar ${top.itemName || 'barang'} sebesar ${formatShortIDR(top.amount)}${totalOffers > 1 ? `, plus ${totalOffers - 1} tawaran lain.` : '.'}`,
+      related: top.listingId ? { kind: 'listing', id: top.listingId } : null,
+    });
+  }
+  if ((report.deliveryArrivals || []).length) {
+    pushNotification(state, { type: 'shipment', title: `${report.deliveryArrivals.length} barang tiba di inventaris`, text: report.deliveryArrivals.map(d => d.name).slice(0, 3).join(', ') + (report.deliveryArrivals.length > 3 ? ', ...' : ''), related: report.deliveryArrivals[0]?.uid ? { kind: 'item', id: report.deliveryArrivals[0].uid } : null });
+  }
+  for (const a of (report.auctionResults || [])) {
+    if (a.won) pushNotification(state, { type: 'auction', title: 'Menangkan lelang', text: `${a.name} dimenangkan di ${formatShortIDR(a.bid || 0)} + premium. Barang dikirim besok.`, related: { kind: 'auction', id: a.auctionId } });
+    else if (a.forfeited) pushNotification(state, { type: 'auction', title: 'Bid lelang gugur', text: `${a.name}: ${a.reason || 'dana tidak cukup saat lelang ditutup'}.`, related: { kind: 'auction', id: a.auctionId } });
+  }
+  for (const mv of (report.competitorMoves || []).slice(0, 3)) {
+    pushNotification(state, { type: 'competitor', title: `Rival bergerak: ${mv.competitor}`, text: mv.text || '' });
+  }
+  for (const mv of (report.marketMoves || [])) {
+    if (Math.abs(Number(mv.changePct) || 0) >= 1.8) {
+      pushNotification(state, { type: 'market', title: `Harga ${mv.label} ${mv.changePct >= 0 ? 'naik' : 'turun'} ${Math.abs(mv.changePct).toFixed(1)}%`, text: `Indeks ${mv.label}: ${Number(mv.from).toFixed(3)} → ${Number(mv.to).toFixed(3)}.` });
+    }
+  }
+  if (report.macro && Math.abs((report.macro?.inflation ?? 0) - (state.market.macro?.inflation ?? 0)) > 0) {
+    // macro sudah diupdate di tickMarketBase
+  }
 
   state.lastReport = report;
   return report;
