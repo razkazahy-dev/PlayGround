@@ -4,9 +4,11 @@
 // ============================================================
 
 export const START_DATE = '2026-12-19';
-export const APP_VERSION = 3; // v3: Negotiation Engine 3.0 + migrasi otomatis save v1/v2 tanpa reset progres
+export const APP_VERSION = 4; // v4: Marketplace App, ekspansi kategori & Random Hunting Encounter
 export const SAVE_KEY = 'second-chance-save-v1';
 export const NEGOTIATION_ENGINE_VERSION = 3;
+export const MARKETPLACE_VERSION = 4;
+export const HUNT_ENCOUNTER_VERSION = 4;
 
 export const DAY_NAMES = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 export const MONTH_NAMES = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
@@ -21,6 +23,12 @@ export const CATEGORIES = {
   vehicles: { label: 'Kendaraan', short: 'Kendaraan', icon: '🏍️', color: '#FF6B6B' },
   collectibles: { label: 'Kolektibel', short: 'Kolektibel', icon: '🧸', color: '#C79BFF' },
   furniture: { label: 'Furnitur', short: 'Furnitur', icon: '🪑', color: '#E8B26B' },
+  bikes: { label: 'Sepeda & E-Bike', short: 'Sepeda', icon: '🚲', color: '#5BE7C4' },
+  music: { label: 'Alat Musik', short: 'Musik', icon: '🎸', color: '#FFB86B' },
+  outdoor: { label: 'Olahraga & Outdoor', short: 'Outdoor', icon: '🏕️', color: '#8BD17C' },
+  tools: { label: 'Peralatan & Bengkel', short: 'Peralatan', icon: '🛠️', color: '#A8B3C4' },
+  antiques: { label: 'Antik & Seni', short: 'Antik', icon: '🏺', color: '#D6A96B' },
+  office: { label: 'Usaha & Kantor', short: 'Usaha', icon: '🏢', color: '#9AB6FF' },
 };
 
 export const CATEGORY_KEYS = Object.keys(CATEGORIES);
@@ -54,6 +62,12 @@ export const SEASONAL = {
   vehicles: [1.0, 0.99, 1.0, 1.0, 1.015, 1.02, 1.005, 0.995, 1.0, 1.0, 1.0, 1.01],
   collectibles: [1.0, 1.0, 0.995, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.01, 1.025, 1.04],
   furniture: [1.0, 0.99, 0.99, 1.0, 1.0, 1.0, 1.005, 1.0, 0.995, 1.0, 1.015, 1.025],
+  bikes: [0.99, 0.995, 1.0, 1.005, 1.01, 1.015, 1.02, 1.015, 1.01, 1.005, 1.0, 0.995],
+  music: [1.0, 1.0, 1.005, 1.005, 1.0, 1.0, 1.01, 1.01, 1.0, 1.0, 1.01, 1.02],
+  outdoor: [0.99, 1.0, 1.0, 1.01, 1.015, 1.02, 1.02, 1.01, 1.0, 1.0, 0.995, 0.99],
+  tools: [1.0, 1.0, 1.0, 1.005, 1.005, 1.0, 1.0, 1.0, 1.005, 1.005, 1.01, 1.01],
+  antiques: [1.0, 0.995, 1.0, 1.0, 1.005, 1.0, 1.0, 1.0, 1.0, 1.01, 1.02, 1.03],
+  office: [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.995, 0.995, 1.0, 1.0, 1.0, 1.0],
 };
 
 // ============================================================
