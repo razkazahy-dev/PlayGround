@@ -685,9 +685,14 @@ export function migrateState(raw) {
 
   s.market = {
     watchlist: [], recentTemplates: [], templateShocks: [], supplyShock: null, vipDemand: null,
-    economy: 'Stabil', sentiment: 58, trend: {},
+    economy: 'Stabil', sentiment: 58, trend: {}, index: {}, history: {},
     ...s.market,
   };
+  s.market.index = s.market.index || {};
+  s.market.history = s.market.history || {};
+  for (const cat of CATEGORY_KEYS) {
+    if (!Number.isFinite(Number(s.market.index[cat])) || Number(s.market.index[cat]) <= 0) s.market.index[cat] = 1;
+  }
   if (!Array.isArray(s.market.watchlist)) s.market.watchlist = [];
   if (!Array.isArray(s.market.recentTemplates)) s.market.recentTemplates = [];
   if (!Array.isArray(s.market.templateShocks)) s.market.templateShocks = [];
@@ -936,7 +941,7 @@ export function expansionBonus(state) {
 // STATE AWAL
 // ============================================================
 export function createInitialState() {
-  const index = { electronics: 1.03, fashion: 1.06, watches: 1.02, vehicles: 0.98, collectibles: 1.05, furniture: 0.97 };
+  const index = Object.fromEntries(CATEGORY_KEYS.map(cat => [cat, cat === 'fashion' ? 1.06 : cat === 'electronics' ? 1.03 : cat === 'watches' ? 1.02 : cat === 'vehicles' ? 0.98 : cat === 'collectibles' ? 1.05 : cat === 'furniture' ? 0.97 : 1.0]));
   const state = {
     version: APP_VERSION,
     seed: Math.floor(Math.random() * 1e9),
