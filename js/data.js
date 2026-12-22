@@ -29,29 +29,40 @@ export const CATEGORIES = {
   tools: { label: 'Peralatan & Bengkel', short: 'Peralatan', icon: '🛠️', color: '#A8B3C4' },
   antiques: { label: 'Antik & Seni', short: 'Antik', icon: '🏺', color: '#D6A96B' },
   office: { label: 'Usaha & Kantor', short: 'Usaha', icon: '🏢', color: '#9AB6FF' },
+  aftermarket: { label: 'Aftermarket & Modifikasi', short: 'Aftermarket', icon: '🔧', color: '#FF9F6B' },
 };
 
 export const CATEGORY_KEYS = Object.keys(CATEGORIES);
 
-export const CONDITION_ORDER = ['Brand New', 'Like New', 'Excellent', 'Good', 'Fair', 'Poor', 'Parts Only'];
+// Kondisi kendaraan yang realistis (9 kategori) + kondisi umum barang lain.
+export const VEHICLE_CONDITIONS = ['Brand New', 'Like New', 'Excellent', 'Very Good', 'Good', 'Fair', 'Project Car', 'Damaged', 'Salvage'];
+export const CONDITION_ORDER = ['Brand New', 'Like New', 'Excellent', 'Very Good', 'Good', 'Fair', 'Poor', 'Parts Only', 'Project Car', 'Damaged', 'Salvage'];
 // Nilai relatif terhadap kondisi "Excellent" (basis harga template).
 export const CONDITION_FACTOR = {
   'Brand New': 1.2,
   'Like New': 1.1,
   'Excellent': 1.0,
+  'Very Good': 0.9,
   'Good': 0.82,
   'Fair': 0.62,
   'Poor': 0.4,
   'Parts Only': 0.15,
+  'Project Car': 0.46,
+  'Damaged': 0.3,
+  'Salvage': 0.12,
 };
 export const CONDITION_LABELS = {
   'Brand New': 'Baru segel',
   'Like New': 'Mulus seperti baru',
   'Excellent': 'Sangat mulus',
+  'Very Good': 'Kondisi sangat baik',
   'Good': 'Pemakaian wajar',
   'Fair': 'Ada minus kosmetik / pemakaian berat',
   'Poor': 'Perlu perbaikan',
   'Parts Only': 'Hanya untuk sparepart',
+  'Project Car': 'Proyek restorasi',
+  'Damaged': 'Rusak / bekas tabrakan',
+  'Salvage': 'Salvage / tidak layak jalan',
 };
 
 // Musiman: drift target indeks per kategori tiap bulan (Jan–Des).
@@ -68,6 +79,7 @@ export const SEASONAL = {
   tools: [1.0, 1.0, 1.0, 1.005, 1.005, 1.0, 1.0, 1.0, 1.005, 1.005, 1.01, 1.01],
   antiques: [1.0, 0.995, 1.0, 1.0, 1.005, 1.0, 1.0, 1.0, 1.0, 1.01, 1.02, 1.03],
   office: [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.995, 0.995, 1.0, 1.0, 1.0, 1.0],
+  aftermarket: [1.0, 1.0, 1.01, 1.015, 1.02, 1.01, 1.0, 1.0, 1.01, 1.02, 1.03, 1.04],
 };
 
 // ============================================================
@@ -250,6 +262,420 @@ export const TEMPLATES = [
   { id: 'FUR-006', category: 'furniture', subcat: 'Tables', brand: 'Scandinavian Teak', model: 'Meja Kopi Teak Oval', year: 2019, retail: 3800000, base: 1800000, rarity: 2, demand: 3, difficulty: 3, depreciation: 0.1, size: 'large', icon: '🪵', completeness: 0.6 },
   { id: 'FUR-007', category: 'furniture', subcat: 'Cabinets', brand: 'Teak Vintage', model: 'Rak Buku Teak 1980s', year: 1982, retail: 1000000, base: 2100000, rarity: 3, demand: 3, difficulty: 4, depreciation: 0.0, size: 'large', icon: '📚', completeness: 0.55 },
   { id: 'FUR-008', category: 'furniture', subcat: 'Chairs', brand: 'Industrial Kayu', model: 'Bar Stool Kayu Jati (2 pcs)', year: 2021, retail: 1400000, base: 900000, rarity: 2, demand: 3, difficulty: 3, depreciation: 0.08, size: 'large', icon: '🪑', completeness: 0.5 },
+];
+
+// ============================================================
+// EKSPANSI KATALOG — kendaraan, aftermarket, jam, elektronik,
+// fashion, kolektibel, furnitur/lifestyle, dan perlengkapan kantor.
+// Entri lama di atas dipertahankan apa adanya. ID baru dilanjutkan.
+// ============================================================
+const __nextId = { ELC: 14, FSN: 12, WTC: 12, VHC: 10, COL: 10, FUR: 9, AFT: 1, OFF: 1 };
+const __m = (juta) => Math.round(Number(juta) * 1000000);
+
+function __addTemplate(prefix, fields) {
+  const id = `${prefix}-${String(__nextId[prefix]++).padStart(3, '0')}`;
+  const base = Math.round(fields.base);
+  const retail = fields.retail != null ? Math.round(fields.retail) : Math.round(base * 1.32);
+  TEMPLATES.push({
+    id, retail, depreciation: 0.06, size: 'medium', icon: '📦', completeness: 0.75,
+    difficulty: 3, demand: 4, rarity: 3,
+    ...fields, base,
+  });
+}
+
+const __brandReputation = (brand) => ({
+  'BMW': 86, 'Ferrari': 98, 'Lamborghini': 97, 'McLaren': 96, 'Porsche': 95,
+  'Koenigsegg': 99, 'Bugatti': 100, 'Pagani': 99, 'Rolls-Royce': 100, 'Bentley': 97,
+  'Mercedes-Benz': 92, 'Mercedes-Maybach': 99, 'Mercedes-AMG': 96, 'Audi': 90,
+  'Lexus': 91, 'Toyota': 88, 'Honda': 86, 'Nissan': 82, 'Mazda': 84,
+  'Land Rover': 86, 'Aston Martin': 96, 'Chevrolet': 84, 'Dodge': 80, 'Cadillac': 85,
+  'Lotus': 93, 'Rimac': 98, 'Ducati': 94, 'Kawasaki': 90, 'Yamaha': 90,
+  'Suzuki': 86, 'Aprilia': 92, 'MV Agusta': 93, 'Triumph': 90, 'KTM': 89,
+  'Harley-Davidson': 88, 'Indian': 86, 'Ford': 84,
+}[brand] ?? 80);
+
+function __addVehicle(brand, model, year, baseJuta, opts = {}) {
+  const isMoto = !!opts.motorcycle;
+  const base = __m(baseJuta);
+  const subcat = opts.subcat || (isMoto ? 'Sport Motorcycles' : 'Performance Cars');
+  const rarity = opts.rarity ?? (base >= 10000000000 ? 5 : base >= 3000000000 ? 4 : base >= 1000000000 ? 4 : 3);
+  const limitedRe = /CSL|Label|Ultimae|LPI|Sian|Centenario|Veneno|Speedtail|Elva|W1|Jesko|Agera|Regera|Gemera|CC850|Divo|Bolide|Tourbillon|Huayra R|Valkyrie|Valhalla|AMG One|Black Series|Evija|Nevera|LaFerrari|Enzo|F40|F50|Daytona SP3|Competizione|Sport Classic|Dakar|GT2 RS|GT3 RS|GT4 RS|Spyder RS|918 Spyder|Carrera GT|H2R|Superleggera|Desmosedici|M1000RR|V4 R|V4 SP2|ZX-10RR|R1M|CBR1000RR-R SP|CVO|Speed Triple 1200 RR|F40|F50/i;
+  const classic = !!opts.classic || year < 2000 || /E30|E36|E46|E92|E39|E60|1M Coupe|Z3 M Coupe|Z8|2002 Turbo|507|M1$|Diablo|Countach|Gallardo|Murcielago|12C|F4$|Desmosedici|Carrera GT|F40|F50|Enzo/i.test(model);
+  __addTemplate('VHC', {
+    category: 'vehicles', subcat, brand, model, year, base,
+    retail: opts.retail != null ? Math.round(opts.retail) : Math.round(base * 1.35),
+    rarity,
+    demand: opts.demand ?? (limitedRe.test(model) ? 5 : 4),
+    difficulty: opts.difficulty ?? (base >= 5000000000 ? 5 : base >= 1000000000 ? 4 : 3),
+    depreciation: opts.depreciation ?? (classic ? 0 : 0.055),
+    size: 'vehicle', icon: opts.icon || (isMoto ? '🏍️' : '🚗'),
+    completeness: opts.completeness ?? 0.78,
+    luxury: opts.luxury !== undefined ? opts.luxury : base >= 800000000,
+    limited: opts.limited !== undefined ? opts.limited : limitedRe.test(model),
+    classic, motorcycle: isMoto, vehicleType: opts.vehicleType || (isMoto ? 'motorcycle' : 'car'),
+    marketMods: true, popularity: opts.popularity ?? 4, brandReputation: opts.brandReputation ?? __brandReputation(brand),
+    ...(opts.extra || {}),
+  });
+}
+
+function __addAftermarket(brand, model, component, baseJuta, opts = {}) {
+  __addTemplate('AFT', {
+    category: 'aftermarket', subcat: component, brand, model, year: opts.year || 2023,
+    base: __m(baseJuta), retail: opts.retail != null ? Math.round(opts.retail) : __m(baseJuta * 1.3),
+    rarity: opts.rarity ?? 3, demand: opts.demand ?? 4, difficulty: opts.difficulty ?? 3,
+    depreciation: 0.08, size: opts.size || 'medium', icon: opts.icon || '🔧', completeness: 0.82,
+    luxury: !!opts.luxury, aftermarket: true, componentType: component, authenticityRisk: opts.risk ?? 0.24,
+    marketMods: true, popularity: opts.popularity ?? 4, brandReputation: opts.brandReputation ?? 88,
+    motorcyclePart: !!opts.motorcyclePart,
+  });
+}
+
+// ---------------- BMW ----------------
+for (const [model, year, base] of [
+  ['M2', 2023, 1050], ['M2 Competition', 2020, 1250], ['M2 CS', 2021, 1850],
+  ['M3', 2021, 1450], ['M3 Competition', 2022, 1650], ['M3 CS', 2024, 2350],
+  ['M4', 2021, 1600], ['M4 Competition', 2022, 1850], ['M4 CSL', 2023, 2850], ['M4 CS', 2024, 2450],
+  ['M5', 2018, 1750], ['M5 Competition', 2021, 2050], ['M5 CS', 2022, 2950],
+  ['M8 Competition', 2020, 3200], ['M8 Gran Coupe', 2021, 3300],
+  ['M340i', 2020, 950], ['M440i', 2021, 1050], ['M240i', 2022, 900],
+]) __addVehicle('BMW', model, year, base, { subcat: 'Performance Cars' });
+for (const [model, year, base] of [
+  ['X3 M', 2020, 1350], ['X4 M', 2020, 1450], ['X5 M', 2020, 1950], ['X5 M Competition', 2022, 2250],
+  ['X6 M', 2020, 2100], ['X6 M Competition', 2022, 2400], ['X7 M60i', 2023, 2350], ['XM', 2023, 3600], ['XM Label', 2024, 4300],
+]) __addVehicle('BMW', model, year, base, { subcat: 'Luxury SUVs' });
+for (const [model, year, base] of [
+  ['M1', 1978, 8500], ['E30 M3', 1990, 3200], ['E36 M3', 1997, 1450], ['E46 M3', 2004, 1350],
+  ['E92 M3', 2012, 1250], ['E39 M5', 2002, 1100], ['E60 M5', 2008, 950], ['1M Coupe', 2011, 1850],
+  ['Z3 M Coupe', 2000, 1650], ['Z4 M40i', 2022, 1150], ['Z8', 2002, 7500], ['2002 Turbo', 1974, 2400], ['507', 1958, 15000],
+]) __addVehicle('BMW', model, year, base, { subcat: 'Classic Cars' });
+
+// ---------------- Ferrari ----------------
+for (const [model, year, base] of [
+  ['458 Italia', 2012, 3800], ['458 Speciale', 2014, 6200], ['488 GTB', 2017, 5200], ['488 Pista', 2020, 9800],
+  ['F8 Tributo', 2021, 7500], ['296 GTB', 2023, 6200], ['296 Speciale', 2025, 8500], ['SF90 Stradale', 2021, 9800],
+  ['812 Superfast', 2020, 8200], ['812 Competizione', 2022, 13500], ['F12tdf', 2017, 11000], ['12Cilindri', 2025, 10500],
+  ['Daytona SP3', 2023, 32000], ['LaFerrari', 2015, 28000], ['Enzo', 2004, 35000], ['F40', 1992, 42000],
+  ['F50', 1996, 48000], ['599 GTO', 2011, 12500],
+]) __addVehicle('Ferrari', model, year, base, { subcat: base >= 15000 ? 'Hypercars' : 'Supercars' });
+
+// ---------------- Lamborghini ----------------
+for (const [model, year, base] of [
+  ['Huracan EVO', 2020, 4800], ['Huracan STO', 2022, 7200], ['Huracan Tecnica', 2023, 6500], ['Huracan Sterrato', 2023, 7800],
+  ['Aventador S', 2018, 6200], ['Aventador SVJ', 2020, 11500], ['Aventador Ultimae', 2022, 14500], ['Revuelto', 2024, 12000],
+  ['Temerario', 2025, 10500], ['Gallardo Superleggera', 2009, 2800], ['Murcielago SV', 2010, 5200], ['Diablo', 1998, 8800],
+  ['Countach LPI 800-4', 2022, 28000], ['Sian', 2021, 24000], ['Centenario', 2017, 32000], ['Veneno', 2014, 45000],
+]) __addVehicle('Lamborghini', model, year, base, { subcat: base >= 15000 ? 'Hypercars' : 'Supercars' });
+
+// ---------------- McLaren ----------------
+for (const [model, year, base] of [
+  ['570S', 2017, 3100], ['600LT', 2019, 4800], ['620R', 2020, 6200], ['650S', 2016, 2900],
+  ['675LT', 2016, 5800], ['720S', 2019, 5600], ['750S', 2024, 6800], ['765LT', 2021, 8500],
+  ['Artura', 2023, 4200], ['GT', 2020, 3900], ['GTS', 2024, 4100], ['12C', 2013, 2200],
+  ['P1', 2015, 22000], ['Senna', 2019, 21000], ['Speedtail', 2020, 32000], ['Elva', 2021, 38000], ['W1', 2026, 48000],
+]) __addVehicle('McLaren', model, year, base, { subcat: base >= 15000 ? 'Hypercars' : 'Supercars' });
+
+// ---------------- Porsche ----------------
+for (const [model, year, base] of [
+  ['911 Carrera', 2022, 2900], ['911 Carrera GTS', 2023, 3800], ['911 GT3', 2022, 5200], ['911 GT3 RS', 2023, 7800],
+  ['911 GT2 RS', 2019, 9500], ['911 Turbo S', 2022, 6200], ['911 Sport Classic', 2023, 9800], ['911 Dakar', 2024, 7500],
+  ['918 Spyder', 2015, 22000], ['Carrera GT', 2005, 28000], ['718 Cayman GT4 RS', 2023, 5800], ['718 Spyder RS', 2024, 6100],
+  ['Taycan Turbo GT', 2025, 4200],
+]) __addVehicle('Porsche', model, year, base, { subcat: base >= 15000 ? 'Hypercars' : 'Supercars' });
+
+// ---------------- Hypercar & performance lain ----------------
+for (const [brand, model, year, base] of [
+  ['Koenigsegg', 'Jesko', 2023, 38000], ['Koenigsegg', 'Agera RS', 2018, 32000], ['Koenigsegg', 'Regera', 2019, 30000],
+  ['Koenigsegg', 'Gemera', 2024, 36000], ['Koenigsegg', 'CC850', 2024, 42000],
+  ['Bugatti', 'Chiron', 2019, 42000], ['Bugatti', 'Chiron Super Sport', 2022, 52000], ['Bugatti', 'Divo', 2021, 55000],
+  ['Bugatti', 'Bolide', 2024, 62000], ['Bugatti', 'Tourbillon', 2026, 68000],
+  ['Pagani', 'Huayra', 2016, 32000], ['Pagani', 'Huayra R', 2022, 48000], ['Pagani', 'Utopia', 2024, 45000], ['Pagani', 'Zonda', 2005, 26000],
+  ['Aston Martin', 'Valkyrie', 2022, 38000], ['Aston Martin', 'Valhalla', 2025, 28000],
+  ['Mercedes-AMG', 'One', 2023, 45000], ['Mercedes-AMG', 'GT Black Series', 2021, 8800],
+  ['Ford', 'GT', 2018, 16000], ['Chevrolet', 'Corvette Z06', 2023, 3200], ['Chevrolet', 'Corvette ZR1', 2024, 4500],
+  ['Dodge', 'Viper ACR', 2017, 3200], ['Cadillac', 'CT5-V Blackwing', 2023, 2200], ['Lotus', 'Evija', 2024, 42000], ['Rimac', 'Nevera', 2023, 48000],
+]) __addVehicle(brand, model, year, base, { subcat: base >= 15000 ? 'Hypercars' : 'Supercars' });
+
+// ---------------- Motorcycles ----------------
+for (const [model, year, base] of [
+  ['S1000RR', 2023, 450], ['M1000RR', 2023, 720], ['M1000R', 2023, 520], ['M1000XR', 2024, 560],
+  ['S1000R', 2022, 360], ['S1000XR', 2022, 410], ['R1250GS', 2022, 430], ['R1300GS', 2024, 520],
+  ['R nineT', 2022, 380], ['R18', 2022, 480],
+]) __addVehicle('BMW', model, year, base, { subcat: 'Sport Motorcycles', motorcycle: true, icon: '🏍️', extra: { line: 'BMW Motorrad', motorcycleBrand: 'BMW Motorrad' } });
+for (const [model, year, base] of [
+  ['Panigale V2', 2023, 380], ['Panigale V4', 2023, 520], ['Panigale V4 S', 2023, 620], ['Panigale V4 R', 2023, 980],
+  ['Streetfighter V2', 2023, 350], ['Streetfighter V4', 2023, 450], ['Streetfighter V4 SP2', 2024, 780], ['Diavel V4', 2024, 520],
+  ['Multistrada V4', 2023, 480], ['Superleggera V4', 2021, 1450], ['Desmosedici RR', 2008, 1800], ['Monster SP', 2023, 320],
+]) __addVehicle('Ducati', model, year, base, { subcat: 'Sport Motorcycles', motorcycle: true });
+for (const [model, year, base] of [
+  ['Ninja 400', 2022, 95], ['Ninja 650', 2022, 135], ['ZX-6R', 2023, 190], ['ZX-10R', 2023, 310], ['ZX-10RR', 2023, 390],
+  ['H2', 2022, 620], ['H2R', 2022, 850], ['Z900', 2023, 190], ['Z1000', 2020, 220], ['Z H2', 2022, 480], ['Versys 1000', 2023, 290],
+]) __addVehicle('Kawasaki', model, year, base, { subcat: 'Sport Motorcycles', motorcycle: true });
+for (const [model, year, base] of [
+  ['R3', 2022, 85], ['R6', 2020, 180], ['R7', 2023, 165], ['R1', 2022, 340], ['R1M', 2022, 480],
+  ['MT-07', 2023, 155], ['MT-09', 2023, 220], ['MT-10 SP', 2023, 340], ['TMAX', 2023, 290], ['XMAX', 2023, 95],
+]) __addVehicle('Yamaha', model, year, base, { subcat: ['XMAX', 'TMAX'].includes(model) ? 'Scooters' : 'Sport Motorcycles', motorcycle: true, vehicleType: ['XMAX', 'TMAX'].includes(model) ? 'scooter' : 'motorcycle' });
+for (const [model, year, base] of [
+  ['CBR250RR', 2023, 85], ['CBR600RR', 2022, 230], ['CBR1000RR-R', 2023, 520], ['CBR1000RR-R SP', 2023, 650],
+  ['Gold Wing', 2023, 620], ['Africa Twin', 2023, 380], ['CB650R', 2023, 180], ['CB1000R', 2022, 320],
+]) __addVehicle('Honda', model, year, base, { subcat: model === 'Gold Wing' ? 'Cruiser Motorcycles' : model === 'Africa Twin' ? 'Adventure Motorcycles' : 'Sport Motorcycles', motorcycle: true });
+for (const [model, year, base] of [
+  ['GSX-R600', 2019, 160], ['GSX-R750', 2019, 180], ['GSX-R1000R', 2022, 310], ['Hayabusa', 2023, 420], ['GSX-S1000', 2023, 230], ['Katana', 2023, 220],
+]) __addVehicle('Suzuki', model, year, base, { subcat: 'Sport Motorcycles', motorcycle: true });
+for (const [brand, model, year, base] of [
+  ['Aprilia', 'RSV4 Factory', 2023, 520], ['Aprilia', 'Tuono V4', 2023, 390],
+  ['MV Agusta', 'F4', 2018, 650], ['MV Agusta', 'Superveloce', 2023, 480],
+  ['Triumph', 'Speed Triple 1200 RR', 2023, 420], ['Triumph', 'Daytona 660', 2024, 180],
+  ['KTM', '1290 Super Duke R', 2023, 350], ['KTM', '1390 Super Duke R', 2024, 420],
+  ['Harley-Davidson', 'CVO', 2023, 750], ['Indian', 'Challenger', 2023, 620],
+]) __addVehicle(brand, model, year, base, { subcat: ['Harley-Davidson', 'Indian'].includes(brand) ? 'Cruiser Motorcycles' : 'Sport Motorcycles', motorcycle: true });
+
+// ---------------- Luxury & daily vehicles ----------------
+for (const [brand, model, year, base, subcat] of [
+  ['Mercedes-Benz', 'C-Class', 2022, 650, 'Luxury Cars'], ['Mercedes-Benz', 'E-Class', 2022, 950, 'Luxury Cars'],
+  ['Mercedes-Benz', 'S-Class', 2022, 1850, 'Luxury Cars'], ['Mercedes-Maybach', 'S-Class', 2023, 3200, 'Luxury Cars'],
+  ['Mercedes-AMG', 'G63', 2022, 3800, 'Luxury SUVs'], ['Mercedes-AMG', 'GLC 63', 2022, 1750, 'Luxury SUVs'], ['Mercedes-AMG', 'E63', 2021, 1650, 'Luxury Cars'],
+  ['Audi', 'RS3', 2023, 1100, 'Performance Cars'], ['Audi', 'RS5', 2022, 1450, 'Performance Cars'],
+  ['Audi', 'RS6 Avant', 2022, 2200, 'Performance Cars'], ['Audi', 'RS7', 2022, 2100, 'Performance Cars'], ['Audi', 'R8', 2021, 3200, 'Supercars'],
+  ['Lexus', 'LC500', 2021, 2100, 'Luxury Cars'], ['Lexus', 'LX600', 2023, 2400, 'Luxury SUVs'],
+  ['Toyota', 'GR Supra', 2022, 1150, 'Performance Cars'], ['Toyota', 'GR Yaris', 2022, 650, 'Performance Cars'],
+  ['Nissan', 'GT-R R35', 2020, 2100, 'Performance Cars'], ['Nissan', 'Z', 2023, 780, 'Performance Cars'],
+  ['Mazda', 'MX-5', 2022, 420, 'Daily Cars'], ['Honda', 'Civic Type R', 2023, 780, 'Performance Cars'],
+  ['Toyota', 'Land Cruiser', 2022, 1450, 'Luxury SUVs'], ['Land Rover', 'Range Rover Sport', 2022, 1900, 'Luxury SUVs'],
+  ['Land Rover', 'Range Rover Autobiography', 2022, 2800, 'Luxury SUVs'],
+  ['Bentley', 'Continental GT', 2021, 4200, 'Luxury Cars'], ['Bentley', 'Bentayga', 2021, 4500, 'Luxury SUVs'],
+  ['Rolls-Royce', 'Ghost', 2021, 7500, 'Luxury Cars'], ['Rolls-Royce', 'Cullinan', 2021, 8500, 'Luxury SUVs'], ['Rolls-Royce', 'Spectre', 2024, 9500, 'Luxury Cars'],
+]) __addVehicle(brand, model, year, base, { subcat, extra: { bodyType: subcat.includes('SUV') ? 'SUV' : (model.includes('Avant') ? 'Wagon' : (brand === 'Rolls-Royce' || brand === 'Bentley' || subcat === 'Luxury Cars' ? 'Sedan/Coupe' : 'Coupe/Sedan')) } });
+
+// ---------------- Aftermarket — mobil ----------------
+for (const [brand, model, component, base, opts] of [
+  ['Akrapovic', 'Slip-On Line Titanium Exhaust', 'Exhaust', 45, {}],
+  ['Armytrix', 'Valvetronic Exhaust System', 'Exhaust', 38, {}],
+  ['Capristo', 'Sport Exhaust System', 'Exhaust', 55, { luxury: true }],
+  ['Remus', 'Sport Cat-Back Exhaust', 'Exhaust', 22, {}],
+  ['Milltek', 'Sport Cat-Back Exhaust', 'Exhaust', 18, {}],
+  ['KW Suspension', 'Variant 3 Coilover Kit', 'Suspension', 32, {}],
+  ['Bilstein', 'B16 PSS10 Coilover Kit', 'Suspension', 24, {}],
+  ['Öhlins', 'Road & Track Coilover Kit', 'Suspension', 28, {}],
+  ['Brembo', 'GT 6-Piston Big Brake Kit', 'Brakes', 48, {}],
+  ['AP Racing', 'Radi-CAL2 Big Brake Kit', 'Brakes', 52, {}],
+  ['BBS', 'LM-R Forged Wheels', 'Wheels', 68, { luxury: true }],
+  ['HRE', 'P101 Forged Wheels', 'Wheels', 85, { luxury: true }],
+  ['Rays Engineering', 'TE37SL Forged Wheels', 'Wheels', 42, {}],
+  ['Work Wheels', 'Meister S1 3P Wheels', 'Wheels', 35, {}],
+  ['ADV.1', 'ADV05 Track Spec Wheels', 'Wheels', 78, { luxury: true }],
+  ['Vorsteiner', 'V-FF 103 Flow Forged Wheels', 'Wheels', 45, {}],
+  ['Mansory', 'Carbon Fiber Body Kit', 'Body Kit', 180, { luxury: true }],
+  ['Brabus', 'Widestar Body Kit', 'Body Kit', 220, { luxury: true }],
+  ['Alpina', 'Aero Package', 'Body Kit', 95, { luxury: true }],
+  ['AC Schnitzer', 'Aero Kit', 'Body Kit', 65, {}],
+  ['Liberty Walk', 'Widebody Kit', 'Body Kit', 120, {}],
+  ['Rocket Bunny', 'Pandem Widebody Kit', 'Body Kit', 58, {}],
+  ['RUF', 'R Sport Performance Kit', 'Performance Kit', 150, { luxury: true }],
+  ['TechArt', 'GTstreet Aero Kit', 'Body Kit', 110, { luxury: true }],
+]) __addAftermarket(brand, model, component, base, opts);
+
+// ---------------- Aftermarket — motor ----------------
+for (const [brand, model, component, base, opts] of [
+  ['Akrapovic', 'Racing Line Full Exhaust', 'Exhaust', 18, { motorcyclePart: true }],
+  ['SC Project', 'CRT Full Exhaust', 'Exhaust', 16, { motorcyclePart: true }],
+  ['Arrow', 'Competition Full Exhaust', 'Exhaust', 12, { motorcyclePart: true }],
+  ['Termignoni', 'Full Racing Exhaust', 'Exhaust', 22, { motorcyclePart: true, luxury: true }],
+  ['Öhlins', 'NIX30 Front Fork Cartridge', 'Suspension', 15, { motorcyclePart: true }],
+  ['Brembo', 'Stylema Caliper Kit', 'Brakes', 14, { motorcyclePart: true }],
+  ['Rizoma', 'CNC Accessory Kit', 'Accessories', 8, { motorcyclePart: true }],
+  ['Puig', 'Racing Windshield', 'Accessories', 3.5, { motorcyclePart: true }],
+  ['Gilles Tooling', 'Rearset Kit', 'Accessories', 7.5, { motorcyclePart: true }],
+  ['Marchesini', 'Forged Wheels', 'Wheels', 28, { motorcyclePart: true }],
+  ['BST Carbon', 'Carbon Fiber Wheels', 'Wheels', 45, { motorcyclePart: true, luxury: true }],
+]) __addAftermarket(brand, model, component, base, { ...opts, size: 'medium' });
+
+// ---------------- Watches & luxury goods ----------------
+for (const [brand, subcat, model, year, base, retail, rarity, demand, difficulty] of [
+  ['Rolex', 'Rolex', 'Daytona 116500LN', 2022, 320, 190, 5, 5, 5],
+  ['Rolex', 'Rolex', 'Submariner Date 126610LN', 2022, 185, 135, 5, 5, 5],
+  ['Rolex', 'Rolex', 'GMT-Master II 126710BLRO', 2022, 240, 145, 5, 4, 5],
+  ['Audemars Piguet', 'Audemars Piguet', 'Royal Oak Selfwinding 15510ST', 2023, 520, 420, 5, 4, 5],
+  ['Audemars Piguet', 'Audemars Piguet', 'Royal Oak Offshore 26238ST', 2022, 620, 520, 5, 3, 5],
+  ['Patek Philippe', 'Patek Philippe', 'Aquanaut 5167A', 2022, 650, 280, 5, 4, 5],
+  ['Patek Philippe', 'Patek Philippe', 'Nautilus 5712/1A', 2021, 1650, 580, 5, 4, 5],
+  ['Richard Mille', 'Richard Mille', 'RM 011 Flyback Chronograph', 2018, 3200, 2200, 5, 3, 5],
+  ['Richard Mille', 'Richard Mille', 'RM 35-02 Rafael Nadal', 2020, 3800, 2600, 5, 3, 5],
+  ['Omega', 'Omega', 'Speedmaster Moonwatch Professional', 2022, 72, 95, 4, 5, 4],
+  ['Cartier', 'Cartier', 'Santos Large Steel', 2022, 82, 110, 4, 4, 4],
+  ['Casio G-Shock', 'Casio G-Shock', 'MR-G G1000D-1A', 2022, 32, 45, 4, 4, 3],
+  ['Tudor', 'Tudor', 'Black Bay 58 Navy', 2022, 42, 58, 3, 5, 3],
+  ['IWC', 'IWC', 'Portugieser Chronograph', 2021, 88, 120, 4, 3, 4],
+  ['Breitling', 'Breitling', 'Navitimer B01 Chronograph', 2022, 92, 125, 4, 4, 4],
+  ['Vacheron Constantin', 'Vacheron Constantin', 'Overseas 4500V', 2021, 420, 330, 5, 3, 5],
+  ['A. Lange & Söhne', 'A. Lange & Söhne', 'Lange 1', 2020, 720, 580, 5, 3, 5],
+  ['Grand Seiko', 'Grand Seiko', 'Snowflake SBGA211', 2022, 68, 92, 3, 4, 3],
+]) __addTemplate('WTC', {
+  category: 'watches', subcat, brand, model, year, base: __m(base), retail: __m(retail),
+  rarity, demand, difficulty, depreciation: 0.015, size: 'small', icon: '⌚', completeness: 0.82,
+  luxury: true, marketMods: true, popularity: 4, brandReputation: brand === 'Richard Mille' ? 99 : 94,
+});
+
+// ---------------- Electronics ----------------
+for (const [brand, subcat, model, year, base, retail, rarity, demand, difficulty] of [
+  ['Apple', 'Smartphone', 'iPhone 15 Pro Max 256GB', 2023, 16.5, 22, 3, 5, 1],
+  ['Apple', 'Laptop', 'MacBook Pro 14 M3 Pro 512GB', 2023, 26, 34, 3, 5, 2],
+  ['Apple', 'Tablet', 'iPad Pro 12.9 M2 256GB', 2022, 12.5, 18, 2, 4, 2],
+  ['Apple', 'Smartwatch', 'Watch Ultra 2 49mm', 2023, 9.5, 13, 2, 4, 2],
+  ['Samsung', 'Smartphone', 'Galaxy S24 Ultra 256GB', 2023, 16, 22, 2, 5, 2],
+  ['Samsung', 'Smartphone', 'Galaxy Z Fold5 256GB', 2023, 17.5, 25, 3, 4, 3],
+  ['Samsung', 'Smartphone', 'Galaxy Z Flip5 256GB', 2023, 8.5, 13, 2, 4, 2],
+  ['Microsoft', 'Console', 'Xbox Series X 1TB', 2021, 5.8, 8, 2, 4, 1],
+  ['ASUS ROG', 'PC', 'ROG Strix G16 RTX 4080 Gaming PC', 2024, 32, 45, 3, 4, 3],
+  ['Sony', 'Kamera', 'Alpha A7 IV + FE 28-70mm', 2022, 27, 38, 3, 4, 3],
+  ['Sony', 'Lensa', 'FE 24-70mm f/2.8 GM II Lens', 2022, 21, 29, 3, 4, 3],
+  ['DJI', 'Drone', 'Air 3 Fly More Combo', 2023, 11.5, 16, 3, 4, 3],
+  ['Marshall', 'Audio', 'Stanmore III Bluetooth Speaker', 2023, 3.8, 5.5, 2, 4, 1],
+  ['Sonos', 'Audio', 'Era 300 Spatial Speaker', 2023, 5.2, 7.5, 2, 4, 2],
+]) __addTemplate('ELC', {
+  category: 'electronics', subcat, brand, model, year, base: __m(base), retail: __m(retail),
+  rarity, demand, difficulty, depreciation: 0.16, size: ['Laptop', 'PC', 'Kamera', 'Lensa'].includes(subcat) ? 'medium' : 'small',
+  icon: subcat === 'Smartphone' ? '📱' : subcat === 'Laptop' || subcat === 'PC' ? '💻' : subcat === 'Tablet' ? '📱' : subcat === 'Smartwatch' ? '⌚' : subcat === 'Console' ? '🎮' : subcat === 'Kamera' ? '📷' : subcat === 'Lensa' ? '🔭' : subcat === 'Drone' ? '🛸' : '🔊',
+  completeness: 0.78, marketMods: true, popularity: 4, brandReputation: 90,
+});
+
+// ---------------- Fashion & sneakers ----------------
+for (const [brand, subcat, model, year, base, retail, rarity, demand, difficulty, luxury] of [
+  ['Nike', 'Sneakers', "Air Max 1 '86 OG", 2023, 1.9, 2.2, 3, 4, 2, false],
+  ['Yeezy', 'Sneakers', 'Boost 350 V2 Onyx', 2022, 3.8, 3.2, 4, 5, 3, false],
+  ['New Balance', 'Sneakers', '550 White Green', 2022, 1.6, 1.8, 2, 4, 2, false],
+  ['ASICS', 'Sneakers', 'Gel-Kayano 14 Silver', 2023, 3.6, 3.2, 4, 5, 3, false],
+  ['Jordan', 'Sneakers', 'Air Jordan 4 Retro Bred Reimagined', 2024, 4.6, 3.3, 4, 5, 3, false],
+  ['Yeezy', 'Sneakers', 'Foam Runner Onyx', 2022, 2.1, 1.8, 3, 4, 3, false],
+  ['Balenciaga', 'Luxury', 'Triple S Trainer', 2022, 8.5, 16, 4, 3, 4, true],
+  ['Gucci', 'Luxury', 'GG Marmont Matelasse Shoulder Bag', 2022, 19, 32, 4, 3, 4, true],
+  ['Louis Vuitton', 'Luxury', 'Keepall Bandouliere 50 Monogram', 2021, 27, 42, 4, 3, 4, true],
+  ['Prada', 'Luxury', 'Re-Nylon Backpack', 2022, 14, 24, 3, 4, 3, true],
+  ['Dior', 'Luxury', 'Saddle Bag Oblique', 2022, 32, 48, 4, 3, 4, true],
+  ['Off-White', 'Streetwear', "Nike Air Force 1 'The Ten'", 2018, 22, 3, 5, 4, 5, true],
+  ['Stone Island', 'Streetwear', 'Crinkle Reps Nylon Jacket', 2022, 6.2, 8.5, 3, 3, 3, false],
+  ['Carhartt WIP', 'Streetwear', 'Detroit Jacket Hamilton Brown', 2022, 2.6, 3.2, 3, 4, 3, false],
+]) __addTemplate('FSN', {
+  category: 'fashion', subcat, brand, model, year, base: __m(base), retail: __m(retail),
+  rarity, demand, difficulty, depreciation: luxury ? 0.06 : 0.04, size: 'medium',
+  icon: subcat === 'Luxury' ? '👜' : subcat === 'Streetwear' ? '🧥' : '👟',
+  completeness: 0.78, luxury, marketMods: true, popularity: 4, brandReputation: luxury ? 95 : 86,
+});
+
+// ---------------- Collectibles ----------------
+for (const [brand, subcat, model, year, base, retail, rarity, demand, difficulty, size] of [
+  ['Pokémon', 'Trading Cards', 'Charizard VMAX Rainbow Rare', 2020, 3.2, 0.15, 4, 5, 4, 'small'],
+  ['Pokémon', 'Trading Cards', 'Umbreon VMAX Alt Art Moonbreon', 2021, 5.5, 0.2, 5, 5, 5, 'small'],
+  ['One Piece Card Game', 'Trading Cards', 'Shanks OP01-001 Leader Parallel', 2022, 3.8, 0.05, 4, 5, 4, 'small'],
+  ['Panini', 'Sports Cards', 'Luka Doncic Prizm Rookie PSA 10', 2018, 12, 0.5, 5, 4, 5, 'small'],
+  ['Topps', 'Graded Trading Cards', 'Michael Jordan Fleer Rookie BGS 9.5', 1986, 25, 0.3, 5, 4, 5, 'small'],
+  ['LEGO', 'LEGO Collectibles', 'Technic McLaren Formula 1 42141', 2022, 3.6, 3.2, 3, 4, 3, 'large'],
+  ['AUTOart', 'Die-cast Cars', 'Nissan Skyline GT-R R34 V-Spec II', 2000, 4.2, 2.5, 4, 4, 4, 'medium'],
+  ['Hot Wheels', 'Hot Wheels', 'RLC Mercedes-Benz 300SL', 2022, 1.8, 0.4, 4, 4, 3, 'small'],
+  ['Kenner', 'Vintage Toys', 'Star Wars Millennium Falcon Boxed', 1979, 9.5, 0.35, 5, 3, 5, 'large'],
+  ['Hot Toys', 'Limited Edition Figures', 'Spider-Man No Way Home 1/6', 2022, 7.2, 5.8, 4, 4, 4, 'medium'],
+  ['Memorabilia', 'Signed Memorabilia', 'Lionel Messi Signed Argentina Jersey', 2022, 18, 5, 5, 3, 5, 'medium'],
+  ['Memorabilia', 'Signed Memorabilia', 'Michael Jordan Signed Basketball', 1997, 32, 8, 5, 3, 5, 'medium'],
+  ['KAWS', 'Limited Edition Figures', 'Companion Flayed Open Edition', 2016, 8.5, 5.5, 4, 3, 4, 'medium'],
+]) __addTemplate('COL', {
+  category: 'collectibles', subcat, brand, model, year, base: __m(base), retail: __m(retail),
+  rarity, demand, difficulty, depreciation: 0, size, icon: subcat.includes('Cards') ? '🃏' : subcat.includes('Die-cast') || subcat === 'Hot Wheels' ? '🏎️' : subcat.includes('Vintage') ? '🚀' : subcat.includes('LEGO') ? '🧱' : subcat.includes('Memorabilia') ? '✍️' : '🧸',
+  completeness: 0.85, marketMods: true, popularity: 4, brandReputation: 88,
+});
+
+// ---------------- Furniture & lifestyle ----------------
+for (const [brand, subcat, model, year, base, retail, rarity, demand, difficulty, size, icon] of [
+  ['Herman Miller', 'Designer Chairs', 'Eames Lounge Chair + Ottoman', 2018, 42, 85, 4, 4, 4, 'large', '🪑'],
+  ['Baxter', 'Luxury Sofas', 'Chesterfield 3 Seater Leather', 2021, 48, 95, 4, 3, 4, 'large', '🛋️'],
+  ['Teak Vintage', 'Vintage Furniture', 'Mid-Century Sideboard Teak 1960s', 1965, 18, 12, 4, 3, 5, 'large', '🪵'],
+  ['Artemide', 'Designer Lighting', 'Tolomeo Mega Floor Lamp', 2020, 9.5, 18, 3, 4, 3, 'large', '💡'],
+  ['Bang & Olufsen', 'Audio Systems', 'Beolab 18 Wireless Speaker Pair', 2019, 72, 140, 4, 3, 4, 'large', '🔊'],
+  ['Dyson', 'Home Appliances', 'V15 Detect Cordless Vacuum', 2022, 6.8, 11, 2, 4, 2, 'medium', '🧹'],
+  ['Smeg', 'Home Appliances', 'Retro Espresso Coffee Machine', 2021, 7.5, 14, 2, 3, 3, 'medium', '☕'],
+  ['Persian Heritage', 'Interior Decorations', 'Handwoven Persian Rug 1950s', 1955, 16, 8, 4, 3, 5, 'large', '🧶'],
+  ['Gallery Seni', 'Interior Decorations', 'Abstract Painting by Known Artist', 2010, 28, 20, 4, 2, 5, 'large', '🖼️'],
+  ['Herman Miller', 'Office Equipment', 'Embody Ergonomic Chair', 2020, 18, 32, 3, 4, 3, 'large', '🪑'],
+]) __addTemplate('FUR', {
+  category: 'furniture', subcat, brand, model, year, base: __m(base), retail: __m(retail),
+  rarity, demand, difficulty, depreciation: year < 2000 ? 0 : 0.06, size, icon, completeness: 0.72,
+  luxury: base >= 30, marketMods: true, popularity: 4, brandReputation: 88,
+});
+
+for (const [brand, model, year, base, retail, icon] of [
+  ['Ricoh', 'IM C3000 Multifunction Printer', 2021, 22, 34, '🖨️'],
+  ['Herman Miller', 'Ratio Adjustable Office Desk', 2020, 14, 24, '🪑'],
+  ['Jura', 'GIGA X8 Professional Coffee Machine', 2021, 28, 42, '☕'],
+]) __addTemplate('OFF', {
+  category: 'office', subcat: 'Office Equipment', brand, model, year, base: __m(base), retail: __m(retail),
+  rarity: 3, demand: 3, difficulty: 4, depreciation: 0.08, size: 'large', icon, completeness: 0.75,
+  marketMods: true, popularity: 3, brandReputation: 86,
+});
+
+export const BUSINESS_STAGES = [
+  'Independent Reseller', 'Small Dealer', 'Established Reseller', 'Specialist Dealer',
+  'Luxury Dealer', 'Premium Automotive Dealer', 'Multi-category Business Owner',
+];
+
+export const SPECIAL_VEHICLE_OPPORTUNITIES = [
+  {
+    key: 'private_collection', label: 'Private Collection Sale', source: 'Private Collection Sale', channel: 'collectors',
+    desc: 'Koleksi pribadi yang dijual terbatas kepada pembeli serius.', weight: 0.13, minLevel: 1,
+    sellerTypes: ['collector', 'wealthy_collector', 'sentimental'], hubs: ['scbd', 'collectors', 'pik'],
+    conditions: ['Excellent', 'Like New', 'Very Good'], priceMult: [0.74, 0.9], rareBias: 1.5,
+  },
+  {
+    key: 'luxury_garage_liquidation', label: 'Luxury Garage Liquidation', source: 'Luxury Garage Liquidation', channel: 'collectors',
+    desc: 'Garasi mobil mewah dilikuidasi pemiliknya dengan harga negosiasi.', weight: 0.1, minLevel: 3,
+    sellerTypes: ['wealthy_collector', 'dealer', 'collector'], hubs: ['pik', 'scbd'],
+    conditions: ['Excellent', 'Like New', 'Very Good'], priceMult: [0.78, 0.94], rareBias: 1.8, minBase: 800,
+  },
+  {
+    key: 'dealership_clearance', label: 'Dealership Clearance', source: 'Dealership Clearance', channel: 'dealer',
+    desc: 'Stok dealer yang perlu cepat keluar dari showroom.', weight: 0.13, minLevel: 1,
+    sellerTypes: ['dealer', 'market_aware'], hubs: ['kemayoran', 'cakung'],
+    conditions: ['Good', 'Very Good', 'Excellent', 'Fair'], priceMult: [0.8, 0.97], rareBias: 1.0,
+  },
+  {
+    key: 'enthusiast_rare_car', label: 'Enthusiast Selling a Rare Car', source: 'Enthusiast Rare Car', channel: 'online',
+    desc: 'Enthusiast menjual kendaraan langka dengan riwayat yang jelas.', weight: 0.1, minLevel: 2,
+    sellerTypes: ['enthusiast', 'collector'], hubs: ['scbd', 'thrift', 'senen'],
+    conditions: ['Excellent', 'Like New', 'Very Good'], priceMult: [0.9, 1.06], rareBias: 2.2,
+  },
+  {
+    key: 'auction_opportunity', label: 'Auction Opportunity', source: 'Auction Opportunity', channel: 'auctions',
+    desc: 'Kesempatan mengikuti lelang kendaraan kolektor.', weight: 0.07, minLevel: 2,
+    sellerTypes: ['dealer', 'collector'], hubs: ['scbd'],
+    conditions: ['Excellent', 'Very Good', 'Good'], priceMult: [0.72, 0.9], rareBias: 1.7, auction: true,
+  },
+  {
+    key: 'inherited_vehicle', label: 'Inherited Vehicle Sale', source: 'Inherited Vehicle Sale', channel: 'local',
+    desc: 'Kendaraan warisan yang ingin cepat dibereskan keluarga.', weight: 0.11, minLevel: 1,
+    sellerTypes: ['estate', 'clueless', 'transparent'], hubs: ['senen', 'kalimalang', 'cakung'],
+    conditions: ['Good', 'Fair', 'Very Good', 'Project Car'], priceMult: [0.58, 0.82], rareBias: 1.2,
+  },
+  {
+    key: 'abandoned_project', label: 'Abandoned Project Car', source: 'Abandoned Project Car', channel: 'local',
+    desc: 'Proyek restorasi terbengkalai dengan potensi margin besar.', weight: 0.1, minLevel: 1,
+    sellerTypes: ['beginner', 'estate', 'enthusiast'], hubs: ['cakung', 'kalimalang', 'senen'],
+    conditions: ['Project Car', 'Damaged', 'Fair', 'Salvage'], priceMult: [0.42, 0.68], rareBias: 1.1, classicBias: 1.8,
+  },
+  {
+    key: 'collector_downsizing', label: 'Collector Downsizing', source: 'Collector Downsizing', channel: 'collectors',
+    desc: 'Kolektor mengurangi koleksi dan melepas beberapa unit pilihan.', weight: 0.1, minLevel: 2,
+    sellerTypes: ['collector', 'wealthy_collector', 'sentimental'], hubs: ['collectors', 'scbd', 'pik'],
+    conditions: ['Excellent', 'Very Good', 'Good'], priceMult: [0.72, 0.88], rareBias: 1.9, classicBias: 1.5,
+  },
+  {
+    key: 'limited_edition', label: 'Limited Edition Vehicle Listing', source: 'Limited Edition Vehicle Listing', channel: 'online',
+    desc: 'Unit limited edition dengan harga kolektor.', weight: 0.08, minLevel: 3,
+    sellerTypes: ['enthusiast', 'wealthy_collector', 'dealer'], hubs: ['scbd', 'pik'],
+    conditions: ['Like New', 'Excellent', 'Brand New'], priceMult: [0.94, 1.12], rareBias: 2.5, limitedOnly: true, minBase: 1000,
+  },
+  {
+    key: 'rare_motorcycle', label: 'Rare Motorcycle Discovery', source: 'Rare Motorcycle Discovery', channel: 'dealer',
+    desc: 'Motor langka ditemukan di gudang atau koleksi pribadi.', weight: 0.12, minLevel: 1,
+    sellerTypes: ['enthusiast', 'dealer', 'collector'], hubs: ['kemayoran', 'cakung', 'scbd'],
+    conditions: ['Excellent', 'Very Good', 'Good', 'Like New'], priceMult: [0.68, 0.9], rareBias: 1.9, motorcycleOnly: true,
+  },
 ];
 
 export const TEMPLATE_BY_ID = Object.fromEntries(TEMPLATES.map(t => [t.id, t]));
