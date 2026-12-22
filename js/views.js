@@ -17,7 +17,10 @@ import {
 const NAV_ITEMS = [
   { id: 'dashboard', label: 'Ringkasan', short: 'Ringkasan', icon: 'dashboard', section: 'Operasional' },
   { id: 'market', label: 'Pasar & HUNT', short: 'Pasar', icon: 'store' },
+  { id: 'market-trends', label: 'Market Trends', short: 'Tren', icon: 'chart' },
   { id: 'inventory', label: 'Inventaris', short: 'Stok', icon: 'box' },
+  { id: 'garage', label: 'Garage', short: 'Garage', icon: 'truck' },
+  { id: 'workshop', label: 'Workshop', short: 'Bengkel', icon: 'wrench' },
   { id: 'listings', label: 'Listing & Penawaran', short: 'Listing', icon: 'tag', badge: 'offers' },
   { id: 'auctions', label: 'Lelang', short: 'Lelang', icon: 'gavel', badge: 'auctions', section: 'Pertumbuhan' },
   { id: 'finance', label: 'Keuangan', short: 'Keuangan', icon: 'wallet' },
@@ -30,7 +33,10 @@ const NAV_ITEMS = [
 const PAGE_META = {
   dashboard: ['Ringkasan', 'Hari ini di Second Chance'],
   market: ['Pasar & HUNT', 'Berburu barang di bawah harga pasar lewat 7 kanal'],
+  'market-trends': ['Market Trends', 'Indeks dan pergerakan harga setiap kategori'],
   inventory: ['Inventaris', 'Stok, perbaikan, dan kesiapan jual'],
+  garage: ['Garage', 'Fokus kendaraan, dokumen, dan kesiapan pajang'],
+  workshop: ['Workshop', 'Antrian perbaikan dan biaya restorasi barang'],
   listings: ['Listing & Penawaran', 'Tutup penjualan dengan margin sehat'],
   auctions: ['Lelang', 'Lot langka dari Balai Lelang SCBD'],
   finance: ['Keuangan', 'Arus kas, laba rugi, laporan, dan buku besar'],
@@ -192,7 +198,10 @@ export function renderPage(state, ui) {
   let body = '';
   switch (ui.page) {
     case 'market': body = renderMarket(state, ui); break;
+    case 'market-trends': body = renderMarketTrends(state, ui); break;
     case 'inventory': body = renderInventory(state, ui); break;
+    case 'garage': body = renderGarage(state, ui); break;
+    case 'workshop': body = renderWorkshop(state, ui); break;
     case 'listings': body = renderListings(state, ui); break;
     case 'auctions': body = renderAuctions(state, ui); break;
     case 'finance': body = renderFinance(state, ui); break;
@@ -864,6 +873,65 @@ function renderInventory(state, ui) {
   ${transit}
   ${state.inventory.length ? `<div class="inv-grid">${state.inventory.map((it) => renderInventoryCard(state, it)).join('')}</div>`
     : emptyState('box', 'Belum ada barang di inventaris', 'Belanja barang di bawah harga pasar, inspeksi kondisinya, lalu jual kembali dengan margin sehat.', `<button class="btn btn-lime" data-action="goTab" data-page="market">${icon('store')}Buka Pasar</button>`)}`;
+}
+
+// ============================================================
+// GARAGE, WORKSHOP & MARKET TRENDS
+// ============================================================
+function renderGarage(state, ui) {
+  const vehicles = state.inventory.filter((item) => item.category === 'vehicles');
+  const transit = state.transit.filter((tr) => tr.item?.category === 'vehicles');
+  const actions = `<span class="chip">${icon('truck')}${vehicles.length} kendaraan · ${transit.length} dalam perjalanan</span>
+    <button class="btn btn-lime btn-sm" data-action="goTab" data-page="market">${icon('store')}Cari Kendaraan</button>`;
+
+  const inGarage = vehicles.length
+    ? `<div class="inv-grid">${vehicles.map((item) => renderInventoryCard(state, item)).join('')}</div>`
+    : emptyState('truck', 'Garage masih kosong', 'HUNT kendaraan atau beli dari pasar, lalu kendaraan akan muncul di sini.', `<button class="btn btn-lime" data-action="goTab" data-page="market">${icon('store')}Buka Pasar</button>`);
+
+  const onWay = transit.length ? `<div class="section"><div class="strip-title">${icon('truck')}Dalam Perjalanan</div><div class="inv-grid">${transit.map((tr) => {
+    const tpl = TEMPLATE_BY_ID[tr.item.templateId];
+    return `<div class="inv-card listed"><div class="inv-head"><div class="lc-icon">${tpl?.icon || '🚗'}</div><div class="inv-info"><div class="inv-name">${esc(tr.item.name)}</div><div class="inv-sub">Tiba Hari ${tr.arriveDay} · ${tr.item.revealed ? 'sudah diperiksa' : 'belum diperiksa'}</div></div></div></div>`;
+  }).join('')}</div></div>` : '';
+
+  return `${pageHead('Kendaraan', 'Garage', 'Inventaris kendaraan, inspeksi, perbaikan, dan kesiapan jual.', actions)}${onWay}${inGarage}`;
+}
+
+function renderWorkshop(state, ui) {
+  const repairable = [];
+  for (const item of state.inventory) {
+    for (const defect of (item.defects || [])) {
+      if (!defect.repaired && defect.repairable && defect.repairCost) repairable.push({ item, defect });
+    }
+  }
+  const completed = state.inventory.reduce((n, item) => n + (item.defects || []).filter((d) => d.repaired).length, 0);
+  const active = state.listings.filter((l) => l.status === 'active').length;
+  const actions = `<span class="chip">${icon('wrench')}${repairable.length} minus dapat diperbaiki</span><span class="chip">${completed} perbaikan selesai</span>`;
+
+  const queue = repairable.length ? `<div class="inv-grid">${repairable.map(({ item, defect }) => {
+    const tpl = TEMPLATE_BY_ID[item.templateId];
+    const quote = E.repairQuote(state, defect);
+    const listed = state.listings.some((l) => l.itemUid === item.uid && l.status === 'active');
+    return `<div class="inv-card"><div class="inv-head"><div class="lc-icon">${tpl?.icon || '📦'}</div><div class="inv-info"><div class="inv-name">${esc(item.name)}</div><div class="inv-sub">${esc(defect.label)} · estimasi ${fmt(quote.cost)} · ${E.formatMinutes(quote.minutes)}</div></div></div><div class="lc-actions">${listed ? '<span class="tag tag-muted">Tarik listing dulu</span>' : `<button class="btn btn-lime btn-sm" data-action="repairDefect" data-item-uid="${item.uid}" data-defect-id="${defect.id}">${icon('wrench')}Perbaiki</button>`}</div></div>`;
+  }).join('')}</div>` : emptyState('wrench', 'Tidak ada pekerjaan', 'Semua minus yang tercatat sudah selesai atau barang belum diperiksa.', `<button class="btn btn-outline" data-action="goTab" data-page="inventory">${icon('box')}Lihat Inventaris</button>`);
+
+  return `${pageHead('Perawatan & Restorasi', 'Workshop', 'Gunakan workshop untuk memperbaiki minus sebelum memasang atau menjual kembali barang.', actions)}<div class="hint small muted mb-16">${active ? `${active} listing saat ini terkunci dari perbaikan sampai listing ditarik.` : 'Tidak ada listing aktif yang mengunci perbaikan.'}</div>${queue}`;
+}
+
+function renderMarketTrends(state, ui) {
+  const moves = CATEGORY_KEYS.map((cat) => {
+    const def = CATEGORIES[cat];
+    const index = Number(state.market.index[cat] ?? 1);
+    const history = state.market.history?.[cat] || [];
+    const trend = state.market.trend?.[cat]
+      || (index >= 1.08 ? 'Naik kuat' : index >= 1.01 ? 'Naik' : index <= 0.92 ? 'Turun kuat' : index < 1 ? 'Turun' : 'Stabil');
+    const first = history.length ? Number(history[0].index || index) : index;
+    const change = first ? ((index - first) / first) * 100 : 0;
+    return `<div class="inv-card"><div class="inv-head"><div class="lc-icon">${def.icon}</div><div class="inv-info"><div class="inv-name">${esc(def.label)}</div><div class="inv-sub">Indeks pasar ${(index * 100).toFixed(1)} · ${esc(trend)}</div></div></div><div class="cost-grid"><div class="cost-cell"><span>Awal</span><strong>${(first * 100).toFixed(1)}</strong></div><div class="cost-cell"><span>Hari ini</span><strong>${(index * 100).toFixed(1)}</strong></div><div class="cost-cell"><span>Pergerakan</span><strong class="${change >= 0 ? 'pos' : 'neg'}">${change >= 0 ? '+' : ''}${change.toFixed(1)}%</strong></div></div></div>`;
+  }).join('');
+  const listingCount = state.marketListings.length;
+  const watched = (state.market.watchlist || []).length;
+  const actions = `<span class="chip">${icon('store')}${listingCount} listing pasar</span><span class="chip">★ ${watched} dipantau</span>`;
+  return `${pageHead('Analisis Pasar', 'Market Trends', 'Pantau indeks kategori, tren harian, dan momentum permintaan.', actions)}<div class="inv-grid">${moves}</div>`;
 }
 
 // ============================================================
