@@ -1599,7 +1599,6 @@ export function createPlayerListing(state, itemUid, { price, promo = false, plat
   if (!LISTING_DISCLOSURES.some(d => d.value === disclosure)) disclosure = 'honest';
   const p = Math.round(Number(price) || 0);
   if (p < 10000) return { ok: false, error: 'Harga listing minimal Rp10.000.' };
-  if (p > 5000000000) return { ok: false, error: 'Harga terlalu tinggi.' };
   const needTime = promo ? 20 : 15;
   if (!canSpendTime(state, needTime)) return { ok: false, error: 'Waktu tidak cukup untuk memasang listing hari ini.' };
   if (promo && state.finance.cash + state.finance.bank < 50000) return { ok: false, error: 'Dana tidak cukup untuk promosi Rp50.000.' };
@@ -1712,6 +1711,13 @@ export function buyerOfferForListing(state, listing, opts = {}) {
   const pressure = (listing.pressureUntilDay || 0) >= state.day ? (listing.pressure || 0) : 0;
   let maxPay = value * willingness * capsV.priceMult * (value >= 20000000 ? capsV.luxuryPriceMult : 1);
   if (pressure > 0) maxPay *= (1 - clamp(pressure * 0.5, 0, 0.06));
+  // High-value sales (supercars, luxury watches, collectibles) must not be
+  // pulled down by a nominal willingness or luxury cap. A buyer may pay up
+  // to the full active listing price when the listing itself is supported by
+  // the item's market value.
+  if (value >= 20000000) {
+    maxPay = Math.max(maxPay, listing.price * willingness);
+  }
   if (opts.maxPay) maxPay = opts.maxPay;
   maxPay = Math.ceil(maxPay / 1000) * 1000;
 
